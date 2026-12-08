@@ -344,9 +344,9 @@
   <aside class="hidden md:flex md:flex-col w-64 shrink-0 bg-cellar/90 border-r border-white/10 p-5 sticky top-0 h-screen justify-between">
     <div>
       <div class="flex items-center gap-3 mb-7">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-burgundy to-obsidian border border-gold/40 flex items-center justify-center shadow-lg">
+        <button type="button" id="brand-avatar-desktop" onclick="openAvatarModal()" class="w-10 h-10 rounded-xl bg-gradient-to-br from-burgundy to-obsidian border border-gold/40 flex items-center justify-center shadow-lg overflow-hidden shrink-0 cursor-pointer hover:scale-105 hover:border-gold transition" title="Cliquer pour changer d'avatar">
           <i data-lucide="wine" class="w-5 h-5 text-gold"></i>
-        </div>
+        </button>
         <div>
           <h1 class="font-serif text-xl font-bold tracking-wide text-white leading-none">BatCave</h1>
           <p id="sidebar-owner-subtitle" class="text-xs text-gold/90 mt-1">de Vivien</p>
@@ -389,7 +389,7 @@
         </div>
       </div>
       <button onclick="openAuthModal()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-zinc-200 transition">
-        <i data-lucide="user-circle" class="w-4 h-4 text-gold shrink-0"></i>
+        <span id="sidebar-avatar-badge" class="w-6 h-6 rounded-lg overflow-hidden shrink-0 flex items-center justify-center border border-gold/40"></span>
         <span id="sidebar-account-btn" class="truncate">Connexion</span>
       </button>
     </div>
@@ -398,9 +398,9 @@
   <!-- ==================== MOBILE TOP HEADER ==================== -->
   <header class="md:hidden sticky top-0 z-30 bg-obsidian/92 backdrop-blur-xl border-b border-white/10 px-4 pb-2.5 pt-[calc(0.65rem+env(safe-area-inset-top))] flex items-center justify-between">
     <div class="flex items-center gap-2.5">
-      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-burgundy to-obsidian border border-gold/40 flex items-center justify-center">
+      <button type="button" id="brand-avatar-mobile" onclick="openAvatarModal()" class="w-8 h-8 rounded-lg bg-gradient-to-br from-burgundy to-obsidian border border-gold/40 flex items-center justify-center overflow-hidden shrink-0 active:scale-95 transition" title="Cliquer pour changer d'avatar">
         <i data-lucide="wine" class="w-4 h-4 text-gold"></i>
-      </div>
+      </button>
       <div>
         <h1 class="font-serif text-base font-bold text-white leading-none">BatCave</h1>
         <p id="mobile-owner-subtitle" class="text-[11px] text-gold/90">de Vivien</p>
@@ -417,8 +417,8 @@
       <button onclick="switchTab('settings')" class="p-2 rounded-lg bg-white/5 text-zinc-300 active:scale-95 transition" aria-label="Paramètres">
         <i data-lucide="settings" class="w-4 h-4"></i>
       </button>
-      <button onclick="openAuthModal()" class="p-2 rounded-lg bg-white/5 text-gold active:scale-95 transition" aria-label="Compte">
-        <i data-lucide="user" class="w-4 h-4"></i>
+      <button onclick="openAuthModal()" class="p-1 rounded-lg bg-white/5 border border-gold/30 active:scale-95 transition" aria-label="Compte">
+        <span id="mobile-avatar-badge" class="w-6 h-6 rounded-md overflow-hidden flex items-center justify-center"></span>
       </button>
     </div>
   </header>
@@ -523,7 +523,7 @@
         </div>
 
         <div class="absolute bottom-3 left-3 bg-obsidian/75 backdrop-blur-md border border-white/10 rounded-xl px-2.5 py-1.5 text-[10px] sm:text-[11px] text-zinc-400 pointer-events-none z-10">
-          <span class="hidden sm:inline"><span class="w-2 h-2 rounded-full border border-gold inline-block mr-1"></span>Or = Apogée • Survole pour sortir • Zoome pour transparence</span>
+          <span class="hidden sm:inline"><span class="w-2 h-2 rounded-full border border-gold inline-block mr-1"></span>Or = Apogée • Glisser: pivoter • Clic droit/Shift: déplacer • Pad/Molette: zoom</span>
           <span class="sm:hidden">1 doigt: pivoter • 2 doigts: zoom/déplacer • Tap: sortir</span>
         </div>
       </div>
@@ -1046,10 +1046,23 @@
         <h3 class="font-serif text-lg font-semibold text-white flex items-center gap-2">
           <i data-lucide="user" class="w-4 h-4 text-gold"></i> Propriétaire de la cave
         </h3>
-        <p class="text-xs text-zinc-400">Affiché sous BatCave (« de [Prénom] »).</p>
-        <div class="flex gap-2">
-          <input id="settings-owner-name" type="text" class="input-dark" placeholder="Prénom" />
-          <button onclick="saveOwnerNameFromSettings()" class="gold-btn px-5 rounded-xl text-xs shrink-0">Enregistrer</button>
+        <div class="flex flex-col sm:flex-row items-center gap-4 p-3.5 rounded-2xl bg-obsidian/65 border border-white/10">
+          <button type="button" onclick="openAvatarModal()" class="relative group shrink-0 rounded-2xl focus:outline-none" title="Changer mon avatar">
+            <div id="settings-avatar-preview" class="w-16 h-16 rounded-2xl overflow-hidden border-2 border-gold/50 shadow-lg flex items-center justify-center transition group-hover:scale-105"></div>
+            <span class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-gold text-obsidian flex items-center justify-center shadow-md border border-obsidian">
+              <i data-lucide="pencil" class="w-3 h-3"></i>
+            </span>
+          </button>
+          <div class="flex-1 min-w-0 text-center sm:text-left space-y-1.5 w-full">
+            <div class="flex flex-wrap items-center justify-center sm:justify-between gap-2">
+              <p class="text-xs text-zinc-400">Affiché sous BatCave (« de [Prénom] »)</p>
+              <button type="button" onclick="openAvatarModal()" class="text-xs text-gold hover:underline font-medium">Changer d'avatar (54+)</button>
+            </div>
+            <div class="flex gap-2">
+              <input id="settings-owner-name" type="text" class="input-dark" placeholder="Prénom" />
+              <button onclick="saveOwnerNameFromSettings()" class="gold-btn px-5 rounded-xl text-xs shrink-0">Enregistrer</button>
+            </div>
+          </div>
         </div>
         <div class="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
           <span class="text-zinc-400">Compte : <strong id="settings-account-info" class="text-white">Mode hors-ligne</strong></span>
@@ -1256,10 +1269,16 @@
       <div id="auth-view-account" class="hidden space-y-4">
         <div class="rounded-2xl bg-obsidian/70 border border-white/10 p-4 space-y-3">
           <div class="flex items-center gap-3">
-            <div id="auth-account-avatar" class="w-11 h-11 rounded-xl bg-gold/15 border border-gold/40 text-gold font-serif font-bold text-lg flex items-center justify-center shrink-0">V</div>
+            <button type="button" onclick="openAvatarModal()" class="relative group shrink-0 rounded-xl focus:outline-none" title="Cliquer pour changer d'avatar">
+              <div id="auth-account-avatar" class="w-12 h-12 rounded-xl bg-gold/15 border border-gold/40 text-gold font-serif font-bold text-lg flex items-center justify-center overflow-hidden transition group-hover:scale-105">V</div>
+              <span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-gold text-obsidian flex items-center justify-center shadow border border-obsidian">
+                <i data-lucide="pencil" class="w-2.5 h-2.5"></i>
+              </span>
+            </button>
             <div class="min-w-0 flex-1">
               <p id="auth-account-name" class="font-serif font-bold text-base text-white truncate">Vivien</p>
               <p id="auth-account-email" class="text-xs text-zinc-400 truncate"></p>
+              <button type="button" onclick="openAvatarModal()" class="text-[11px] text-gold hover:underline mt-0.5">Changer d'avatar</button>
             </div>
           </div>
 
@@ -1475,9 +1494,9 @@
 
         <!-- Quick Manual URL / Google Images Fallback -->
         <div class="rounded-2xl bg-obsidian/60 border border-white/10 p-3.5 space-y-2.5">
-          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400">
-            <span>Astuce : tu peux aussi coller une image (<kbd class="px-1 py-0.5 rounded bg-white/10 text-zinc-200">Cmd/Ctrl+V</kbd>) ou son lien direct</span>
-            <button type="button" onclick="openGoogleImagesFromPhotoFinder()" class="text-gold hover:underline flex items-center gap-1 shrink-0">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <span class="text-zinc-400">Astuce : tu peux aussi coller une image (<kbd class="px-1.5 py-0.5 rounded bg-white/10 text-zinc-200">Cmd/Ctrl+V</kbd>) ou son lien direct</span>
+            <button type="button" onclick="openGoogleImagesFromPhotoFinder()" class="text-gold hover:underline flex items-center gap-1">
               <i data-lucide="external-link" class="w-3 h-3"></i> Google Images
             </button>
           </div>
@@ -1491,19 +1510,52 @@
       <!-- Footer Actions -->
       <div class="px-5 py-3.5 border-t border-white/10 bg-cellar/80 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div class="flex items-center gap-2">
-          <button type="button" id="pf-btn-retry" onclick="runPhotoFinderSearch(true)" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs text-zinc-200 flex items-center gap-1.5 transition">
+          <button type="button" id="pf-btn-retry" onclick="runPhotoFinderSearch(true)" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs text-zinc-200 flex items-center gap-1.5 transition">
             <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-gold"></i> Relancer
           </button>
-          <button type="button" id="pf-btn-skip" onclick="skipBatchPhotoFinder()" class="hidden px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-zinc-300 transition">
+          <button type="button" id="pf-btn-skip" onclick="skipBatchPhotoFinder()" class="hidden px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-zinc-300 transition">
             Passer →
           </button>
         </div>
         <div class="flex items-center gap-2">
-          <button type="button" onclick="requestCloseModal('photo-finder-modal')" class="px-3.5 py-2 rounded-xl text-xs text-zinc-400 hover:text-white">Fermer</button>
+          <button type="button" onclick="requestCloseModal('photo-finder-modal')" class="px-3.5 py-2 rounded-xl text-xs text-zinc-400 hover:text-white transition">Fermer</button>
           <button type="button" id="pf-btn-validate" onclick="confirmPhotoFinderSelection()" disabled class="gold-btn disabled:opacity-40 disabled:cursor-not-allowed px-5 py-2 rounded-xl text-xs flex items-center gap-1.5">
             <i data-lucide="check" class="w-3.5 h-3.5"></i> Valider cette photo
           </button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== NETFLIX-STYLE AVATAR PICKER MODAL ==================== -->
+  <div id="avatar-modal" class="hidden fixed inset-0 z-[68] bg-black/88 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="glass-card rounded-3xl max-w-3xl w-full max-h-[88dvh] flex flex-col overflow-hidden border-gold/30 shadow-2xl">
+      <!-- Header -->
+      <div class="px-5 py-4 border-b border-white/10 bg-cellar/90 flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="avatar-modal-current" class="w-11 h-11 rounded-xl overflow-hidden border-2 border-gold/50 shrink-0 flex items-center justify-center shadow-md"></div>
+          <div class="min-w-0">
+            <h3 class="font-serif text-lg sm:text-xl font-bold text-white leading-tight truncate">Choisis ton Avatar</h3>
+            <p id="avatar-modal-sub" class="text-xs text-zinc-400 truncate">55 avatars exclusifs BatCave &amp; Œnologie — synchronisés dans le Cloud</p>
+          </div>
+        </div>
+        <button type="button" onclick="requestCloseModal('avatar-modal')" class="p-2 rounded-full bg-white/10 hover:bg-white/20 text-zinc-200 shrink-0" title="Fermer (Échap)">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Category Filter Pills -->
+      <div id="avatar-category-pills" class="px-5 py-3 border-b border-white/10 bg-obsidian/60 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0"></div>
+
+      <!-- Netflix-style Avatar Grid -->
+      <div class="flex-1 overflow-y-auto p-4 sm:p-5">
+        <div id="avatar-picker-grid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3"></div>
+      </div>
+
+      <!-- Footer -->
+      <div class="px-5 py-3 border-t border-white/10 bg-cellar/90 flex items-center justify-between gap-2 shrink-0 text-xs">
+        <span id="avatar-selected-label" class="text-zinc-300 truncate">Sélectionné : <strong class="text-gold">Chevalier Doré</strong></span>
+        <button type="button" onclick="requestCloseModal('avatar-modal')" class="gold-btn px-5 py-2 rounded-xl text-xs shrink-0">Terminer</button>
       </div>
     </div>
   </div>
@@ -1619,22 +1671,23 @@
     ];
 
     // =========================================================================
-    // 3. APPLICATION STATE & STORAGE
+    // 3. APPLICATION STATE & STORAGE (WITH UNLIMITED CLOUD PHOTOS)
     // =========================================================================
     const STORAGE_KEY = 'batcave_state_v4';
+    const syncedCloudPhotos = new Map();
+
     const state = {
       ownerName: 'Vivien',
-      theme: 'obsidian',
+      avatar: 'bat-gold',
       accountLabel: 'Mode hors-ligne',
       currentUser: null,
       geminiApiKey: '',
+      theme: 'obsidian',
       cellars: JSON.parse(JSON.stringify(VIVIEN_SEED_CELLARS)),
       wines: [],
       tastings: [],
       movements: [],
       monthlySnapshots: {},
-      statsStockRange: '1Y',
-      statsIOPeriod: 'month',
       provenanceHistory: {
         'En ligne': ['QoQa', 'Qwine', 'Vivino'],
         'Caviste': ['Manor'],
@@ -1647,55 +1700,6 @@
       activeCellar3D: 'Rouge',
       cellarViewMode: '3d',
       filterUnplacedOnly: false,
-      guestMenuColor: '',
-      guestExpandedIds: {},
-      pdfStudio: {
-        mode: 'menu', // 'menu' | 'table'
-        mobileView: 'controls',
-        menu: {
-          title: '',
-          subtitle: 'Sélection de la Cave',
-          filter: 'ready', // 'ready' | 'all' | 'cellar:<id>'
-          showPrices: false,
-          priceBase: 'market', // 'market' | 'purchase'
-          priceCoeff: 1.0,
-          priceRounding: '1', // 'exact' | '0.5' | '1' | '5'
-          showAppellation: true,
-          showCepages: true,
-          showContenance: true,
-          showAlcool: false,
-          showAiDescription: true,
-          showPairings: true,
-          font: 'playfair', // 'playfair' | 'cormorant' | 'inter'
-          size: 'standard', // 'compact' | 'standard' | 'confort'
-          format: 'A4', // 'A4' | 'A5'
-          groupBy: 'color', // 'color' | 'country'
-          sortBy: 'vintage-desc' // 'vintage-desc' | 'vintage-asc' | 'name-asc' | 'price-asc' | 'price-desc'
-        },
-        table: {
-          orientation: 'landscape', // 'portrait' | 'landscape'
-          repeatHeaders: true,
-          groupByCellar: true,
-          columns: [
-            { key: 'domaine', label: 'Domaine & Cuvée', enabled: true, weight: 2.2 },
-            { key: 'millesime', label: 'Millésime', enabled: true, weight: 0.8 },
-            { key: 'couleur', label: 'Robe', enabled: true, weight: 0.8 },
-            { key: 'appellation', label: 'Appellation', enabled: true, weight: 1.5 },
-            { key: 'region', label: 'Région', enabled: false, weight: 1.2 },
-            { key: 'pays', label: 'Pays', enabled: false, weight: 0.6 },
-            { key: 'cepages', label: 'Cépages', enabled: false, weight: 1.7 },
-            { key: 'contenance', label: 'Format', enabled: true, weight: 0.7 },
-            { key: 'alcool', label: 'Alcool', enabled: false, weight: 0.7 },
-            { key: 'phase', label: 'Phase', enabled: true, weight: 0.9 },
-            { key: 'fenetreGarde', label: 'Garde', enabled: true, weight: 1.0 },
-            { key: 'quantite', label: 'Qté', enabled: true, weight: 0.5 },
-            { key: 'emplacement', label: 'Emplacement', enabled: true, weight: 1.3 },
-            { key: 'prixAchat', label: 'Achat (CHF)', enabled: false, weight: 0.9 },
-            { key: 'valeurEstimee', label: 'Marché (CHF)', enabled: true, weight: 1.0 },
-            { key: 'provenance', label: 'Provenance', enabled: false, weight: 1.1 }
-          ]
-        }
-      },
       rawFormPhoto: '',
       rawFormPhotoHiRes: '',
       pendingAiMeta: null,
@@ -1705,7 +1709,6 @@
       activeDrinkWineId: null,
       activeDrinkRating: 4,
       drinkModalDirty: false,
-      unsavedPendingModalId: null,
       editingCellarId: null,
       reorgMode: false,
       reorgSnapshot: null,
@@ -1715,16 +1718,62 @@
       focusedBottle3D: null,
       chatHistory: [],
       aiSyncRunning: false,
-      aiSyncAbort: false
+      aiSyncAbort: false,
+      statsStockRange: '1Y',
+      statsIOPeriod: 'month',
+      guestMenuColor: '',
+      guestExpandedIds: {},
+      pdfStudio: {
+        mode: 'menu',
+        mobileView: 'controls',
+        menu: {
+          title: '',
+          subtitle: 'Sélection de la Cave',
+          filter: 'ready',
+          groupBy: 'color',
+          sortBy: 'vintage-desc',
+          showPrices: false,
+          priceBase: 'market',
+          priceCoeff: 1,
+          priceRounding: '1',
+          showAppellation: true,
+          showCepages: true,
+          showContenance: false,
+          showAlcool: false,
+          showAiDescription: true,
+          showPairings: true,
+          font: 'playfair',
+          size: 'standard',
+          format: 'A4'
+        },
+        table: {
+          orientation: 'landscape',
+          repeatHeaders: true,
+          groupByCellar: false,
+          columns: [
+            { key: 'domaine', label: 'Domaine / Cuvée', enabled: true, weight: 2.4 },
+            { key: 'millesime', label: 'Mill.', enabled: true, weight: 0.8 },
+            { key: 'couleur', label: 'Robe', enabled: true, weight: 0.9 },
+            { key: 'appellation', label: 'Appellation', enabled: true, weight: 1.8 },
+            { key: 'region', label: 'Région', enabled: false, weight: 1.3 },
+            { key: 'pays', label: 'Pays', enabled: false, weight: 0.6 },
+            { key: 'cepages', label: 'Cépages', enabled: false, weight: 1.8 },
+            { key: 'contenance', label: 'Format', enabled: true, weight: 0.8 },
+            { key: 'alcool', label: 'Alc.', enabled: false, weight: 0.7 },
+            { key: 'phase', label: 'Phase', enabled: true, weight: 1.0 },
+            { key: 'fenetreGarde', label: 'Garde', enabled: false, weight: 1.1 },
+            { key: 'quantite', label: 'Qté', enabled: true, weight: 0.6 },
+            { key: 'emplacement', label: 'Emplacement', enabled: true, weight: 1.6 },
+            { key: 'prixAchat', label: 'Achat', enabled: true, weight: 0.9 },
+            { key: 'valeurEstimee', label: 'Marché', enabled: true, weight: 0.9 },
+            { key: 'provenance', label: 'Provenance', enabled: false, weight: 1.3 }
+          ]
+        }
+      }
     };
 
-    // Track synced photo hashes in memory to only upload changed/new photos (Étape 2)
-    const syncedCloudPhotos = new Map();
-
-    function getCurrentMonthKey(dateObj = new Date()) {
-      const y = dateObj.getFullYear();
-      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
-      return `${y}-${m}`;
+    function getCurrentMonthKey(d = new Date()) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
     }
 
     function recordCurrentMonthSnapshot() {
@@ -1746,27 +1795,21 @@
       };
     }
 
-    function recordMovement(type, wine, qty = 1, customDate = null) {
-      if (!qty || qty <= 0) return;
+    function recordMovement(type, wine, qty = 1) {
       if (!Array.isArray(state.movements)) state.movements = [];
-      const d = customDate ? new Date(customDate) : new Date();
-      const isoDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const now = new Date();
+      const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
       state.movements.unshift({
-        id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        id: `mov_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         type, // 'in' | 'out'
-        date: isoDate,
-        timestamp: d.getTime(),
-        qty: Number(qty) || 1,
+        qty: Math.max(1, Number(qty) || 1),
+        date: dateStr,
+        timestamp: Date.now(),
         wineId: wine?.id || '',
         domaine: wine?.domaine || '',
-        millesime: wine?.millesime || '',
-        couleur: wine?.couleur || 'Rouge',
-        prixAchat: Number(wine?.prixAchat) || 0,
-        valeurEstimee: Number(wine?.valeurEstimee) || 0
+        millesime: wine?.millesime || ''
       });
-      if (state.movements.length > 1500) {
-        state.movements = state.movements.slice(0, 1500);
-      }
+      if (state.movements.length > 500) state.movements = state.movements.slice(0, 500);
     }
 
     function loadLocal() {
@@ -1775,8 +1818,9 @@
         if (!raw) return;
         const d = JSON.parse(raw);
         if (d.ownerName) state.ownerName = d.ownerName;
-        if (d.theme) state.theme = d.theme;
+        if (d.avatar) state.avatar = d.avatar;
         if (d.geminiApiKey !== undefined) state.geminiApiKey = d.geminiApiKey;
+        if (d.theme) state.theme = d.theme;
         if (Array.isArray(d.cellars) && d.cellars.length) state.cellars = d.cellars;
         if (Array.isArray(d.wines)) state.wines = d.wines;
         if (Array.isArray(d.tastings)) state.tastings = d.tastings;
@@ -1792,8 +1836,9 @@
     function saveLocal() {
       const payload = {
         ownerName: state.ownerName,
-        theme: state.theme,
+        avatar: state.avatar,
         geminiApiKey: state.geminiApiKey,
+        theme: state.theme,
         cellars: state.cellars,
         wines: state.wines,
         tastings: state.tastings,
@@ -1804,7 +1849,7 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
       } catch (e) {
-        // QuotaExceeded fallback: store locally without heavy base64 photos (Cloud still has them all!)
+        // Fallback if localStorage quota is exceeded by large base64 photos
         try {
           const lightWines = state.wines.map(w => {
             const copy = { ...w };
@@ -1816,76 +1861,43 @@
       }
     }
 
-    /**
-     * ÉTAPE 2 — Stockage illimité des photos dans users/{uid}/photos/{wineId}
-     * Garde le document principal cellar ultra-léger (< 1 Mo garanti).
-     */
+    // ÉTAPE 2 — Stockage illimité des photos dans users/{uid}/photos/{wineId}
     async function syncPhotosToCloud(uid) {
       if (!fbDb || !uid) return;
       const photosCol = fbDb.collection('users').doc(uid).collection('photos');
       const currentIds = new Set();
-
       const tasks = [];
-      for (const w of state.wines) {
+
+      state.wines.forEach(w => {
         const wid = String(w.id);
         currentIds.add(wid);
         const photoVal = w.photo || '';
-        const prevVal = syncedCloudPhotos.get(wid);
-
-        if (photoVal && photoVal !== prevVal) {
+        const lastSynced = syncedCloudPhotos.get(wid) || '';
+        if (photoVal && photoVal !== lastSynced) {
           tasks.push(
-            photosCol.doc(wid).set({ photo: photoVal, updatedAt: Date.now() })
+            photosCol.doc(wid).set({ data: photoVal, updatedAt: Date.now() })
               .then(() => syncedCloudPhotos.set(wid, photoVal))
           );
-        } else if (!photoVal && prevVal) {
+        } else if (!photoVal && lastSynced) {
           tasks.push(
             photosCol.doc(wid).delete()
               .then(() => syncedCloudPhotos.delete(wid))
           );
         }
-      }
+      });
 
       // Clean up photos of deleted/drunk wines
-      for (const [wid] of syncedCloudPhotos.entries()) {
+      Array.from(syncedCloudPhotos.keys()).forEach(wid => {
         if (!currentIds.has(wid)) {
           tasks.push(
             photosCol.doc(wid).delete()
               .then(() => syncedCloudPhotos.delete(wid))
           );
         }
-      }
+      });
 
       if (tasks.length) {
         await Promise.allSettled(tasks);
-      }
-    }
-
-    async function loadPhotosFromCloud(uid) {
-      if (!fbDb || !uid) return;
-      const snap = await fbDb.collection('users').doc(uid).collection('photos').get();
-      syncedCloudPhotos.clear();
-      const photoMap = new Map();
-      snap.forEach(doc => {
-        const data = doc.data();
-        if (data && data.photo) {
-          photoMap.set(doc.id, data.photo);
-          syncedCloudPhotos.set(doc.id, data.photo);
-        }
-      });
-
-      let needsMigration = false;
-      state.wines.forEach(w => {
-        const wid = String(w.id);
-        if (photoMap.has(wid)) {
-          w.photo = photoMap.get(wid);
-        } else if (w.photo) {
-          // Legacy photo still embedded inside cellar doc -> migrate to sub-collection
-          needsMigration = true;
-        }
-      });
-
-      if (needsMigration) {
-        await syncPhotosToCloud(uid);
       }
     }
 
@@ -1896,23 +1908,24 @@
       if (!fbDb || !state.currentUser) return;
       try {
         updateSyncBadge(true, 'Synchronisation...');
-        const uid = state.currentUser.uid;
-        // Strip photo base64 from main cellar document to avoid Firestore 1MB limit
+        // Strip photo blobs from main cellar doc so it NEVER hits Firestore's 1MB document limit
         const winesWithoutPhotos = state.wines.map(w => {
           const copy = { ...w };
           if (copy.photo) {
-            copy.hasCloudPhoto = true;
+            copy.hasPhoto = true;
             delete copy.photo;
           } else {
-            delete copy.hasCloudPhoto;
+            copy.hasPhoto = false;
+            delete copy.photo;
           }
           return copy;
         });
 
-        await fbDb.collection('users').doc(uid).collection('data').doc('cellar').set({
+        await fbDb.collection('users').doc(state.currentUser.uid).collection('data').doc('cellar').set({
           ownerName: state.ownerName,
-          theme: state.theme,
+          avatar: state.avatar,
           geminiApiKey: state.geminiApiKey,
+          theme: state.theme,
           cellars: state.cellars,
           wines: winesWithoutPhotos,
           tastings: state.tastings,
@@ -1922,7 +1935,7 @@
           updatedAt: Date.now()
         });
 
-        await syncPhotosToCloud(uid);
+        await syncPhotosToCloud(state.currentUser.uid);
         updateSyncBadge(true, 'Synchronisé');
       } catch (e) {
         console.warn('Cloud save error:', e);
@@ -1934,24 +1947,53 @@
       if (!fbDb || !user) return;
       try {
         updateSyncBadge(true, 'Chargement...');
-        const doc = await fbDb.collection('users').doc(user.uid).collection('data').doc('cellar').get();
+        const userRef = fbDb.collection('users').doc(user.uid);
+        const [doc, photosSnap] = await Promise.all([
+          userRef.collection('data').doc('cellar').get(),
+          userRef.collection('photos').get()
+        ]);
+
+        syncedCloudPhotos.clear();
+        const photoMap = new Map();
+        photosSnap.forEach(pDoc => {
+          const pData = pDoc.data()?.data;
+          if (pData) {
+            photoMap.set(String(pDoc.id), pData);
+            syncedCloudPhotos.set(String(pDoc.id), pData);
+          }
+        });
+
         if (doc.exists) {
           const d = doc.data();
           if (d.ownerName) state.ownerName = d.ownerName;
-          if (d.theme) state.theme = d.theme;
+          if (d.avatar) state.avatar = d.avatar;
           if (d.geminiApiKey !== undefined) state.geminiApiKey = d.geminiApiKey;
+          if (d.theme) state.theme = d.theme;
           if (Array.isArray(d.cellars) && d.cellars.length) state.cellars = d.cellars;
-          if (Array.isArray(d.wines)) state.wines = d.wines;
           if (Array.isArray(d.tastings)) state.tastings = d.tastings;
           if (Array.isArray(d.movements)) state.movements = d.movements;
           if (d.monthlySnapshots && typeof d.monthlySnapshots === 'object') state.monthlySnapshots = d.monthlySnapshots;
           if (d.provenanceHistory) state.provenanceHistory = { ...state.provenanceHistory, ...d.provenanceHistory };
+
+          let needsPhotoMigration = false;
+          if (Array.isArray(d.wines)) {
+            state.wines = d.wines.map(w => {
+              const wid = String(w.id);
+              const cloudPhoto = photoMap.get(wid);
+              if (w.photo && !cloudPhoto) {
+                needsPhotoMigration = true;
+              }
+              return { ...w, photo: cloudPhoto || w.photo || '' };
+            });
+          }
+
           if (state.cellars.length && !state.cellars.some(c => c.id === state.activeCellar3D)) {
             state.activeCellar3D = state.cellars[0].id;
           }
-          await loadPhotosFromCloud(user.uid);
-          recordCurrentMonthSnapshot();
           saveLocal();
+          if (needsPhotoMigration) {
+            await saveToCloud();
+          }
         } else {
           const inputName = document.getElementById('auth-owner-input')?.value.trim();
           if (inputName) state.ownerName = inputName;
@@ -1991,11 +2033,12 @@
       if (accBtn) accBtn.textContent = state.accountLabel || 'Connexion';
       if (accInfo) accInfo.textContent = state.accountLabel || 'Mode hors-ligne';
       if (signOutBtn) signOutBtn.classList.toggle('hidden', !state.currentUser);
+      renderAllAvatarSlots();
       updateKPIs();
     }
 
     // =========================================================================
-    // 4. UTILITIES & DATA HELPERS
+    // 4. UTILITIES, MODAL ERGONOMICS (ÉTAPE 1) & DATA HELPERS
     // =========================================================================
     let toastTimer = null;
     function showToast(msg, type = 'info') {
@@ -2067,6 +2110,68 @@
         if (p && p.slots && p.slots.includes(slot)) return w;
       }
       return null;
+    }
+
+    // ---- Modal Ergonomics: Outside Click + Escape Key + Unsaved Warning ----
+    let pendingUnsavedCloseTarget = null;
+
+    function isModalOpen(id) {
+      const el = document.getElementById(id);
+      return Boolean(el && !el.classList.contains('hidden'));
+    }
+
+    function requestCloseModal(modalId) {
+      if (modalId === 'drink-modal' && state.drinkModalDirty) {
+        pendingUnsavedCloseTarget = 'drink-modal';
+        const desc = document.getElementById('unsaved-modal-desc');
+        if (desc) desc.textContent = "Tu as commencé à remplir cette dégustation. Veux-tu l'enregistrer avant de fermer ?";
+        document.getElementById('unsaved-modal')?.classList.remove('hidden');
+        lucide.createIcons();
+        return;
+      }
+      if (modalId === 'wine-modal') closeWineModal();
+      else if (modalId === 'drink-modal') closeDrinkModal();
+      else if (modalId === 'auth-modal') closeAuthModal();
+      else if (modalId === 'pdf-studio-modal') closePdfStudio();
+      else if (modalId === 'photo-finder-modal') closePhotoFinderModal();
+      else if (modalId === 'avatar-modal') closeAvatarModal();
+      else if (modalId === 'unsaved-modal') resolveUnsavedModal('cancel');
+    }
+
+    function resolveUnsavedModal(action) {
+      document.getElementById('unsaved-modal')?.classList.add('hidden');
+      const target = pendingUnsavedCloseTarget;
+      pendingUnsavedCloseTarget = null;
+      if (action === 'save' && target === 'drink-modal') {
+        confirmDrinkBottle();
+      } else if (action === 'discard' && target === 'drink-modal') {
+        closeDrinkModal();
+      }
+    }
+
+    let modalErgonomicsBound = false;
+    function setupModalErgonomics() {
+      if (modalErgonomicsBound) return;
+      modalErgonomicsBound = true;
+      ['wine-modal', 'drink-modal', 'auth-modal', 'pdf-studio-modal', 'photo-finder-modal', 'avatar-modal', 'unsaved-modal'].forEach(id => {
+        const overlay = document.getElementById(id);
+        if (!overlay) return;
+        overlay.addEventListener('mousedown', (e) => {
+          if (e.target === overlay) requestCloseModal(id);
+        });
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        if (isModalOpen('unsaved-modal')) { resolveUnsavedModal('cancel'); return; }
+        if (isModalOpen('avatar-modal')) { requestCloseModal('avatar-modal'); return; }
+        if (isModalOpen('photo-finder-modal')) { requestCloseModal('photo-finder-modal'); return; }
+        if (isModalOpen('drink-modal')) { requestCloseModal('drink-modal'); return; }
+        if (isModalOpen('pdf-studio-modal')) { requestCloseModal('pdf-studio-modal'); return; }
+        if (isModalOpen('wine-modal')) { requestCloseModal('wine-modal'); return; }
+        if (isModalOpen('auth-modal')) { requestCloseModal('auth-modal'); return; }
+        if (state.fullscreen3D) { toggleFullscreen3D(); }
+      });
     }
 
     function updateKPIs() {
@@ -2154,116 +2259,6 @@
         renderSettingsCellars();
       }
       lucide.createIcons();
-    }
-
-    // =========================================================================
-    // 4B. MODAL ERGONOMICS (BACKDROP CLICK, ESCAPE KEY & UNSAVED CHANGES GUARD)
-    // =========================================================================
-    let backdropMouseDownTarget = null;
-
-    function isModalOpen(modalId) {
-      const el = document.getElementById(modalId);
-      return Boolean(el && !el.classList.contains('hidden'));
-    }
-
-    function isModalDirty(modalId) {
-      if (modalId === 'drink-modal') {
-        return Boolean(state.drinkModalDirty);
-      }
-      return false;
-    }
-
-    function forceCloseModal(modalId) {
-      if (modalId === 'wine-modal') closeWineModal();
-      else if (modalId === 'drink-modal') closeDrinkModal();
-      else if (modalId === 'auth-modal') closeAuthModal();
-      else if (modalId === 'pdf-studio-modal') closePdfStudio();
-      else if (modalId === 'photo-finder-modal') closePhotoFinderModal();
-    }
-
-    function requestCloseModal(modalId) {
-      if (!isModalOpen(modalId)) return;
-      if (isModalDirty(modalId)) {
-        state.unsavedPendingModalId = modalId;
-        const desc = document.getElementById('unsaved-modal-desc');
-        if (desc) {
-          desc.textContent = modalId === 'drink-modal'
-            ? "Tu as commencé à remplir cette dégustation. Veux-tu l'enregistrer ou fermer sans sauvegarder ?"
-            : "Tu as des modifications en cours. Veux-tu enregistrer avant de fermer ?";
-        }
-        document.getElementById('unsaved-modal')?.classList.remove('hidden');
-        lucide.createIcons();
-        return;
-      }
-      forceCloseModal(modalId);
-    }
-
-    function resolveUnsavedModal(action) {
-      const targetId = state.unsavedPendingModalId;
-      state.unsavedPendingModalId = null;
-      document.getElementById('unsaved-modal')?.classList.add('hidden');
-      if (!targetId) return;
-
-      if (action === 'save') {
-        if (targetId === 'drink-modal') confirmDrinkBottle();
-      } else if (action === 'discard') {
-        if (targetId === 'drink-modal') state.drinkModalDirty = false;
-        forceCloseModal(targetId);
-      }
-    }
-
-    function setupModalErgonomics() {
-      const modalIds = ['wine-modal', 'drink-modal', 'auth-modal', 'pdf-studio-modal', 'photo-finder-modal'];
-      modalIds.forEach(id => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.addEventListener('mousedown', (e) => {
-          backdropMouseDownTarget = e.target;
-        });
-        el.addEventListener('click', (e) => {
-          if (e.target === el && backdropMouseDownTarget === el) {
-            requestCloseModal(id);
-          }
-          backdropMouseDownTarget = null;
-        });
-      });
-
-      const unsavedEl = document.getElementById('unsaved-modal');
-      if (unsavedEl) {
-        unsavedEl.addEventListener('mousedown', (e) => { backdropMouseDownTarget = e.target; });
-        unsavedEl.addEventListener('click', (e) => {
-          if (e.target === unsavedEl && backdropMouseDownTarget === unsavedEl) {
-            resolveUnsavedModal('cancel');
-          }
-          backdropMouseDownTarget = null;
-        });
-      }
-
-      document.addEventListener('keydown', (e) => {
-        if (e.key !== 'Escape') return;
-        if (isModalOpen('unsaved-modal')) {
-          e.preventDefault();
-          resolveUnsavedModal('cancel');
-        } else if (isModalOpen('photo-finder-modal')) {
-          e.preventDefault();
-          requestCloseModal('photo-finder-modal');
-        } else if (isModalOpen('drink-modal')) {
-          e.preventDefault();
-          requestCloseModal('drink-modal');
-        } else if (isModalOpen('wine-modal')) {
-          e.preventDefault();
-          requestCloseModal('wine-modal');
-        } else if (isModalOpen('pdf-studio-modal')) {
-          e.preventDefault();
-          requestCloseModal('pdf-studio-modal');
-        } else if (isModalOpen('auth-modal')) {
-          e.preventDefault();
-          requestCloseModal('auth-modal');
-        } else if (state.fullscreen3D) {
-          e.preventDefault();
-          toggleFullscreen3D();
-        }
-      });
     }
 
     // =========================================================================
@@ -2411,7 +2406,6 @@
           addSlotToWine(srcWine, cellarId, slot);
           state.reorgSelected = null;
         } else {
-          // Swap
           if (src.fromCellar && src.fromSlot) {
             removeSlotFromWine(srcWine, src.fromCellar, src.fromSlot);
             removeSlotFromWine(occupant, cellarId, slot);
@@ -2500,34 +2494,133 @@
     }
 
     // =========================================================================
-    // 6. THREE.JS 3D REALISTIC CELLAR ENGINE (NATIVE TOUCH + PULL-OUT LABELS)
+    // 6. THREE.JS 3D REALISTIC CELLAR ENGINE (LUXURY CABINET + SMOOTH TRACKPAD)
     // =========================================================================
     let scene3D = null, camera3D = null, renderer3D = null, animId3D = null;
-    let bottleEntries3D = [], slotHitMeshes3D = [], shelfMaterials3D = [];
+    let bottleEntries3D = [], slotHitMeshes3D = [], shelfMaterials3D = [], ceilingMaterials3D = [];
     let raycaster3D = null, pointer3D = null;
-    let camState = { theta: 0, phi: 0.14, radius: 10, targetRadius: 10, targetTheta: 0, targetPhi: 0.14, panX: 0, panY: 0, targetPanX: 0, targetPanY: 0, baseRadius: 10 };
+    let camState = {
+      theta: 0, phi: 0.16, radius: 10,
+      targetRadius: 10, targetTheta: 0, targetPhi: 0.16,
+      panX: 0, panY: 0, targetPanX: 0, targetPanY: 0,
+      baseRadius: 10, maxPanX: 3, maxPanY: 3
+    };
     let hoveredEntry3D = null;
     let threeEventsBound = false;
+    let lastFrameTime3D = 0;
+    let cachedWoodTexDark = null, cachedWoodTexShelf = null;
+
+    function createSafeWebGLRenderer(w, h) {
+      const configs = [
+        { antialias: true, alpha: true, powerPreference: 'default' },
+        { antialias: false, alpha: true, failIfMajorPerformanceCaveat: false }
+      ];
+      for (const cfg of configs) {
+        try {
+          const renderer = new THREE.WebGLRenderer(cfg);
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.setSize(w, h);
+          renderer.toneMapping = THREE.NoToneMapping;
+          return renderer;
+        } catch (e) {}
+      }
+      return null;
+    }
+
+    function renderWebGLFallback(container) {
+      if (!container) return;
+      container.innerHTML = `
+        <div class="w-full h-full flex flex-col items-center justify-center p-6 text-center space-y-3 bg-obsidian/90">
+          <div class="w-12 h-12 rounded-2xl bg-gold/15 border border-gold/30 flex items-center justify-center">
+            <i data-lucide="grid" class="w-6 h-6 text-gold"></i>
+          </div>
+          <div class="space-y-1 max-w-xs">
+            <p class="font-serif text-base font-bold text-white">Vue 3D momentanément indisponible</p>
+            <p class="text-xs text-zinc-400">Le rendu WebGL n'a pas pu s'initialiser dans cette fenêtre. Tu peux réessayer ou utiliser le Plan 2D.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="initOrRebuild3D()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs text-white transition">
+              Réessayer la 3D
+            </button>
+            <button type="button" onclick="setCellarViewMode('2d')" class="gold-btn px-4 py-2 rounded-xl text-xs">
+              Ouvrir le Plan 2D
+            </button>
+          </div>
+        </div>`;
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function createWoodTexture(baseHex, grainHex, seed = 1) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = baseHex;
+      ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 90; i++) {
+        const y = (i / 90) * 256;
+        const alpha = 0.04 + ((Math.sin(i * 1.7 + seed) + 1) * 0.045);
+        ctx.strokeStyle = grainHex;
+        ctx.globalAlpha = alpha;
+        ctx.lineWidth = 1 + (i % 3);
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.bezierCurveTo(
+          85, y + Math.sin(i * 0.6 + seed) * 5,
+          170, y - Math.cos(i * 0.5 + seed) * 5,
+          256, y
+        );
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function createRowTagTexture(rowChar) {
+      const c = document.createElement('canvas');
+      c.width = 96; c.height = 96;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#191418';
+      ctx.fillRect(0, 0, 96, 96);
+      ctx.strokeStyle = '#C9A23F';
+      ctx.lineWidth = 5;
+      ctx.strokeRect(6, 6, 84, 84);
+      ctx.fillStyle = '#E5C158';
+      ctx.font = 'bold 52px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(rowChar), 48, 50);
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
 
     function createCapsuleTexture(year, color, isApogee) {
       const c = document.createElement('canvas');
-      c.width = 128; c.height = 128;
+      c.width = 160; c.height = 160;
       const ctx = c.getContext('2d');
       const bg = color === 'Blanc' ? '#B99848' : color === 'Rosé' ? '#B85B70' : color === 'Effervescent' ? '#C7A652' : '#7A162C';
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, 128, 128);
+      const grad = ctx.createRadialGradient(58, 54, 10, 80, 80, 82);
+      grad.addColorStop(0, '#FFFFFF33');
+      grad.addColorStop(0.25, bg);
+      grad.addColorStop(1, '#1A0A0E');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 160, 160);
       if (isApogee) {
-        ctx.strokeStyle = '#E5C158';
-        ctx.lineWidth = 10;
+        ctx.strokeStyle = '#E8C766';
+        ctx.lineWidth = 12;
         ctx.beginPath();
-        ctx.arc(64, 64, 56, 0, Math.PI * 2);
+        ctx.arc(80, 80, 68, 0, Math.PI * 2);
         ctx.stroke();
       }
       ctx.fillStyle = '#FFFFFF';
-      ctx.font = 'bold 46px Inter, sans-serif';
+      ctx.font = 'bold 56px Inter, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(String(year || '').slice(-2), 64, 66);
+      ctx.fillText(String(year || '').slice(-2), 80, 83);
       const tex = new THREE.CanvasTexture(c);
       tex.needsUpdate = true;
       return tex;
@@ -2535,29 +2628,58 @@
 
     function createLabelTexture(wine) {
       const c = document.createElement('canvas');
-      c.width = 512; c.height = 256;
+      c.width = 768; c.height = 384;
       const ctx = c.getContext('2d');
-      ctx.fillStyle = '#F3EAD8';
-      ctx.fillRect(0, 0, 512, 256);
-      ctx.strokeStyle = '#C9A23F';
-      ctx.lineWidth = 8;
-      ctx.strokeRect(12, 12, 488, 232);
-      ctx.fillStyle = '#1C171B';
-      ctx.font = 'bold 34px Georgia, serif';
+
+      // Warm parchment background
+      const grad = ctx.createLinearGradient(0, 0, 0, 384);
+      grad.addColorStop(0, '#FAF4E6');
+      grad.addColorStop(1, '#EFE3C8');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 768, 384);
+
+      // Refined double gold frame
+      ctx.strokeStyle = '#B89030';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(16, 16, 736, 352);
+      ctx.strokeStyle = '#D9B963';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(30, 30, 708, 324);
+
+      // Subtle wine color accent bar
+      ctx.fillStyle = getColorDot(wine.couleur);
+      ctx.fillRect(324, 54, 120, 7);
+
+      // Domaine (large, crisp, centered)
+      const dom = String(wine.domaine || '').trim();
+      ctx.fillStyle = '#181316';
+      ctx.font = dom.length > 20 ? 'bold 42px Georgia, serif' : 'bold 52px Georgia, serif';
       ctx.textAlign = 'center';
-      ctx.fillText((wine.domaine || '').slice(0, 24), 256, 92);
+      ctx.textBaseline = 'middle';
+      ctx.fillText(dom.slice(0, 26), 384, 132);
+
+      // Cuvée
       if (wine.cuvee) {
-        ctx.fillStyle = '#6D1D33';
-        ctx.font = 'italic 24px Georgia, serif';
-        ctx.fillText(wine.cuvee.slice(0, 28), 256, 134);
+        ctx.fillStyle = '#7A1C34';
+        ctx.font = 'italic 34px Georgia, serif';
+        ctx.fillText(String(wine.cuvee).slice(0, 30), 384, 190);
       }
-      ctx.fillStyle = '#3F353B';
-      ctx.font = '22px Inter, sans-serif';
-      ctx.fillText((wine.appellation || wine.region || '').slice(0, 30), 256, 176);
+
+      // Appellation / Region
+      ctx.fillStyle = '#4B4046';
+      ctx.font = '600 28px Inter, sans-serif';
+      ctx.fillText(String(wine.appellation || wine.region || '').slice(0, 32), 384, wine.cuvee ? 248 : 220);
+
+      // Vintage (bold & prominent)
       ctx.fillStyle = '#8B1E3F';
-      ctx.font = 'bold 30px Inter, sans-serif';
-      ctx.fillText(String(wine.millesime || ''), 256, 222);
+      ctx.font = 'bold 48px Georgia, serif';
+      ctx.fillText(String(wine.millesime || ''), 384, 316);
+
       const tex = new THREE.CanvasTexture(c);
+      if (renderer3D) {
+        const maxAniso = renderer3D.capabilities.getMaxAnisotropy ? renderer3D.capabilities.getMaxAnisotropy() : 1;
+        tex.anisotropy = Math.max(1, Math.min(4, maxAniso || 1));
+      }
       tex.needsUpdate = true;
       return tex;
     }
@@ -2567,7 +2689,7 @@
       bordelaise: {
         bodyRadius: 0.31,
         labelRadius: 0.316,
-        labelHeight: 0.80,
+        labelHeight: 0.84,
         labelZ: -0.34,
         tipZ: 1.24,
         capRadius: 0.132,
@@ -2580,7 +2702,7 @@
       bourguignonne: {
         bodyRadius: 0.345,
         labelRadius: 0.351,
-        labelHeight: 0.72,
+        labelHeight: 0.76,
         labelZ: -0.44,
         tipZ: 1.22,
         capRadius: 0.132,
@@ -2593,7 +2715,7 @@
       champenoise: {
         bodyRadius: 0.365,
         labelRadius: 0.371,
-        labelHeight: 0.68,
+        labelHeight: 0.72,
         labelZ: -0.46,
         tipZ: 1.28,
         capRadius: 0.146,
@@ -2635,7 +2757,7 @@
       const key = BOTTLE_SPECS[shapeKey] ? shapeKey : 'bordelaise';
       if (bottleGeometryCache[key]) return bottleGeometryCache[key];
       const pts = BOTTLE_SPECS[key].points.map(([x, y]) => new THREE.Vector2(x, y));
-      const geo = new THREE.LatheGeometry(pts, 26);
+      const geo = new THREE.LatheGeometry(pts, 28);
       geo.rotateX(Math.PI / 2);
       bottleGeometryCache[key] = geo;
       return geo;
@@ -2647,29 +2769,34 @@
       const spec = BOTTLE_SPECS[shapeKey];
       const fmt = detectBottleFormat(wine);
 
-      const glassColor = wine.couleur === 'Blanc' ? 0x5B6E2E : wine.couleur === 'Rosé' ? 0x9C6B74 : wine.couleur === 'Effervescent' ? 0x264427 : 0x1E3D23;
+      const glassColor = wine.couleur === 'Blanc'
+        ? 0x627730
+        : wine.couleur === 'Rosé'
+          ? 0xB56E7C
+          : wine.couleur === 'Effervescent'
+            ? 0x1F3E22
+            : 0x19331E;
       const glassMat = new THREE.MeshStandardMaterial({
-        color: glassColor, roughness: 0.22, metalness: 0.14
+        color: glassColor, roughness: 0.14, metalness: 0.18
       });
       const body = new THREE.Mesh(getBottleLatheGeometry(shapeKey), glassMat);
       group.add(body);
 
       // Metallic foil collar on Champagne bottles
       if (shapeKey === 'champenoise') {
-        const foilGeo = new THREE.CylinderGeometry(0.146, 0.205, 0.56, 22);
+        const foilGeo = new THREE.CylinderGeometry(0.146, 0.205, 0.56, 24);
         foilGeo.rotateX(Math.PI / 2);
-        const foilMat = new THREE.MeshStandardMaterial({ color: 0xD4AF37, roughness: 0.32, metalness: 0.72 });
+        const foilMat = new THREE.MeshStandardMaterial({ color: 0xD4AF37, roughness: 0.28, metalness: 0.78 });
         const foil = new THREE.Mesh(foilGeo, foilMat);
         foil.position.z = 0.95;
         group.add(foil);
       }
 
-      // Curved wine label on top of the bottle body (visible when zoomed/pulled out)
-      const labelGeo = new THREE.CylinderGeometry(spec.labelRadius, spec.labelRadius, spec.labelHeight, 22, 1, true, -Math.PI * 0.35, Math.PI * 0.7);
-      labelGeo.rotateX(Math.PI / 2);
-      labelGeo.rotateZ(Math.PI);
+      // Curved wine label on top of the bottle body — oriented right-side up when viewed from front/above!
+      const labelGeo = new THREE.CylinderGeometry(spec.labelRadius, spec.labelRadius, spec.labelHeight, 24, 1, true, -Math.PI * 0.36, Math.PI * 0.72);
+      labelGeo.rotateX(-Math.PI / 2);
       const labelMat = new THREE.MeshStandardMaterial({
-        map: createLabelTexture(wine), roughness: 0.75, metalness: 0.05
+        map: createLabelTexture(wine), roughness: 0.68, metalness: 0.04
       });
       const labelMesh = new THREE.Mesh(labelGeo, labelMat);
       labelMesh.position.z = spec.labelZ;
@@ -2677,7 +2804,7 @@
 
       // Capsule front disc with 2-digit vintage
       const isApogee = wine.phase === 'Apogée';
-      const capGeo = new THREE.CircleGeometry(spec.capRadius, 24);
+      const capGeo = new THREE.CircleGeometry(spec.capRadius, 28);
       const capMat = new THREE.MeshBasicMaterial({ map: createCapsuleTexture(wine.millesime, wine.couleur, isApogee) });
       const capMesh = new THREE.Mesh(capGeo, capMat);
       capMesh.position.z = spec.tipZ + 0.008;
@@ -2686,8 +2813,8 @@
       // Subtle golden ring around capsule for Apogee or Reorg selected
       const isSel = state.reorgMode && state.reorgSelected?.fromCellar === cellarId && state.reorgSelected?.fromSlot === slot;
       if (isApogee || isSel) {
-        const ringGeo = new THREE.RingGeometry(spec.capRadius + 0.006, spec.capRadius + 0.04, 28);
-        const ringMat = new THREE.MeshBasicMaterial({ color: isSel ? 0x38BDF8 : 0xE5C158, side: THREE.DoubleSide });
+        const ringGeo = new THREE.RingGeometry(spec.capRadius + 0.008, spec.capRadius + 0.042, 30);
+        const ringMat = new THREE.MeshBasicMaterial({ color: isSel ? 0x38BDF8 : 0xE8C766, side: THREE.DoubleSide });
         const ring = new THREE.Mesh(ringGeo, ringMat);
         ring.position.z = spec.tipZ + 0.012;
         group.add(ring);
@@ -2706,9 +2833,17 @@
       const h = container.clientHeight || 380;
 
       if (!renderer3D) {
-        renderer3D = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-        renderer3D.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        renderer3D.setSize(w, h);
+        renderer3D = createSafeWebGLRenderer(w, h);
+        if (!renderer3D) {
+          renderWebGLFallback(container);
+          return;
+        }
+        renderer3D.domElement.addEventListener('webglcontextlost', (e) => {
+          e.preventDefault();
+        }, false);
+        renderer3D.domElement.addEventListener('webglcontextrestored', () => {
+          initOrRebuild3D();
+        }, false);
         container.innerHTML = '';
         container.appendChild(renderer3D.domElement);
         raycaster3D = new THREE.Raycaster();
@@ -2718,95 +2853,129 @@
         renderer3D.setSize(w, h);
       }
 
-      scene3D = new THREE.Scene();
-      camera3D = new THREE.PerspectiveCamera(42, w / h, 0.1, 100);
+      if (!cachedWoodTexDark) cachedWoodTexDark = createWoodTexture('#241915', '#120B08', 1);
+      if (!cachedWoodTexShelf) cachedWoodTexShelf = createWoodTexture('#3E2C22', '#231610', 3);
 
-      // Studio cellar lighting
-      scene3D.add(new THREE.AmbientLight(0xFFF3E2, 0.72));
-      const keyLight = new THREE.DirectionalLight(0xFFE7C2, 0.9);
-      keyLight.position.set(4, 8, 10);
+      scene3D = new THREE.Scene();
+      camera3D = new THREE.PerspectiveCamera(40, w / h, 0.1, 100);
+
+      // Rich luxury cellar studio lighting
+      scene3D.add(new THREE.HemisphereLight(0xFFF6E8, 0x1D1318, 0.82));
+      const keyLight = new THREE.DirectionalLight(0xFFEBD0, 0.95);
+      keyLight.position.set(4.5, 9, 11);
       scene3D.add(keyLight);
-      const rimLight = new THREE.DirectionalLight(0x8B1E3F, 0.45);
+      const fillLight = new THREE.DirectionalLight(0xFFE1B8, 0.42);
+      fillLight.position.set(-5, 4, 8);
+      scene3D.add(fillLight);
+      const rimLight = new THREE.DirectionalLight(0x9E2A4A, 0.38);
       rimLight.position.set(-6, 3, -5);
       scene3D.add(rimLight);
 
       const cellar = state.cellars.find(c => c.id === state.activeCellar3D) || state.cellars[0];
       if (!cellar) return;
 
-      const spacingX = 0.88;
-      const spacingY = 0.92;
-      const cabW = cellar.cols * spacingX + 0.6;
-      const cabH = cellar.rows * spacingY + 0.7;
-      const cabD = 2.65;
+      // Generous shelf spacing + headroom so top-row bottles & labels are never hidden!
+      const spacingX = 0.94;
+      const spacingY = 1.06;
+      const topHeadroom = 0.44;
+      const cabW = cellar.cols * spacingX + 0.78;
+      const cabH = cellar.rows * spacingY + 0.72 + topHeadroom;
+      const cabD = 2.75;
 
-      // Dark wood cabinet frame
-      const woodMat = new THREE.MeshStandardMaterial({ color: 0x2A1F1B, roughness: 0.75, metalness: 0.08 });
+      // Warm interior cellar light
+      const interiorGlow = new THREE.PointLight(0xFFE4B5, 0.65, Math.max(cabW, cabH) * 2.2);
+      interiorGlow.position.set(0, cabH / 2 - 0.35, cabD / 2 - 0.1);
+      scene3D.add(interiorGlow);
+
+      // Rich walnut cabinet frame
+      const woodMat = new THREE.MeshStandardMaterial({
+        map: cachedWoodTexDark, roughness: 0.72, metalness: 0.08
+      });
+      const ceilingMat = new THREE.MeshStandardMaterial({
+        map: cachedWoodTexDark, roughness: 0.72, metalness: 0.08, transparent: true, opacity: state.shelfTransparent ? 0.14 : 0.98
+      });
+      ceilingMaterials3D = [ceilingMat];
+
       const back = new THREE.Mesh(new THREE.BoxGeometry(cabW, cabH, 0.14), woodMat);
       back.position.z = -cabD / 2;
       scene3D.add(back);
 
-      const sideGeo = new THREE.BoxGeometry(0.16, cabH, cabD);
+      const sideGeo = new THREE.BoxGeometry(0.18, cabH, cabD);
       const leftWall = new THREE.Mesh(sideGeo, woodMat);
-      leftWall.position.x = -cabW / 2 + 0.08;
+      leftWall.position.x = -cabW / 2 + 0.09;
       scene3D.add(leftWall);
       const rightWall = new THREE.Mesh(sideGeo, woodMat);
-      rightWall.position.x = cabW / 2 - 0.08;
+      rightWall.position.x = cabW / 2 - 0.09;
       scene3D.add(rightWall);
 
-      const topBotGeo = new THREE.BoxGeometry(cabW, 0.18, cabD);
-      const topPanel = new THREE.Mesh(topBotGeo, woodMat);
-      topPanel.position.y = cabH / 2 - 0.09;
+      const topBotGeo = new THREE.BoxGeometry(cabW, 0.16, cabD);
+      const topPanel = new THREE.Mesh(topBotGeo, ceilingMat);
+      topPanel.position.y = cabH / 2 - 0.08;
       scene3D.add(topPanel);
       const botPanel = new THREE.Mesh(topBotGeo, woodMat);
-      botPanel.position.y = -cabH / 2 + 0.09;
+      botPanel.position.y = -cabH / 2 + 0.08;
       scene3D.add(botPanel);
 
-      // Top LED light bar
-      const led = new THREE.Mesh(
-        new THREE.BoxGeometry(cabW - 0.45, 0.04, 0.08),
-        new THREE.MeshBasicMaterial({ color: 0xFFF2CC })
-      );
-      led.position.set(0, cabH / 2 - 0.22, cabD / 2 - 0.25);
+      // Subtle top LED light bar (recessed near the top, fades gently with ceiling)
+      const ledMat = new THREE.MeshBasicMaterial({ color: 0xFFF4D4, transparent: true, opacity: 0.9 });
+      ceilingMaterials3D.push(ledMat);
+      const led = new THREE.Mesh(new THREE.BoxGeometry(cabW - 0.5, 0.032, 0.06), ledMat);
+      led.position.set(0, cabH / 2 - 0.19, cabD / 2 - 0.2);
       scene3D.add(led);
 
-      // Shelves & Bottles
+      // Shelves, Row Tags & Bottles
       bottleEntries3D = [];
       slotHitMeshes3D = [];
       shelfMaterials3D = [];
       const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-      const trimMat = new THREE.MeshStandardMaterial({ color: 0xB89338, roughness: 0.35, metalness: 0.65 });
+      const trimMat = new THREE.MeshStandardMaterial({ color: 0xC6A044, roughness: 0.3, metalness: 0.72 });
 
       for (let r = 0; r < cellar.rows; r++) {
-        const yCenter = (cabH / 2 - 0.55) - r * spacingY;
+        const yCenter = (cabH / 2 - 0.54 - topHeadroom) - r * spacingY;
         const shelfMat = new THREE.MeshStandardMaterial({
-          color: 0x4A362B, roughness: 0.65, metalness: 0.05, transparent: true, opacity: state.shelfTransparent ? 0.16 : 0.96
+          map: cachedWoodTexShelf, roughness: 0.64, metalness: 0.06, transparent: true, opacity: state.shelfTransparent ? 0.16 : 0.96
         });
         shelfMaterials3D.push(shelfMat);
 
-        const shelf = new THREE.Mesh(new THREE.BoxGeometry(cabW - 0.34, 0.06, cabD - 0.14), shelfMat);
-        shelf.position.set(0, yCenter - 0.37, 0);
+        const shelfY = yCenter - 0.42;
+        const shelf = new THREE.Mesh(new THREE.BoxGeometry(cabW - 0.36, 0.06, cabD - 0.16), shelfMat);
+        shelf.position.set(0, shelfY, 0);
         scene3D.add(shelf);
 
-        const trim = new THREE.Mesh(new THREE.BoxGeometry(cabW - 0.34, 0.062, 0.05), trimMat);
-        trim.position.set(0, yCenter - 0.37, (cabD - 0.14) / 2);
+        const trim = new THREE.Mesh(new THREE.BoxGeometry(cabW - 0.36, 0.064, 0.05), trimMat);
+        trim.position.set(0, shelfY, (cabD - 0.16) / 2);
         scene3D.add(trim);
 
+        // Engraved gold row badge (A, B, C...) on left front frame
         const rowChar = letters[r] || String(r + 1);
+        const tagGeo = new THREE.PlaneGeometry(0.16, 0.16);
+        const tagMat = new THREE.MeshBasicMaterial({ map: createRowTagTexture(rowChar) });
+        const tagMesh = new THREE.Mesh(tagGeo, tagMat);
+        tagMesh.position.set(-cabW / 2 + 0.09, yCenter - 0.05, cabD / 2 + 0.006);
+        scene3D.add(tagMesh);
+
         for (let c = 1; c <= cellar.cols; c++) {
           const slot = `${rowChar}${c}`;
           const xPos = -((cellar.cols - 1) * spacingX) / 2 + (c - 1) * spacingX;
           const wine = getSlotOccupant(cellar.id, slot);
           if (wine) {
             const mesh = buildBottleMesh(wine, slot, cellar.id);
-            // Rest every bottle silhouette & format (50 cl, 75 cl, Magnum) flush on the shelf surface
-            const shelfTopY = (yCenter - 0.37) + 0.03;
+            const shelfTopY = shelfY + 0.03;
             const bottleY = shelfTopY + (mesh.userData.effectiveRadius || 0.33);
-            mesh.position.set(xPos, bottleY, 0.05);
+            mesh.position.set(xPos, bottleY, 0.08);
             scene3D.add(mesh);
-            bottleEntries3D.push({ mesh, baseZ: 0.05, targetZ: 0.05, wine, slot, cellarId: cellar.id });
+            bottleEntries3D.push({
+              mesh,
+              baseY: bottleY,
+              baseZ: 0.08,
+              targetZ: 0.08,
+              wine,
+              slot,
+              cellarId: cellar.id
+            });
           } else if (state.reorgMode) {
-            const hitGeo = new THREE.BoxGeometry(0.62, 0.62, 0.25);
-            const hitMat = new THREE.MeshBasicMaterial({ color: 0xD4AF37, transparent: true, opacity: 0.18, wireframe: true });
+            const hitGeo = new THREE.BoxGeometry(0.66, 0.66, 0.25);
+            const hitMat = new THREE.MeshBasicMaterial({ color: 0xD4AF37, transparent: true, opacity: 0.2, wireframe: true });
             const hit = new THREE.Mesh(hitGeo, hitMat);
             hit.position.set(xPos, yCenter, 1.0);
             hit.userData = { emptySlot: slot, cellarId: cellar.id };
@@ -2816,51 +2985,76 @@
         }
       }
 
-      // Compute smart camera distance for portrait mobile vs desktop
+      // Compute smart camera distance & pan bounds for portrait mobile vs desktop
       const aspect = w / h;
-      const fovRad = (42 * Math.PI) / 180;
+      const fovRad = (40 * Math.PI) / 180;
       const distH = (cabH / 2) / Math.tan(fovRad / 2);
       const distW = (cabW / 2) / (Math.tan(fovRad / 2) * aspect);
-      const idealDist = Math.max(distH, distW) * 1.32 + 1.4;
+      const idealDist = Math.max(distH, distW) * 1.24 + 1.55;
       camState.baseRadius = idealDist;
+      camState.maxPanX = Math.max(2.2, cabW * 0.55);
+      camState.maxPanY = Math.max(2.2, cabH * 0.55);
       camState.radius = idealDist;
       camState.targetRadius = idealDist;
       camState.theta = 0; camState.targetTheta = 0;
-      camState.phi = 0.14; camState.targetPhi = 0.14;
+      camState.phi = 0.16; camState.targetPhi = 0.16;
       camState.panX = 0; camState.targetPanX = 0;
       camState.panY = 0; camState.targetPanY = 0;
 
+      lastFrameTime3D = performance.now();
       if (!animId3D) animate3D();
     }
 
-    function animate3D() {
+    function animate3D(now) {
       animId3D = requestAnimationFrame(animate3D);
       if (!renderer3D || !scene3D || !camera3D) return;
+      if (state.activeTab !== 'cellar3d' || state.cellarViewMode !== '3d') return;
+      const gl = renderer3D.getContext && renderer3D.getContext();
+      if (gl && gl.isContextLost && gl.isContextLost()) return;
 
-      camState.theta += (camState.targetTheta - camState.theta) * 0.14;
-      camState.phi += (camState.targetPhi - camState.phi) * 0.14;
-      camState.radius += (camState.targetRadius - camState.radius) * 0.14;
-      camState.panX += (camState.targetPanX - camState.panX) * 0.14;
-      camState.panY += (camState.targetPanY - camState.panY) * 0.14;
+      const t = now || performance.now();
+      const dt = Math.min(0.05, Math.max(0.001, (t - (lastFrameTime3D || t)) / 1000));
+      lastFrameTime3D = t;
+
+      // Frame-rate independent buttery damping (60Hz & 120Hz ProMotion)
+      const camLerp = 1 - Math.exp(-dt * 11.5);
+      const bottleLerp = 1 - Math.exp(-dt * 12.5);
+      const matLerp = 1 - Math.exp(-dt * 8.0);
+
+      camState.theta += (camState.targetTheta - camState.theta) * camLerp;
+      camState.phi += (camState.targetPhi - camState.phi) * camLerp;
+      camState.radius += (camState.targetRadius - camState.radius) * camLerp;
+      camState.panX += (camState.targetPanX - camState.panX) * camLerp;
+      camState.panY += (camState.targetPanY - camState.panY) * camLerp;
 
       camera3D.position.x = camState.panX + camState.radius * Math.sin(camState.theta) * Math.cos(camState.phi);
       camera3D.position.y = camState.panY + camState.radius * Math.sin(camState.phi);
       camera3D.position.z = camState.radius * Math.cos(camState.theta) * Math.cos(camState.phi);
       camera3D.lookAt(camState.panX, camState.panY, 0);
 
-      // Auto-transparency of shelves when zoomed in close
-      const autoGlass = state.shelfTransparent || (camState.radius < camState.baseRadius * 0.72);
-      const targetOp = autoGlass ? 0.16 : 0.96;
-      shelfMaterials3D.forEach(m => { m.opacity += (targetOp - m.opacity) * 0.12; });
+      // Auto-transparency of shelves & top ceiling when zoomed in close or tilted from above
+      const autoGlass = state.shelfTransparent || (camState.radius < camState.baseRadius * 0.78);
+      const targetShelfOp = autoGlass ? 0.15 : 0.96;
+      shelfMaterials3D.forEach(m => { m.opacity += (targetShelfOp - m.opacity) * matLerp; });
 
-      // Smooth drawer pull-out animation for hovered or focused bottle
+      const ceilingFade = autoGlass || camState.phi > 0.30;
+      const targetCeilingOp = ceilingFade ? 0.14 : 0.98;
+      ceilingMaterials3D.forEach(m => { m.opacity += (targetCeilingOp - m.opacity) * matLerp; });
+
+      // Smooth "Sommelier pull-out": slides out, lifts slightly & tilts label toward your eyes!
       bottleEntries3D.forEach(e => {
         const pulled = (hoveredEntry3D === e) || (state.focusedBottle3D && state.focusedBottle3D.slot === e.slot && state.focusedBottle3D.cellarId === e.cellarId);
-        e.targetZ = pulled ? e.baseZ + 0.95 : e.baseZ;
-        e.mesh.position.z += (e.targetZ - e.mesh.position.z) * 0.16;
+        const goalZ = pulled ? e.baseZ + 1.15 : e.baseZ;
+        const goalY = pulled ? e.baseY + 0.08 : e.baseY;
+        const goalRotX = pulled ? 0.22 : 0;
+        e.mesh.position.z += (goalZ - e.mesh.position.z) * bottleLerp;
+        e.mesh.position.y += (goalY - e.mesh.position.y) * bottleLerp;
+        e.mesh.rotation.x += (goalRotX - e.mesh.rotation.x) * bottleLerp;
       });
 
-      renderer3D.render(scene3D, camera3D);
+      try {
+        renderer3D.render(scene3D, camera3D);
+      } catch (e) {}
     }
 
     function get3DHit(clientX, clientY) {
@@ -2906,18 +3100,30 @@
       if (threeEventsBound) return;
       threeEventsBound = true;
 
-      let dragging = false, moved = false, startX = 0, startY = 0;
+      let dragging = false, isPanning = false, moved = false, startX = 0, startY = 0;
       let pinchDist = 0, pinchCenter = null;
 
+      container.addEventListener('contextmenu', (e) => e.preventDefault());
+
       container.addEventListener('mousedown', (e) => {
-        dragging = true; moved = false; startX = e.clientX; startY = e.clientY;
+        dragging = true;
+        isPanning = (e.button === 2) || e.shiftKey || (e.button === 1);
+        moved = false;
+        startX = e.clientX;
+        startY = e.clientY;
       });
       window.addEventListener('mousemove', (e) => {
         if (dragging) {
           const dx = e.clientX - startX, dy = e.clientY - startY;
           if (Math.abs(dx) > 3 || Math.abs(dy) > 3) moved = true;
-          camState.targetTheta = Math.max(-1.05, Math.min(1.05, camState.targetTheta - dx * 0.007));
-          camState.targetPhi = Math.max(-0.55, Math.min(0.85, camState.targetPhi + dy * 0.007));
+          if (isPanning) {
+            const panScale = Math.max(0.004, camState.targetRadius * 0.0012);
+            camState.targetPanX = Math.max(-camState.maxPanX, Math.min(camState.maxPanX, camState.targetPanX - dx * panScale));
+            camState.targetPanY = Math.max(-camState.maxPanY, Math.min(camState.maxPanY, camState.targetPanY + dy * panScale));
+          } else {
+            camState.targetTheta = Math.max(-1.05, Math.min(1.05, camState.targetTheta - dx * 0.0065));
+            camState.targetPhi = Math.max(-0.45, Math.min(0.88, camState.targetPhi + dy * 0.0065));
+          }
           startX = e.clientX; startY = e.clientY;
         } else if (state.activeTab === 'cellar3d' && state.cellarViewMode === '3d') {
           const rect = container.getBoundingClientRect();
@@ -2935,13 +3141,20 @@
       });
       window.addEventListener('mouseup', (e) => {
         if (!dragging) return;
+        const wasPanning = isPanning;
         dragging = false;
-        if (!moved) handle3DTap(e.clientX, e.clientY, false);
+        isPanning = false;
+        if (!moved && !wasPanning && e.button === 0) handle3DTap(e.clientX, e.clientY, false);
       });
 
+      // Silky-smooth Mac trackpad & mouse wheel zoom (normalized deltaY + proportional speed)
       container.addEventListener('wheel', (e) => {
         e.preventDefault();
-        zoom3D(e.deltaY > 0 ? 0.85 : -0.85);
+        const rawDelta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+        const clamped = Math.max(-80, Math.min(80, rawDelta));
+        const sensitivity = e.ctrlKey ? 0.011 : 0.0042;
+        const step = clamped * sensitivity * (camState.targetRadius / 8.5);
+        zoom3D(step);
       }, { passive: false });
 
       // Native Touch Controls: 1 finger orbit, 2 fingers pinch + pan
@@ -2964,20 +3177,21 @@
           const dx = e.touches[0].clientX - startX;
           const dy = e.touches[0].clientY - startY;
           if (Math.abs(dx) > 5 || Math.abs(dy) > 5) moved = true;
-          camState.targetTheta = Math.max(-1.05, Math.min(1.05, camState.targetTheta - dx * 0.008));
-          camState.targetPhi = Math.max(-0.55, Math.min(0.85, camState.targetPhi + dy * 0.008));
+          camState.targetTheta = Math.max(-1.05, Math.min(1.05, camState.targetTheta - dx * 0.0075));
+          camState.targetPhi = Math.max(-0.45, Math.min(0.88, camState.targetPhi + dy * 0.0075));
           startX = e.touches[0].clientX; startY = e.touches[0].clientY;
         } else if (e.touches.length === 2) {
           const t1 = e.touches[0], t2 = e.touches[1];
           const newDist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
           const newCenter = { x: (t1.clientX + t2.clientX) / 2, y: (t1.clientY + t2.clientY) / 2 };
           if (pinchDist > 0) {
-            const delta = (pinchDist - newDist) * 0.025;
-            camState.targetRadius = Math.max(2.6, Math.min(camState.baseRadius * 1.6, camState.targetRadius + delta));
+            const delta = (pinchDist - newDist) * 0.018;
+            zoom3D(delta);
           }
           if (pinchCenter) {
-            camState.targetPanX = Math.max(-4, Math.min(4, camState.targetPanX - (newCenter.x - pinchCenter.x) * 0.012));
-            camState.targetPanY = Math.max(-4, Math.min(4, camState.targetPanY + (newCenter.y - pinchCenter.y) * 0.012));
+            const panScale = Math.max(0.006, camState.targetRadius * 0.0016);
+            camState.targetPanX = Math.max(-camState.maxPanX, Math.min(camState.maxPanX, camState.targetPanX - (newCenter.x - pinchCenter.x) * panScale));
+            camState.targetPanY = Math.max(-camState.maxPanY, Math.min(camState.maxPanY, camState.targetPanY + (newCenter.y - pinchCenter.y) * panScale));
           }
           pinchDist = newDist;
           pinchCenter = newCenter;
@@ -3031,12 +3245,12 @@
     }
 
     function zoom3D(delta) {
-      camState.targetRadius = Math.max(2.6, Math.min(camState.baseRadius * 1.6, camState.targetRadius + delta));
+      camState.targetRadius = Math.max(2.3, Math.min(camState.baseRadius * 1.55, camState.targetRadius + delta));
     }
 
     function resetCamera3D() {
       camState.targetTheta = 0;
-      camState.targetPhi = 0.14;
+      camState.targetPhi = 0.16;
       camState.targetRadius = camState.baseRadius;
       camState.targetPanX = 0;
       camState.targetPanY = 0;
@@ -3075,9 +3289,9 @@
         if (entry) {
           state.focusedBottle3D = entry;
           show3DHudForEntry(entry);
-          camState.targetPanX = entry.mesh.position.x * 0.65;
-          camState.targetPanY = entry.mesh.position.y * 0.65;
-          camState.targetRadius = Math.max(3.4, camState.baseRadius * 0.52);
+          camState.targetPanX = entry.mesh.position.x * 0.85;
+          camState.targetPanY = entry.mesh.position.y * 0.85;
+          camState.targetRadius = Math.max(3.1, camState.baseRadius * 0.48);
           camState.targetPhi = 0.34;
         }
       }, 150);
@@ -6616,6 +6830,194 @@ Réponds directement à ${state.ownerName} en français :`
       lucide.createIcons();
     }
 
+    // =========================================================================
+    // 11B. NETFLIX-STYLE AVATAR SYSTEM (55 AVATARS — BATCAVE & ŒNOLOGIE)
+    // =========================================================================
+    const AVATAR_SVGS = {
+      bat: (accent) => `<svg viewBox="0 0 64 64" class="w-4/5 h-4/5" fill="none"><path d="M32 24c-2.5 0-4.2 1.8-5 3.2-.8-1.6-2.5-6.2-2.5-6.2s-1.2 4.8-3.8 6.4C17.2 29.6 10 27 6 22c2 7.5 6.8 11.4 10.6 12.6-2.4 1.6-3.8 4.4-4 6.6 3.5-2.6 8.2-3 11.8-.4 3 2.1 5.4 5.8 7.6 9.2 2.2-3.4 4.6-7.1 7.6-9.2 3.6-2.6 8.3-2.2 11.8.4-.2-2.2-1.6-5-4-6.6C51.2 33.4 56 29.5 58 22c-4 5-11.2 7.6-14.7 5.4-2.6-1.6-3.8-6.4-3.8-6.4s-1.7 4.6-2.5 6.2c-.8-1.4-2.5-3.2-5-3.2z" fill="${accent}"/></svg>`,
+      cowl: (accent) => `<svg viewBox="0 0 64 64" class="w-4/5 h-4/5" fill="none"><path d="M18 10l4 15c3-2 6.5-3 10-3s7 1 10 3l4-15 3 24c0 12-7.5 21-17 21S15 46 15 34l3-24z" fill="#121016" stroke="${accent}" stroke-width="2.5"/><path d="M21 35l8 3-7 2-1-5zm22 0l-8 3 7 2 1-5z" fill="${accent}"/><path d="M24 46c2.5 3.5 5.2 5 8 5s5.5-1.5 8-5c-2.8 1-5.5 1.5-8 1.5S26.8 47 24 46z" fill="${accent}" opacity="0.4"/></svg>`,
+      batsignal: (accent) => `<svg viewBox="0 0 64 64" class="w-4/5 h-4/5" fill="none"><circle cx="32" cy="32" r="24" fill="${accent}" opacity="0.92"/><circle cx="32" cy="32" r="24" stroke="#FFF7D6" stroke-width="2" opacity="0.5"/><path d="M32 25c-1.8 0-3 1.4-3.6 2.4-.6-1.2-1.8-4.4-1.8-4.4s-.9 3.4-2.7 4.6c-2.5 1.6-7.6-.2-10.5-3.8 1.4 5.4 4.8 8.2 7.6 9-1.7 1.2-2.7 3.2-2.9 4.8 2.5-1.9 5.9-2.2 8.5-.3 2.1 1.5 3.9 4.2 5.4 6.6 1.5-2.4 3.3-5.1 5.4-6.6 2.6-1.9 6-1.6 8.5.3-.2-1.6-1.2-3.6-2.9-4.8 2.8-.8 6.2-3.6 7.6-9-2.9 3.6-8 5.4-10.5 3.8-1.8-1.2-2.7-4.6-2.7-4.6s-1.2 3.2-1.8 4.4c-.6-1-1.8-2.4-3.6-2.4z" fill="#0B0A0E"/></svg>`,
+      batwine: (accent) => `<svg viewBox="0 0 64 64" class="w-4/5 h-4/5" fill="none"><path d="M21 12h22l-2 15c-1.2 8.5-7 13-9 13s-7.8-4.5-9-13l-2-15z" fill="#8B1E3F" stroke="${accent}" stroke-width="2.4"/><path d="M32 40v12m-9 0h18" stroke="${accent}" stroke-width="2.6" stroke-linecap="round"/><path d="M32 22c-1 0-1.7.7-2 1.2-.3-.6-1-2.2-1-2.2s-.5 1.8-1.5 2.4c-1.4.8-4.2-.1-5.8-2 .8 2.8 2.6 4.3 4.1 4.7-1 .6-1.5 1.7-1.6 2.5 1.4-1 3.2-1.1 4.6-.1 1.2.8 2.1 2.2 3.2 3.5 1.1-1.3 2-2.7 3.2-3.5 1.4-1 3.2-.9 4.6.1-.1-.8-.6-1.9-1.6-2.5 1.5-.4 3.3-1.9 4.1-4.7-1.6 1.9-4.4 2.8-5.8 2-1-.6-1.5-2.4-1.5-2.4s-.7 1.6-1 2.2c-.3-.5-1-1.2-2-1.2z" fill="${accent}"/></svg>`,
+      alfred: (accent) => `<svg viewBox="0 0 64 64" class="w-4/5 h-4/5" fill="none"><circle cx="32" cy="22" r="9" fill="#F3E6D3"/><path d="M26 24c1.8-1.2 4-1.2 6 0 2-1.2 4.2-1.2 6 0-.8 2.2-3.2 2.4-6 1-2.8 1.4-5.2 1.2-6-1z" fill="#2A2428"/><path d="M16 52c2-11 8-17 16-17s14 6 16 17H16z" fill="#151319" stroke="${accent}" stroke-width="2"/><path d="M27 36l5 4 5-4v5l-5-2-5 2v-5z" fill="${accent}"/></svg>`,
+      barrel: (accent) => `<svg viewBox="0 0 64 64" class="w-4/5 h-4/5" fill="none"><path d="M20 12h24c5 12 5 28 0 40H20c-5-12-5-28 0-40z" fill="#7A4B2A" stroke="${accent}" stroke-width="2.4"/><path d="M16.5 22h31M16.5 42h31" stroke="${accent}" stroke-width="3.2"/><path d="M28 12v40M36 12v40" stroke="#4D2C16" stroke-width="1.8"/></svg>`,
+      decanter: (accent) => `<svg viewBox="0 0 64 64" class="w-4/5 h-4/5" fill="none"><path d="M27 10h10l-1 14c8 6 14 14 14 22 0 5-6 8-18 8s-18-3-18-8c0-8 6-16 14-22l-1-14z" fill="#1D1720" stroke="${accent}" stroke-width="2.4"/><path d="M17 44c3 3 9 5 15 5s12-2 15-5c-2-5-7-9-15-9s-13 4-15 9z" fill="#8B1E3F"/></svg>`,
+      corkscrew: (accent) => `<svg viewBox="0 0 64 64" class="w-4/5 h-4/5" fill="none"><rect x="14" y="13" width="36" height="8" rx="4" fill="${accent}"/><path d="M32 21v8c0 3 6 3 6 6s-12 3-12 6 12 3 12 6-6 4-6 7" stroke="#F4F1EA" stroke-width="3" stroke-linecap="round"/></svg>`,
+      chateau: (accent) => `<svg viewBox="0 0 64 64" class="w-4/5 h-4/5" fill="none"><path d="M12 52V28l6-10 6 10v24M40 52V28l6-10 6 10v24M24 52V32h16v20" fill="#2A2229" stroke="${accent}" stroke-width="2.2"/><path d="M29 52V41a3 3 0 0 1 6 0v11" fill="${accent}"/><path d="M18 18v-5m28 5v-5" stroke="${accent}" stroke-width="2" stroke-linecap="round"/></svg>`,
+      tastevin: (accent) => `<svg viewBox="0 0 64 64" class="w-4/5 h-4/5" fill="none"><ellipse cx="30" cy="36" rx="18" ry="12" fill="${accent}" opacity="0.9"/><ellipse cx="30" cy="34" rx="14" ry="8" fill="#8B1E3F"/><circle cx="50" cy="34" r="5" stroke="${accent}" stroke-width="3"/></svg>`
+    };
+
+    const AVATAR_CATALOG = [
+      // === 1. BATCAVE & GOTHAM (10) ===
+      { id: 'bat-gold', name: 'Chevalier Doré', cat: 'BatCave', bg: 'radial-gradient(circle at 30% 25%, #3B2F16 0%, #0A090C 100%)', svg: 'bat', accent: '#E5C158' },
+      { id: 'bat-signal', name: 'Bat-Signal', cat: 'BatCave', bg: 'radial-gradient(circle at 50% 45%, #2B2418 0%, #09080B 100%)', svg: 'batsignal', accent: '#F3D266' },
+      { id: 'bat-wine', name: 'Bat-Grand Cru', cat: 'BatCave', bg: 'radial-gradient(circle at 30% 20%, #581227 0%, #0D090C 100%)', svg: 'batwine', accent: '#E5C158' },
+      { id: 'bat-cowl', name: 'Masque de Nuit', cat: 'BatCave', bg: 'radial-gradient(circle at 30% 20%, #262938 0%, #090A0F 100%)', svg: 'cowl', accent: '#D4AF37' },
+      { id: 'bat-alfred', name: 'Majordome Alfred', cat: 'BatCave', bg: 'radial-gradient(circle at 30% 20%, #3A252D 0%, #110C10 100%)', svg: 'alfred', accent: '#E5C158' },
+      { id: 'bat-crimson', name: 'Bat-Bordeaux', cat: 'BatCave', bg: 'radial-gradient(circle at 30% 20%, #7A142E 0%, #19070C 100%)', svg: 'bat', accent: '#F8D4DA' },
+      { id: 'bat-emerald', name: 'Riddler Émeraude', cat: 'BatCave', bg: 'radial-gradient(circle at 30% 20%, #14533C 0%, #06140F 100%)', svg: 'bat', accent: '#E8D59E' },
+      { id: 'bat-joker', name: 'Joker Pourpre', cat: 'BatCave', bg: 'radial-gradient(circle at 30% 20%, #581C87 0%, #160A24 100%)', emoji: '🃏', accent: '#4ADE80' },
+      { id: 'bat-gargoyle', name: 'Nuit de Gotham', cat: 'BatCave', bg: 'radial-gradient(circle at 30% 20%, #1E293B 0%, #070B12 100%)', emoji: '🦇', accent: '#D4AF37' },
+      { id: 'bat-moon', name: 'Lune de Cave', cat: 'BatCave', bg: 'radial-gradient(circle at 30% 20%, #1E1B4B 0%, #090814 100%)', emoji: '🌙', accent: '#FDE68A' },
+
+      // === 2. VINS & CHAMPAGNE (12) ===
+      { id: 'wine-bordeaux', name: 'Grand Cru Rouge', cat: 'Vins & Bulles', bg: 'radial-gradient(circle at 30% 20%, #8B1E3F 0%, #230811 100%)', emoji: '🍷', accent: '#D4AF37' },
+      { id: 'wine-champagne', name: 'Champagne Brut', cat: 'Vins & Bulles', bg: 'radial-gradient(circle at 30% 20%, #B88A20 0%, #2D2108 100%)', emoji: '🥂', accent: '#FFF3C4' },
+      { id: 'wine-pop', name: 'Sabrage Royal', cat: 'Vins & Bulles', bg: 'radial-gradient(circle at 30% 20%, #C87D55 0%, #31190E 100%)', emoji: '🍾', accent: '#FDE68A' },
+      { id: 'wine-decanter', name: 'Carafe à Décanter', cat: 'Vins & Bulles', bg: 'radial-gradient(circle at 30% 20%, #4C1D2D 0%, #12090D 100%)', svg: 'decanter', accent: '#E5C158' },
+      { id: 'wine-tastevin', name: 'Tastevin d’Or', cat: 'Vins & Bulles', bg: 'radial-gradient(circle at 30% 20%, #422006 0%, #140B04 100%)', svg: 'tastevin', accent: '#E5C158' },
+      { id: 'wine-rose', name: 'Rosé de Provence', cat: 'Vins & Bulles', bg: 'radial-gradient(circle at 30% 20%, #BE5670 0%, #3B121D 100%)', emoji: '🌸', accent: '#FBCFE8' },
+      { id: 'wine-blanc', name: 'Chardonnay d’Or', cat: 'Vins & Bulles', bg: 'radial-gradient(circle at 30% 20%, #A18026 0%, #281F07 100%)', emoji: '✨', accent: '#FEF08A' },
+      { id: 'wine-ice', name: 'Vin de Glace', cat: 'Vins & Bulles', bg: 'radial-gradient(circle at 30% 20%, #0369A1 0%, #081C2E 100%)', emoji: '❄️', accent: '#BAE6FD' },
+      { id: 'wine-orange', name: 'Vin Orange', cat: 'Vins & Bulles', bg: 'radial-gradient(circle at 30% 20%, #C2410C 0%, #341104 100%)', emoji: '🍊', accent: '#FED7AA' },
+      { id: 'wine-ruby', name: 'Porto Vintage', cat: 'Vins & Bulles', bg: 'radial-gradient(circle at 30% 20%, #7F1D1D 0%, #1F0707 100%)', emoji: '💎', accent: '#FCA5A5' },
+      { id: 'wine-bubbles', name: 'Fines Bulles', cat: 'Vins & Bulles', bg: 'radial-gradient(circle at 30% 20%, #78350F 0%, #1C0D05 100%)', emoji: '🫧', accent: '#FDE68A' },
+      { id: 'wine-trophy', name: '100/100 Parker', cat: 'Vins & Bulles', bg: 'radial-gradient(circle at 30% 20%, #92400E 0%, #221004 100%)', emoji: '🏆', accent: '#FDE047' },
+
+      // === 3. VIGNES & TERROIR (11) ===
+      { id: 'vine-grape', name: 'Grappe Pourpre', cat: 'Vignes & Cave', bg: 'radial-gradient(circle at 30% 20%, #6B21A8 0%, #1E0833 100%)', emoji: '🍇', accent: '#E9D5FF' },
+      { id: 'vine-barrel', name: 'Fût de Chêne', cat: 'Vignes & Cave', bg: 'radial-gradient(circle at 30% 20%, #6B3E21 0%, #1C0E06 100%)', svg: 'barrel', accent: '#E5C158' },
+      { id: 'vine-corkscrew', name: 'Tire-Bouchon', cat: 'Vignes & Cave', bg: 'radial-gradient(circle at 30% 20%, #334155 0%, #0F172A 100%)', svg: 'corkscrew', accent: '#D4AF37' },
+      { id: 'vine-chateau', name: 'Château Grand Cru', cat: 'Vignes & Cave', bg: 'radial-gradient(circle at 30% 20%, #4A2530 0%, #140A0E 100%)', svg: 'chateau', accent: '#E5C158' },
+      { id: 'vine-leaf', name: 'Feuille d’Automne', cat: 'Vignes & Cave', bg: 'radial-gradient(circle at 30% 20%, #9A3412 0%, #2A0E06 100%)', emoji: '🍂', accent: '#FDBA74' },
+      { id: 'vine-terroir', name: 'Coteaux Alpins', cat: 'Vignes & Cave', bg: 'radial-gradient(circle at 30% 20%, #1E3A5F 0%, #0A1524 100%)', emoji: '🏔️', accent: '#E2E8F0' },
+      { id: 'vine-sun', name: 'Soleil Vendanges', cat: 'Vignes & Cave', bg: 'radial-gradient(circle at 30% 20%, #B45309 0%, #2E1504 100%)', emoji: '☀️', accent: '#FDE68A' },
+      { id: 'vine-bio', name: 'Biodynamie', cat: 'Vignes & Cave', bg: 'radial-gradient(circle at 30% 20%, #166534 0%, #062111 100%)', emoji: '🌿', accent: '#BBF7D0' },
+      { id: 'vine-castle', name: 'Domaine Historique', cat: 'Vignes & Cave', bg: 'radial-gradient(circle at 30% 20%, #57534E 0%, #1C1917 100%)', emoji: '🏰', accent: '#E7E5E4' },
+      { id: 'vine-key', name: 'Clé de la Cave', cat: 'Vignes & Cave', bg: 'radial-gradient(circle at 30% 20%, #713F12 0%, #1C1005 100%)', emoji: '🗝️', accent: '#FDE047' },
+      { id: 'vine-candle', name: 'Cave aux Bougies', cat: 'Vignes & Cave', bg: 'radial-gradient(circle at 30% 20%, #7C2D12 0%, #1A0A04 100%)', emoji: '🕯️', accent: '#FDBA74' },
+
+      // === 4. ACCORDS & GASTRONOMIE (10) ===
+      { id: 'food-cheese', name: 'Comté Affiné', cat: 'Accords', bg: 'radial-gradient(circle at 30% 20%, #A16207 0%, #2B1903 100%)', emoji: '🧀', accent: '#FEF08A' },
+      { id: 'food-steak', name: 'Côte de Bœuf', cat: 'Accords', bg: 'radial-gradient(circle at 30% 20%, #991B1B 0%, #280808 100%)', emoji: '🥩', accent: '#FECACA' },
+      { id: 'food-oyster', name: 'Huîtres & Chablis', cat: 'Accords', bg: 'radial-gradient(circle at 30% 20%, #0F766E 0%, #052524 100%)', emoji: '🦪', accent: '#99F6E4' },
+      { id: 'food-truffle', name: 'Truffe & Cèpes', cat: 'Accords', bg: 'radial-gradient(circle at 30% 20%, #573B26 0%, #1A110B 100%)', emoji: '🍄', accent: '#E7D4C0' },
+      { id: 'food-choco', name: 'Chocolat Noir', cat: 'Accords', bg: 'radial-gradient(circle at 30% 20%, #4A2511 0%, #170B05 100%)', emoji: '🍫', accent: '#D6B19A' },
+      { id: 'food-lobster', name: 'Homard & Meursault', cat: 'Accords', bg: 'radial-gradient(circle at 30% 20%, #B91C1C 0%, #2D0909 100%)', emoji: '🦞', accent: '#FCA5A5' },
+      { id: 'food-pasta', name: 'Toscane & Pasta', cat: 'Accords', bg: 'radial-gradient(circle at 30% 20%, #B45309 0%, #331604 100%)', emoji: '🍝', accent: '#FDE68A' },
+      { id: 'food-bread', name: 'Pain & Terroir', cat: 'Accords', bg: 'radial-gradient(circle at 30% 20%, #854D0E 0%, #261504 100%)', emoji: '🥖', accent: '#FDE68A' },
+      { id: 'food-olive', name: 'Apéro du Sud', cat: 'Accords', bg: 'radial-gradient(circle at 30% 20%, #3F6212 0%, #131E06 100%)', emoji: '🫒', accent: '#D9F99D' },
+      { id: 'food-cherries', name: 'Notes de Griotte', cat: 'Accords', bg: 'radial-gradient(circle at 30% 20%, #9F1239 0%, #2C0611 100%)', emoji: '🍒', accent: '#FECDD3' },
+
+      // === 5. PERSONNAGES & TOTEMS (12) ===
+      { id: 'char-crown', name: 'Roi de la Cave', cat: 'Personnages & Totems', bg: 'radial-gradient(circle at 30% 20%, #92400E 0%, #1E0D04 100%)', emoji: '👑', accent: '#FDE047' },
+      { id: 'char-chef', name: 'Chef Sommelier', cat: 'Personnages & Totems', bg: 'radial-gradient(circle at 30% 20%, #3F3F46 0%, #121216 100%)', emoji: '👨‍🍳', accent: '#E4E4E7' },
+      { id: 'char-tophat', name: 'Gentleman Dégust.', cat: 'Personnages & Totems', bg: 'radial-gradient(circle at 30% 20%, #1E293B 0%, #090C12 100%)', emoji: '🎩', accent: '#D4AF37' },
+      { id: 'char-monocle', name: 'Fin Connaisseur', cat: 'Personnages & Totems', bg: 'radial-gradient(circle at 30% 20%, #713F12 0%, #1E1105 100%)', emoji: '🧐', accent: '#FDE68A' },
+      { id: 'char-owl', name: 'Hibou Nocturne', cat: 'Personnages & Totems', bg: 'radial-gradient(circle at 30% 20%, #312E81 0%, #0F0D26 100%)', emoji: '🦉', accent: '#C7D2FE' },
+      { id: 'char-fox', name: 'Renard des Vignes', cat: 'Personnages & Totems', bg: 'radial-gradient(circle at 30% 20%, #C2410C 0%, #2D0F04 100%)', emoji: '🦊', accent: '#FED7AA' },
+      { id: 'char-deer', name: 'Cerf Grand Cru', cat: 'Personnages & Totems', bg: 'radial-gradient(circle at 30% 20%, #5B3A29 0%, #1A100B 100%)', emoji: '🦌', accent: '#E5C158' },
+      { id: 'char-rooster', name: 'Coq de Terroir', cat: 'Personnages & Totems', bg: 'radial-gradient(circle at 30% 20%, #1D4ED8 0%, #0A173B 100%)', emoji: '🐓', accent: '#BFDBFE' },
+      { id: 'char-bear', name: 'Ours des Alpes', cat: 'Personnages & Totems', bg: 'radial-gradient(circle at 30% 20%, #78350F 0%, #1F0E04 100%)', emoji: '🐻', accent: '#FDE68A' },
+      { id: 'char-cat', name: 'Chat de Cave', cat: 'Personnages & Totems', bg: 'radial-gradient(circle at 30% 20%, #374151 0%, #0E1117 100%)', emoji: '🐈‍⬛', accent: '#D4AF37' },
+      { id: 'char-boar', name: 'Sanglier Truffier', cat: 'Personnages & Totems', bg: 'radial-gradient(circle at 30% 20%, #44403C 0%, #171513 100%)', emoji: '🐗', accent: '#D6D3D1' },
+      { id: 'char-initial', name: 'Monogramme', cat: 'Personnages & Totems', bg: 'radial-gradient(circle at 30% 20%, #8B1E3F 0%, #140910 100%)', initial: true, accent: '#D4AF37' }
+    ];
+
+    let activeAvatarCategory = 'Tous';
+
+    function getAvatarById(id) {
+      return AVATAR_CATALOG.find(a => a.id === id) || AVATAR_CATALOG[0];
+    }
+
+    function renderAvatarContentHTML(avatarId, textSizeClass = 'text-xl') {
+      const av = getAvatarById(avatarId);
+      if (av.svg && AVATAR_SVGS[av.svg]) {
+        return `<div class="w-full h-full flex items-center justify-center" style="background:${av.bg};">${AVATAR_SVGS[av.svg](av.accent || '#D4AF37')}</div>`;
+      }
+      if (av.initial) {
+        const ch = (state.ownerName || state.currentUser?.displayName || 'V').trim().charAt(0).toUpperCase() || 'B';
+        return `<div class="w-full h-full flex items-center justify-center font-serif font-bold ${textSizeClass}" style="background:${av.bg};color:${av.accent || '#D4AF37'};">${escapeHtml(ch)}</div>`;
+      }
+      return `<div class="w-full h-full flex items-center justify-center leading-none select-none ${textSizeClass}" style="background:${av.bg};">${av.emoji || '🍷'}</div>`;
+    }
+
+    function renderAllAvatarSlots() {
+      const id = state.avatar || 'bat-gold';
+      const slots = [
+        { elId: 'brand-avatar-desktop', size: 'text-2xl' },
+        { elId: 'brand-avatar-mobile', size: 'text-lg' },
+        { elId: 'sidebar-avatar-badge', size: 'text-sm' },
+        { elId: 'mobile-avatar-badge', size: 'text-sm' },
+        { elId: 'settings-avatar-preview', size: 'text-3xl' },
+        { elId: 'auth-account-avatar', size: 'text-2xl' },
+        { elId: 'avatar-modal-current', size: 'text-2xl' }
+      ];
+      slots.forEach(({ elId, size }) => {
+        const el = document.getElementById(elId);
+        if (el) el.innerHTML = renderAvatarContentHTML(id, size);
+      });
+    }
+
+    function openAvatarModal() {
+      activeAvatarCategory = 'Tous';
+      renderAllAvatarSlots();
+      renderAvatarPickerUI();
+      document.getElementById('avatar-modal')?.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeAvatarModal() {
+      document.getElementById('avatar-modal')?.classList.add('hidden');
+    }
+
+    function setAvatarCategory(cat) {
+      activeAvatarCategory = cat;
+      renderAvatarPickerUI();
+    }
+
+    function selectAvatar(avatarId) {
+      const av = getAvatarById(avatarId);
+      state.avatar = av.id;
+      renderAllAvatarSlots();
+      renderAvatarPickerUI();
+      saveToCloud();
+      showToast(`Avatar changé : ${av.name}`);
+    }
+
+    function renderAvatarPickerUI() {
+      const pillsBox = document.getElementById('avatar-category-pills');
+      const gridBox = document.getElementById('avatar-picker-grid');
+      const labelEl = document.getElementById('avatar-selected-label');
+      const currentAv = getAvatarById(state.avatar);
+
+      if (labelEl) {
+        labelEl.innerHTML = `Sélectionné : <strong class="text-gold">${escapeHtml(currentAv.name)}</strong>`;
+      }
+
+      const categories = ['Tous', 'BatCave', 'Vins & Bulles', 'Vignes & Cave', 'Accords', 'Personnages & Totems'];
+      if (pillsBox) {
+        pillsBox.innerHTML = categories.map(cat => {
+          const active = cat === activeAvatarCategory;
+          const count = cat === 'Tous' ? AVATAR_CATALOG.length : AVATAR_CATALOG.filter(a => a.cat === cat).length;
+          return `<button type="button" onclick="setAvatarCategory('${cat.replace(/'/g, "\\'")}')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition ${
+            active ? 'gold-btn' : 'bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300'
+          }">${escapeHtml(cat)} <span class="opacity-70 text-[10px] ml-0.5">(${count})</span></button>`;
+        }).join('');
+      }
+
+      if (gridBox) {
+        const list = activeAvatarCategory === 'Tous'
+          ? AVATAR_CATALOG
+          : AVATAR_CATALOG.filter(a => a.cat === activeAvatarCategory);
+
+        gridBox.innerHTML = list.map(av => {
+          const active = av.id === currentAv.id;
+          return `<button type="button" onclick="selectAvatar('${av.id}')" class="group flex flex-col items-center gap-1.5 p-2 rounded-2xl border transition ${
+            active
+              ? 'border-gold bg-gold/15 ring-2 ring-gold/40 shadow-lg scale-[1.02]'
+              : 'border-white/10 bg-obsidian/60 hover:border-gold/50 hover:bg-white/5'
+          }">
+            <div class="relative w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border border-white/15 shadow-md transition group-hover:scale-105">
+              ${renderAvatarContentHTML(av.id, 'text-3xl sm:text-4xl')}
+              ${active ? `<span class="absolute top-1 right-1 w-5 h-5 rounded-full bg-gold text-obsidian flex items-center justify-center shadow"><i data-lucide="check" class="w-3 h-3"></i></span>` : ''}
+            </div>
+            <span class="text-[11px] font-medium ${active ? 'text-gold' : 'text-zinc-300'} text-center leading-tight line-clamp-1 w-full">${escapeHtml(av.name)}</span>
+          </button>`;
+        }).join('');
+      }
+      lucide.createIcons();
+    }
+
     function renderSettingsCellars() {
       const box = document.getElementById('settings-cellars-list');
       box.innerHTML = state.cellars.map(c => {
@@ -6916,7 +7318,7 @@ Réponds directement à ${state.ownerName} en français :`
       const unverifBox = document.getElementById('auth-unverified-box');
       const resetPwBtn = document.getElementById('btn-account-reset-pw');
 
-      if (avatarEl) avatarEl.textContent = name.trim().charAt(0).toUpperCase() || 'B';
+      if (avatarEl) avatarEl.innerHTML = renderAvatarContentHTML(state.avatar || 'bat-gold', 'text-2xl');
       if (nameEl) nameEl.textContent = name;
       if (emailEl) emailEl.textContent = email || 'Compte connecté';
       if (provEl) {
@@ -7125,6 +7527,7 @@ Réponds directement à ${state.ownerName} en français :`
         state.chatHistory = [];
         state.accountLabel = 'Mode hors-ligne';
         state.ownerName = 'Vivien';
+        state.avatar = 'bat-gold';
 
         updateSyncBadge(false, 'Mode hors-ligne');
         updateOwnerUI();
