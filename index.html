@@ -28,6 +28,11 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Leaflet Interactive Map (Étape 3) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- Chart.js (Étape 3) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 
   <script>
     tailwind.config = {
@@ -125,6 +130,36 @@
       border-radius: 0 !important;
       border: none !important;
       background: #0A090C !important;
+    }
+
+    /* Leaflet dark cellar theme overrides (Étape 3) */
+    .leaflet-container {
+      background: #0D0B10 !important;
+      font-family: 'Inter', sans-serif !important;
+    }
+    .leaflet-popup-content-wrapper, .leaflet-popup-tip {
+      background: rgba(20, 18, 24, 0.96) !important;
+      color: #F4F1EA !important;
+      border: 1px solid rgba(212, 175, 55, 0.35) !important;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7) !important;
+    }
+    .leaflet-popup-content-wrapper {
+      border-radius: 1rem !important;
+    }
+    .leaflet-popup-close-button {
+      color: #A1A1AA !important;
+      padding: 6px 8px 0 0 !important;
+    }
+    .leaflet-popup-close-button:hover {
+      color: #D4AF37 !important;
+    }
+    .leaflet-control-attribution {
+      background: rgba(10, 9, 12, 0.72) !important;
+      color: #71717A !important;
+      font-size: 9px !important;
+    }
+    .leaflet-control-attribution a {
+      color: #A1A1AA !important;
     }
   </style>
 </head>
@@ -638,8 +673,129 @@
     </section>
 
     <!-- ==================== TAB 6: STATS ==================== -->
-    <section id="tab-stats" class="tab-panel hidden space-y-4">
-      <h2 class="font-serif text-2xl font-bold text-white">Statistiques de la cave</h2>
+    <section id="tab-stats" class="tab-panel hidden space-y-5">
+      <div class="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2 class="font-serif text-2xl font-bold text-white">Statistiques de la cave</h2>
+          <p class="text-xs text-zinc-400">Analyse financière, carte des vignobles, stock & calendrier de garde</p>
+        </div>
+      </div>
+
+      <!-- 1. VALEUR DE MA CAVE + HISTORIQUE MENSUEL EMPILÉ -->
+      <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-4 border-gold/20">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-semibold text-gold uppercase tracking-wider flex items-center gap-2">
+            <i data-lucide="trending-up" class="w-4 h-4"></i> Valeur de ma cave
+          </h3>
+          <span id="stats-value-period-label" class="text-[11px] text-zinc-400">Historique mensuel empilé</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div class="rounded-xl bg-obsidian/75 border border-white/10 p-3.5">
+            <p class="text-[10px] uppercase tracking-wider text-zinc-400">Prix d'achat</p>
+            <p id="stats-val-cost" class="text-xl font-serif font-bold text-white mt-1">0 CHF</p>
+            <p id="stats-val-cost-avg" class="text-[11px] text-zinc-500 mt-0.5">Moy. 0 CHF / btl</p>
+          </div>
+          <div class="rounded-xl bg-obsidian/75 border border-emerald-400/20 p-3.5">
+            <p class="text-[10px] uppercase tracking-wider text-zinc-400">Plus-value latente</p>
+            <div class="flex items-baseline gap-2 mt-1">
+              <p id="stats-val-gain" class="text-xl font-serif font-bold text-emerald-400">+0 CHF</p>
+              <span id="stats-val-gain-pct" class="text-xs font-semibold text-emerald-300">+0%</span>
+            </div>
+            <p class="text-[11px] text-zinc-500 mt-0.5">Écart marché vs achat</p>
+          </div>
+          <div class="rounded-xl bg-obsidian/75 border border-gold/35 p-3.5">
+            <p class="text-[10px] uppercase tracking-wider text-gold">Prix marché estimé</p>
+            <p id="stats-val-market" class="text-xl font-serif font-bold text-gold mt-1">0 CHF</p>
+            <p id="stats-val-market-avg" class="text-[11px] text-zinc-400 mt-0.5">Moy. 0 CHF / btl</p>
+          </div>
+        </div>
+
+        <div class="relative h-56 sm:h-64 w-full">
+          <canvas id="chart-value-monthly"></canvas>
+        </div>
+      </div>
+
+      <!-- 2. CARTE INTERACTIVE LEAFLET DES RÉGIONS VITICOLES -->
+      <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-semibold text-gold uppercase tracking-wider flex items-center gap-2">
+              <i data-lucide="map" class="w-4 h-4"></i> Carte des régions viticoles
+            </h3>
+            <p id="stats-map-summary" class="text-[11px] text-zinc-400 mt-0.5">Clique sur un cercle pour découvrir les bouteilles de la région</p>
+          </div>
+          <button type="button" onclick="fitStatsMapBounds()" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-zinc-200 flex items-center gap-1.5 transition">
+            <i data-lucide="crosshair" class="w-3.5 h-3.5 text-gold"></i> Recentrer
+          </button>
+        </div>
+        <div id="stats-wine-map" class="w-full h-[330px] sm:h-[400px] rounded-xl overflow-hidden border border-white/10 z-0"></div>
+      </div>
+
+      <!-- 3. ÉVOLUTION DU STOCK & ENTRÉES / SORTIES -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-semibold text-gold uppercase tracking-wider flex items-center gap-2">
+              <i data-lucide="activity" class="w-4 h-4"></i> Évolution du stock
+            </h3>
+            <div id="stock-range-pills" class="bg-obsidian/80 border border-white/10 rounded-xl p-0.5 flex text-[11px]">
+              <button type="button" data-range="1Y" onclick="setStatsStockRange('1Y')" class="px-2.5 py-1 rounded-lg font-medium transition">1A</button>
+              <button type="button" data-range="3Y" onclick="setStatsStockRange('3Y')" class="px-2.5 py-1 rounded-lg font-medium transition">3A</button>
+              <button type="button" data-range="5Y" onclick="setStatsStockRange('5Y')" class="px-2.5 py-1 rounded-lg font-medium transition">5A</button>
+              <button type="button" data-range="MAX" onclick="setStatsStockRange('MAX')" class="px-2.5 py-1 rounded-lg font-medium transition">MAX</button>
+            </div>
+          </div>
+          <div class="relative h-56 w-full">
+            <canvas id="chart-stock-evolution"></canvas>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-semibold text-gold uppercase tracking-wider flex items-center gap-2">
+              <i data-lucide="arrow-left-right" class="w-4 h-4"></i> Entrées & Sorties
+            </h3>
+            <div id="io-period-pills" class="bg-obsidian/80 border border-white/10 rounded-xl p-0.5 flex text-[11px]">
+              <button type="button" data-period="month" onclick="setStatsIOPeriod('month')" class="px-2.5 py-1 rounded-lg font-medium transition">Mois</button>
+              <button type="button" data-period="quarter" onclick="setStatsIOPeriod('quarter')" class="px-2.5 py-1 rounded-lg font-medium transition">Trimestre</button>
+              <button type="button" data-period="year" onclick="setStatsIOPeriod('year')" class="px-2.5 py-1 rounded-lg font-medium transition">Année</button>
+            </div>
+          </div>
+          <div class="flex items-center gap-4 text-[11px] text-zinc-400">
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-400 inline-block"></span> Entrées : <strong id="stats-io-in-total" class="text-white">0</strong></span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-burgundy inline-block border border-rose-400/50"></span> Sorties : <strong id="stats-io-out-total" class="text-white">0</strong></span>
+          </div>
+          <div class="relative h-52 w-full">
+            <canvas id="chart-io-flow"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. CALENDRIER DE GARDE (À BOIRE EN PRIORITÉ) & MES DERNIÈRES ENTRÉES -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3 border-amber-400/20">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-semibold text-amber-300 uppercase tracking-wider flex items-center gap-2">
+              <i data-lucide="clock" class="w-4 h-4"></i> À boire en priorité
+            </h3>
+            <span id="stats-priority-count" class="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-200">0</span>
+          </div>
+          <div id="stats-priority-list" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-semibold text-gold uppercase tracking-wider flex items-center gap-2">
+              <i data-lucide="calendar-plus" class="w-4 h-4"></i> Mes dernières entrées
+            </h3>
+            <span class="text-[11px] text-zinc-400">Chronologique</span>
+          </div>
+          <div id="stats-recent-list" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+
+      <!-- 5. RÉPARTITIONS CLASSIQUES -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div class="glass-card rounded-2xl p-5 space-y-3">
           <h3 class="text-sm font-semibold text-gold uppercase tracking-wider">Répartition par robe</h3>
@@ -1016,6 +1172,10 @@
       cellars: JSON.parse(JSON.stringify(VIVIEN_SEED_CELLARS)),
       wines: [],
       tastings: [],
+      movements: [],
+      monthlySnapshots: {},
+      statsStockRange: '1Y',
+      statsIOPeriod: 'month',
       provenanceHistory: {
         'En ligne': ['QoQa', 'Qwine', 'Vivino'],
         'Caviste': ['Manor'],
@@ -1050,6 +1210,57 @@
       aiSyncAbort: false
     };
 
+    // Track synced photo hashes in memory to only upload changed/new photos (Étape 2)
+    const syncedCloudPhotos = new Map();
+
+    function getCurrentMonthKey(dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      return `${y}-${m}`;
+    }
+
+    function recordCurrentMonthSnapshot() {
+      let bottles = 0, cost = 0, value = 0;
+      state.wines.forEach(w => {
+        const q = getWineTotalQty(w);
+        bottles += q;
+        cost += q * (Number(w.prixAchat) || 0);
+        value += q * (Number(w.valeurEstimee) || 0);
+      });
+      if (!state.monthlySnapshots || typeof state.monthlySnapshots !== 'object') {
+        state.monthlySnapshots = {};
+      }
+      state.monthlySnapshots[getCurrentMonthKey()] = {
+        bottles,
+        cost: Math.round(cost * 100) / 100,
+        value: Math.round(value * 100) / 100,
+        updatedAt: Date.now()
+      };
+    }
+
+    function recordMovement(type, wine, qty = 1, customDate = null) {
+      if (!qty || qty <= 0) return;
+      if (!Array.isArray(state.movements)) state.movements = [];
+      const d = customDate ? new Date(customDate) : new Date();
+      const isoDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      state.movements.unshift({
+        id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        type, // 'in' | 'out'
+        date: isoDate,
+        timestamp: d.getTime(),
+        qty: Number(qty) || 1,
+        wineId: wine?.id || '',
+        domaine: wine?.domaine || '',
+        millesime: wine?.millesime || '',
+        couleur: wine?.couleur || 'Rouge',
+        prixAchat: Number(wine?.prixAchat) || 0,
+        valeurEstimee: Number(wine?.valeurEstimee) || 0
+      });
+      if (state.movements.length > 1500) {
+        state.movements = state.movements.slice(0, 1500);
+      }
+    }
+
     function loadLocal() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -1060,6 +1271,8 @@
         if (Array.isArray(d.cellars) && d.cellars.length) state.cellars = d.cellars;
         if (Array.isArray(d.wines)) state.wines = d.wines;
         if (Array.isArray(d.tastings)) state.tastings = d.tastings;
+        if (Array.isArray(d.movements)) state.movements = d.movements;
+        if (d.monthlySnapshots && typeof d.monthlySnapshots === 'object') state.monthlySnapshots = d.monthlySnapshots;
         if (d.provenanceHistory) state.provenanceHistory = { ...state.provenanceHistory, ...d.provenanceHistory };
         if (state.cellars.length && !state.cellars.some(c => c.id === state.activeCellar3D)) {
           state.activeCellar3D = state.cellars[0].id;
@@ -1068,33 +1281,137 @@
     }
 
     function saveLocal() {
+      const payload = {
+        ownerName: state.ownerName,
+        geminiApiKey: state.geminiApiKey,
+        cellars: state.cellars,
+        wines: state.wines,
+        tastings: state.tastings,
+        movements: state.movements,
+        monthlySnapshots: state.monthlySnapshots,
+        provenanceHistory: state.provenanceHistory
+      };
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          ownerName: state.ownerName,
-          geminiApiKey: state.geminiApiKey,
-          cellars: state.cellars,
-          wines: state.wines,
-          tastings: state.tastings,
-          provenanceHistory: state.provenanceHistory
-        }));
-      } catch (e) {}
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch (e) {
+        // QuotaExceeded fallback: store locally without heavy base64 photos (Cloud still has them all!)
+        try {
+          const lightWines = state.wines.map(w => {
+            const copy = { ...w };
+            delete copy.photo;
+            return copy;
+          });
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...payload, wines: lightWines }));
+        } catch (err) {}
+      }
+    }
+
+    /**
+     * ÉTAPE 2 — Stockage illimité des photos dans users/{uid}/photos/{wineId}
+     * Garde le document principal cellar ultra-léger (< 1 Mo garanti).
+     */
+    async function syncPhotosToCloud(uid) {
+      if (!fbDb || !uid) return;
+      const photosCol = fbDb.collection('users').doc(uid).collection('photos');
+      const currentIds = new Set();
+
+      const tasks = [];
+      for (const w of state.wines) {
+        const wid = String(w.id);
+        currentIds.add(wid);
+        const photoVal = w.photo || '';
+        const prevVal = syncedCloudPhotos.get(wid);
+
+        if (photoVal && photoVal !== prevVal) {
+          tasks.push(
+            photosCol.doc(wid).set({ photo: photoVal, updatedAt: Date.now() })
+              .then(() => syncedCloudPhotos.set(wid, photoVal))
+          );
+        } else if (!photoVal && prevVal) {
+          tasks.push(
+            photosCol.doc(wid).delete()
+              .then(() => syncedCloudPhotos.delete(wid))
+          );
+        }
+      }
+
+      // Clean up photos of deleted/drunk wines
+      for (const [wid] of syncedCloudPhotos.entries()) {
+        if (!currentIds.has(wid)) {
+          tasks.push(
+            photosCol.doc(wid).delete()
+              .then(() => syncedCloudPhotos.delete(wid))
+          );
+        }
+      }
+
+      if (tasks.length) {
+        await Promise.allSettled(tasks);
+      }
+    }
+
+    async function loadPhotosFromCloud(uid) {
+      if (!fbDb || !uid) return;
+      const snap = await fbDb.collection('users').doc(uid).collection('photos').get();
+      syncedCloudPhotos.clear();
+      const photoMap = new Map();
+      snap.forEach(doc => {
+        const data = doc.data();
+        if (data && data.photo) {
+          photoMap.set(doc.id, data.photo);
+          syncedCloudPhotos.set(doc.id, data.photo);
+        }
+      });
+
+      let needsMigration = false;
+      state.wines.forEach(w => {
+        const wid = String(w.id);
+        if (photoMap.has(wid)) {
+          w.photo = photoMap.get(wid);
+        } else if (w.photo) {
+          // Legacy photo still embedded inside cellar doc -> migrate to sub-collection
+          needsMigration = true;
+        }
+      });
+
+      if (needsMigration) {
+        await syncPhotosToCloud(uid);
+      }
     }
 
     async function saveToCloud() {
+      recordCurrentMonthSnapshot();
       saveLocal();
       updateKPIs();
       if (!fbDb || !state.currentUser) return;
       try {
         updateSyncBadge(true, 'Synchronisation...');
-        await fbDb.collection('users').doc(state.currentUser.uid).collection('data').doc('cellar').set({
+        const uid = state.currentUser.uid;
+        // Strip photo base64 from main cellar document to avoid Firestore 1MB limit
+        const winesWithoutPhotos = state.wines.map(w => {
+          const copy = { ...w };
+          if (copy.photo) {
+            copy.hasCloudPhoto = true;
+            delete copy.photo;
+          } else {
+            delete copy.hasCloudPhoto;
+          }
+          return copy;
+        });
+
+        await fbDb.collection('users').doc(uid).collection('data').doc('cellar').set({
           ownerName: state.ownerName,
           geminiApiKey: state.geminiApiKey,
           cellars: state.cellars,
-          wines: state.wines,
+          wines: winesWithoutPhotos,
           tastings: state.tastings,
+          movements: state.movements,
+          monthlySnapshots: state.monthlySnapshots,
           provenanceHistory: state.provenanceHistory,
           updatedAt: Date.now()
         });
+
+        await syncPhotosToCloud(uid);
         updateSyncBadge(true, 'Synchronisé');
       } catch (e) {
         console.warn('Cloud save error:', e);
@@ -1114,10 +1431,14 @@
           if (Array.isArray(d.cellars) && d.cellars.length) state.cellars = d.cellars;
           if (Array.isArray(d.wines)) state.wines = d.wines;
           if (Array.isArray(d.tastings)) state.tastings = d.tastings;
+          if (Array.isArray(d.movements)) state.movements = d.movements;
+          if (d.monthlySnapshots && typeof d.monthlySnapshots === 'object') state.monthlySnapshots = d.monthlySnapshots;
           if (d.provenanceHistory) state.provenanceHistory = { ...state.provenanceHistory, ...d.provenanceHistory };
           if (state.cellars.length && !state.cellars.some(c => c.id === state.activeCellar3D)) {
             state.activeCellar3D = state.cellars[0].id;
           }
+          await loadPhotosFromCloud(user.uid);
+          recordCurrentMonthSnapshot();
           saveLocal();
         } else {
           const inputName = document.getElementById('auth-owner-input')?.value.trim();
@@ -1718,66 +2039,140 @@
       return tex;
     }
 
-    let sharedBottleProfile = null;
-    function getBottleLatheGeometry() {
-      if (sharedBottleProfile) return sharedBottleProfile;
-      const pts = [
-        new THREE.Vector2(0.0, -1.05),
-        new THREE.Vector2(0.32, -1.05),
-        new THREE.Vector2(0.33, -0.95),
-        new THREE.Vector2(0.33, 0.15),
-        new THREE.Vector2(0.31, 0.35),
-        new THREE.Vector2(0.22, 0.54),
-        new THREE.Vector2(0.125, 0.72),
-        new THREE.Vector2(0.12, 1.15),
-        new THREE.Vector2(0.135, 1.18),
-        new THREE.Vector2(0.135, 1.24),
-        new THREE.Vector2(0.0, 1.24)
-      ];
-      sharedBottleProfile = new THREE.LatheGeometry(pts, 24);
-      sharedBottleProfile.rotateX(Math.PI / 2);
-      return sharedBottleProfile;
+    // ÉTAPE 2 — Vraies silhouettes de bouteilles en 3D (Bordelaise, Bourguignonne/Rhône, Champenoise) + Formats (37.5cl, 50cl, 75cl, Magnum)
+    const BOTTLE_SPECS = {
+      bordelaise: {
+        bodyRadius: 0.31,
+        labelRadius: 0.316,
+        labelHeight: 0.80,
+        labelZ: -0.34,
+        tipZ: 1.24,
+        capRadius: 0.132,
+        points: [
+          [0.0, -1.04], [0.30, -1.04], [0.31, -0.96], [0.31, 0.24],
+          [0.305, 0.38], [0.275, 0.48], [0.18, 0.56], [0.125, 0.64],
+          [0.12, 1.15], [0.132, 1.18], [0.132, 1.24], [0.0, 1.24]
+        ]
+      },
+      bourguignonne: {
+        bodyRadius: 0.345,
+        labelRadius: 0.351,
+        labelHeight: 0.72,
+        labelZ: -0.44,
+        tipZ: 1.22,
+        capRadius: 0.132,
+        points: [
+          [0.0, -1.02], [0.335, -1.02], [0.345, -0.92], [0.345, -0.02],
+          [0.33, 0.18], [0.285, 0.38], [0.215, 0.56], [0.15, 0.74],
+          [0.122, 0.94], [0.12, 1.13], [0.134, 1.16], [0.134, 1.22], [0.0, 1.22]
+        ]
+      },
+      champenoise: {
+        bodyRadius: 0.365,
+        labelRadius: 0.371,
+        labelHeight: 0.68,
+        labelZ: -0.46,
+        tipZ: 1.28,
+        capRadius: 0.146,
+        points: [
+          [0.0, -1.04], [0.355, -1.04], [0.365, -0.94], [0.365, -0.08],
+          [0.345, 0.16], [0.29, 0.40], [0.22, 0.62], [0.165, 0.82],
+          [0.138, 1.04], [0.136, 1.18], [0.154, 1.21], [0.154, 1.28], [0.0, 1.28]
+        ]
+      }
+    };
+
+    const bottleGeometryCache = {};
+
+    function detectBottleShape(wine) {
+      const hay = `${wine.couleur || ''} ${wine.appellation || ''} ${wine.region || ''} ${wine.cuvee || ''} ${wine.cepages || ''}`.toLowerCase();
+      if (
+        wine.couleur === 'Effervescent' ||
+        /champagne|crémant|cremant|prosecco|cava|franciacorta|mousseux|pétillant|petillant|spumante/.test(hay)
+      ) {
+        return 'champenoise';
+      }
+      if (
+        /bourgogne|rhône|rhone|châteauneuf|chateauneuf|lirac|uzès|uzes|côtes-du-rhône|cotes-du-rhone|languedoc|roussillon|pic-saint-loup|cévennes|cevennes|piémont|piemont|barolo|barbaresco|nebbiolo|barbera|langhe|beaujolais|genève|geneve|pinot noir|syrah|grenache|gamay|chardonnay|viognier|aragon|garnacha|basilicate|aglianico/.test(hay)
+      ) {
+        return 'bourguignonne';
+      }
+      return 'bordelaise';
+    }
+
+    function detectBottleFormat(wine) {
+      const raw = String(wine.contenance || '75 cl').toLowerCase().replace(',', '.').trim();
+      if (/magnum|1\.5\s*l|150\s*cl/.test(raw)) return { scaleXY: 1.14, scaleZ: 1.12, label: 'Magnum' };
+      if (/50\s*cl|0\.5\s*l/.test(raw)) return { scaleXY: 0.86, scaleZ: 0.86, label: '50 cl' };
+      if (/37\.5\s*cl|demi/.test(raw)) return { scaleXY: 0.78, scaleZ: 0.78, label: '37.5 cl' };
+      return { scaleXY: 1.0, scaleZ: 1.0, label: '75 cl' };
+    }
+
+    function getBottleLatheGeometry(shapeKey) {
+      const key = BOTTLE_SPECS[shapeKey] ? shapeKey : 'bordelaise';
+      if (bottleGeometryCache[key]) return bottleGeometryCache[key];
+      const pts = BOTTLE_SPECS[key].points.map(([x, y]) => new THREE.Vector2(x, y));
+      const geo = new THREE.LatheGeometry(pts, 26);
+      geo.rotateX(Math.PI / 2);
+      bottleGeometryCache[key] = geo;
+      return geo;
     }
 
     function buildBottleMesh(wine, slot, cellarId) {
       const group = new THREE.Group();
-      const glassColor = wine.couleur === 'Blanc' ? 0x5B6E2E : wine.couleur === 'Rosé' ? 0x9C6B74 : wine.couleur === 'Effervescent' ? 0x2F4B2C : 0x1E3D23;
+      const shapeKey = detectBottleShape(wine);
+      const spec = BOTTLE_SPECS[shapeKey];
+      const fmt = detectBottleFormat(wine);
+
+      const glassColor = wine.couleur === 'Blanc' ? 0x5B6E2E : wine.couleur === 'Rosé' ? 0x9C6B74 : wine.couleur === 'Effervescent' ? 0x264427 : 0x1E3D23;
       const glassMat = new THREE.MeshStandardMaterial({
-        color: glassColor, roughness: 0.22, metalness: 0.12
+        color: glassColor, roughness: 0.22, metalness: 0.14
       });
-      const body = new THREE.Mesh(getBottleLatheGeometry(), glassMat);
+      const body = new THREE.Mesh(getBottleLatheGeometry(shapeKey), glassMat);
       group.add(body);
 
+      // Metallic foil collar on Champagne bottles
+      if (shapeKey === 'champenoise') {
+        const foilGeo = new THREE.CylinderGeometry(0.146, 0.205, 0.56, 22);
+        foilGeo.rotateX(Math.PI / 2);
+        const foilMat = new THREE.MeshStandardMaterial({ color: 0xD4AF37, roughness: 0.32, metalness: 0.72 });
+        const foil = new THREE.Mesh(foilGeo, foilMat);
+        foil.position.z = 0.95;
+        group.add(foil);
+      }
+
       // Curved wine label on top of the bottle body (visible when zoomed/pulled out)
-      const labelGeo = new THREE.CylinderGeometry(0.336, 0.336, 0.82, 20, 1, true, -Math.PI * 0.35, Math.PI * 0.7);
+      const labelGeo = new THREE.CylinderGeometry(spec.labelRadius, spec.labelRadius, spec.labelHeight, 22, 1, true, -Math.PI * 0.35, Math.PI * 0.7);
       labelGeo.rotateX(Math.PI / 2);
       labelGeo.rotateZ(Math.PI);
       const labelMat = new THREE.MeshStandardMaterial({
         map: createLabelTexture(wine), roughness: 0.75, metalness: 0.05
       });
       const labelMesh = new THREE.Mesh(labelGeo, labelMat);
-      labelMesh.position.z = -0.35;
+      labelMesh.position.z = spec.labelZ;
       group.add(labelMesh);
 
       // Capsule front disc with 2-digit vintage
       const isApogee = wine.phase === 'Apogée';
-      const capGeo = new THREE.CircleGeometry(0.138, 24);
+      const capGeo = new THREE.CircleGeometry(spec.capRadius, 24);
       const capMat = new THREE.MeshBasicMaterial({ map: createCapsuleTexture(wine.millesime, wine.couleur, isApogee) });
       const capMesh = new THREE.Mesh(capGeo, capMat);
-      capMesh.position.z = 1.248;
+      capMesh.position.z = spec.tipZ + 0.008;
       group.add(capMesh);
 
       // Subtle golden ring around capsule for Apogee or Reorg selected
       const isSel = state.reorgMode && state.reorgSelected?.fromCellar === cellarId && state.reorgSelected?.fromSlot === slot;
       if (isApogee || isSel) {
-        const ringGeo = new THREE.RingGeometry(0.142, 0.175, 28);
+        const ringGeo = new THREE.RingGeometry(spec.capRadius + 0.006, spec.capRadius + 0.04, 28);
         const ringMat = new THREE.MeshBasicMaterial({ color: isSel ? 0x38BDF8 : 0xE5C158, side: THREE.DoubleSide });
         const ring = new THREE.Mesh(ringGeo, ringMat);
-        ring.position.z = 1.252;
+        ring.position.z = spec.tipZ + 0.012;
         group.add(ring);
       }
 
-      group.userData = { wine, slot, cellarId };
+      group.scale.set(fmt.scaleXY, fmt.scaleXY, fmt.scaleZ);
+      const effectiveRadius = spec.bodyRadius * fmt.scaleXY;
+      group.userData = { wine, slot, cellarId, shapeKey, formatLabel: fmt.label, effectiveRadius };
       return group;
     }
 
@@ -1880,7 +2275,10 @@
           const wine = getSlotOccupant(cellar.id, slot);
           if (wine) {
             const mesh = buildBottleMesh(wine, slot, cellar.id);
-            mesh.position.set(xPos, yCenter, 0.05);
+            // Rest every bottle silhouette & format (50 cl, 75 cl, Magnum) flush on the shelf surface
+            const shelfTopY = (yCenter - 0.37) + 0.03;
+            const bottleY = shelfTopY + (mesh.userData.effectiveRadius || 0.33);
+            mesh.position.set(xPos, bottleY, 0.05);
             scene3D.add(mesh);
             bottleEntries3D.push({ mesh, baseZ: 0.05, targetZ: 0.05, wine, slot, cellarId: cellar.id });
           } else if (state.reorgMode) {
@@ -1971,8 +2369,9 @@
       const hud = document.getElementById('three-hud-hover');
       if (!hud) return;
       if (!entry) { hud.classList.add('hidden'); return; }
+      const fmtBadge = entry.wine.contenance && entry.wine.contenance !== '75 cl' ? ` • ${entry.wine.contenance}` : '';
       document.getElementById('hud-title').textContent = `${entry.wine.domaine} ${entry.wine.millesime}`;
-      document.getElementById('hud-sub').textContent = `Case ${entry.slot} • ${entry.wine.phase} • ${entry.wine.valeurEstimee || 0} CHF`;
+      document.getElementById('hud-sub').textContent = `Case ${entry.slot}${fmtBadge} • ${entry.wine.phase} • ${entry.wine.valeurEstimee || 0} CHF`;
       hud.classList.remove('hidden');
     }
 
@@ -2965,9 +3364,12 @@
       }
 
       const existing = editId ? state.wines.find(x => x.id === editId) : null;
+      const prevQty = existing ? getWineTotalQty(existing) : 0;
+      const newQty = Math.max(parseInt(document.getElementById('f-qty').value, 10) || 1, state.formPlacements.length);
       const wineData = {
         ...(existing || {}),
         id: editId || String(Date.now()),
+        addedAt: existing?.addedAt || Date.now(),
         domaine: document.getElementById('f-domaine').value.trim(),
         cuvee: document.getElementById('f-cuvee').value.trim(),
         appellation: document.getElementById('f-appellation').value.trim(),
@@ -2981,7 +3383,7 @@
         cepages: document.getElementById('f-cepages').value.trim(),
         prixAchat: parseFloat(document.getElementById('f-achat').value) || 0,
         valeurEstimee: parseFloat(document.getElementById('f-valeur').value) || 0,
-        quantite: Math.max(parseInt(document.getElementById('f-qty').value, 10) || 1, state.formPlacements.length),
+        quantite: newQty,
         placements,
         provenanceType: provType,
         provenanceDetail: provDetail,
@@ -2993,8 +3395,11 @@
       if (existing) {
         const idx = state.wines.findIndex(x => x.id === editId);
         state.wines[idx] = wineData;
+        if (newQty > prevQty) recordMovement('in', wineData, newQty - prevQty);
+        else if (newQty < prevQty) recordMovement('out', wineData, prevQty - newQty);
       } else {
         state.wines.unshift(wineData);
+        recordMovement('in', wineData, newQty);
       }
 
       saveToCloud();
@@ -3565,6 +3970,7 @@ Réponds directement à ${state.ownerName} en français :`
       state.tastings.unshift({
         id: String(Date.now()),
         date: new Date().toLocaleDateString('fr-CH'),
+        timestamp: Date.now(),
         domaine: w.domaine,
         cuvee: w.cuvee || '',
         millesime: w.millesime,
@@ -3574,6 +3980,8 @@ Réponds directement à ${state.ownerName} en français :`
         companions: document.getElementById('drink-companions').value.trim(),
         comment: document.getElementById('drink-comment').value.trim()
       });
+
+      recordMovement('out', w, 1);
 
       if (getWineTotalQty(w) === 0) {
         state.wines = state.wines.filter(x => x.id !== w.id);
@@ -3632,7 +4040,644 @@ Réponds directement à ${state.ownerName} en français :`
       `).join('');
     }
 
+    // =========================================================================
+    // 10B. ÉTAPE 3 — ENRICHED STATISTICS (LEAFLET MAP, CHARTS, GUARD & RECENTS)
+    // =========================================================================
+    let statsLeafletMap = null;
+    let statsLeafletLayer = null;
+    let statsLastBounds = null;
+    let chartValueMonthly = null;
+    let chartStockEvolution = null;
+    let chartIOFlow = null;
+
+    const WINE_REGION_COORDS = {
+      // France
+      'bordeaux': [44.8378, -0.5792, 'Bordeaux, FR'],
+      'vallée du rhône': [44.1369, 4.8079, 'Vallée du Rhône, FR'],
+      'vallee du rhone': [44.1369, 4.8079, 'Vallée du Rhône, FR'],
+      'rhône': [44.1369, 4.8079, 'Vallée du Rhône, FR'],
+      'champagne': [49.0431, 3.9591, 'Champagne, FR'],
+      'languedoc': [43.6108, 3.8767, 'Languedoc, FR'],
+      'languedoc-roussillon': [43.4500, 3.5500, 'Languedoc-Roussillon, FR'],
+      'roussillon': [42.6987, 2.8954, 'Roussillon, FR'],
+      'bourgogne': [47.0260, 4.8400, 'Bourgogne, FR'],
+      'alsace': [48.0794, 7.3585, 'Alsace, FR'],
+      'loire': [47.3941, 0.6848, 'Vallée de la Loire, FR'],
+      'vallée de la loire': [47.3941, 0.6848, 'Vallée de la Loire, FR'],
+      'provence': [43.5297, 5.4474, 'Provence, FR'],
+      'beaujolais': [46.1536, 4.6914, 'Beaujolais, FR'],
+      'jura': [46.7833, 5.7167, 'Jura, FR'],
+      'savoie': [45.5646, 5.9178, 'Savoie, FR'],
+      'sud-ouest': [44.4475, 1.4419, 'Sud-Ouest, FR'],
+      'corse': [42.0396, 9.0129, 'Corse, FR'],
+      // Suisse
+      'genève': [46.2044, 6.1432, 'Genève, CH'],
+      'geneve': [46.2044, 6.1432, 'Genève, CH'],
+      'valais': [46.2331, 7.3606, 'Valais, CH'],
+      'vaud': [46.5197, 6.6323, 'Vaud, CH'],
+      'lavaux': [46.4892, 6.7225, 'Lavaux, CH'],
+      'neuchâtel': [46.9900, 6.9293, 'Neuchâtel, CH'],
+      'tessin': [46.0037, 8.9511, 'Tessin, CH'],
+      // Italie
+      'piémont': [44.7000, 8.0350, 'Piémont, IT'],
+      'piemont': [44.7000, 8.0350, 'Piémont, IT'],
+      'toscane': [43.3188, 11.3308, 'Toscane, IT'],
+      'frioul-vénétie julienne': [46.0711, 13.2346, 'Frioul-Vénétie Julienne, IT'],
+      'frioul': [46.0711, 13.2346, 'Frioul, IT'],
+      'vénétie': [45.4384, 10.9916, 'Vénétie, IT'],
+      'basilicate': [40.9600, 15.6500, 'Basilicate, IT'],
+      'sicile': [37.7510, 14.9934, 'Sicile, IT'],
+      'pouilles': [40.7928, 17.1012, 'Pouilles, IT'],
+      'lombardie': [45.6500, 9.9500, 'Lombardie, IT'],
+      'abruzzes': [42.3500, 13.8000, 'Abruzzes, IT'],
+      'sardaigne': [40.1209, 9.0129, 'Sardaigne, IT'],
+      // Espagne & Portugal
+      'aragon': [41.3380, -1.2240, 'Aragon, ES'],
+      'rioja': [42.4627, -2.4449, 'Rioja, ES'],
+      'ribera del duero': [41.6700, -3.6900, 'Ribera del Duero, ES'],
+      'priorat': [41.1500, 0.8167, 'Priorat, ES'],
+      'catalogne': [41.3851, 2.1734, 'Catalogne, ES'],
+      'andalousie': [36.6850, -6.1261, 'Andalousie, ES'],
+      'douro': [41.1621, -7.7880, 'Douro, PT'],
+      'alentejo': [38.5667, -7.9000, 'Alentejo, PT'],
+      // Autres vignobles du monde
+      'mosel': [49.9167, 7.0667, 'Mosel, DE'],
+      'rheingau': [50.0000, 8.0000, 'Rheingau, DE'],
+      'californie': [38.5025, -122.2654, 'Californie, US'],
+      'napa': [38.5025, -122.2654, 'Napa Valley, US'],
+      'mendoza': [-32.8895, -68.8458, 'Mendoza, AR']
+    };
+
+    const WINE_COUNTRY_COORDS = {
+      'FR': [46.6034, 2.3522, 'France'],
+      'CH': [46.8182, 8.2275, 'Suisse'],
+      'IT': [42.8333, 12.8333, 'Italie'],
+      'ES': [40.4168, -3.7038, 'Espagne'],
+      'PT': [39.3999, -8.2245, 'Portugal'],
+      'DE': [49.9000, 8.1000, 'Allemagne'],
+      'AT': [48.2082, 16.3738, 'Autriche'],
+      'US': [38.5025, -122.2654, 'États-Unis'],
+      'AR': [-32.8895, -68.8458, 'Argentine'],
+      'CL': [-33.4489, -70.6693, 'Chili'],
+      'AU': [-34.9285, 138.6007, 'Australie'],
+      'NZ': [-41.5134, 173.9612, 'Nouvelle-Zélande'],
+      'ZA': [-33.9249, 18.8602, 'Afrique du Sud']
+    };
+
+    function resolveRegionCoords(wine) {
+      const reg = (wine.region || '').trim().toLowerCase();
+      if (reg && WINE_REGION_COORDS[reg]) {
+        const [lat, lng, label] = WINE_REGION_COORDS[reg];
+        return { key: reg, lat, lng, label: wine.region || label };
+      }
+      // Partial match on region or appellation
+      const hay = `${wine.region || ''} ${wine.appellation || ''}`.toLowerCase();
+      for (const [k, v] of Object.entries(WINE_REGION_COORDS)) {
+        if (hay.includes(k)) {
+          return { key: k, lat: v[0], lng: v[1], label: wine.region || v[2] };
+        }
+      }
+      const country = (wine.pays || 'FR').trim().toUpperCase();
+      const c = WINE_COUNTRY_COORDS[country] || WINE_COUNTRY_COORDS['FR'];
+      return { key: `country_${country}`, lat: c[0], lng: c[1], label: wine.region || c[2] };
+    }
+
+    function fitStatsMapBounds() {
+      if (!statsLeafletMap) return;
+      if (statsLastBounds && statsLastBounds.isValid()) {
+        statsLeafletMap.fitBounds(statsLastBounds, { padding: [36, 36], maxZoom: 7 });
+      } else {
+        statsLeafletMap.setView([45.5, 5.5], 5);
+      }
+    }
+
+    function renderStatsMap() {
+      const el = document.getElementById('stats-wine-map');
+      if (!el || !window.L) return;
+
+      if (!statsLeafletMap) {
+        statsLeafletMap = L.map(el, { zoomControl: true, scrollWheelZoom: false }).setView([45.5, 5.5], 5);
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+          attribution: '&copy; OpenStreetMap &copy; CARTO',
+          subdomains: 'abcd',
+          maxZoom: 18
+        }).addTo(statsLeafletMap);
+        statsLeafletLayer = L.layerGroup().addTo(statsLeafletMap);
+      }
+
+      statsLeafletLayer.clearLayers();
+      const groups = new Map();
+      const countries = new Set();
+
+      state.wines.forEach(w => {
+        const q = getWineTotalQty(w);
+        if (q <= 0) return;
+        const loc = resolveRegionCoords(w);
+        if (w.pays) countries.add(String(w.pays).toUpperCase());
+        if (!groups.has(loc.key)) {
+          groups.set(loc.key, { ...loc, bottles: 0, value: 0, wines: [] });
+        }
+        const g = groups.get(loc.key);
+        g.bottles += q;
+        g.value += q * (Number(w.valeurEstimee) || 0);
+        g.wines.push({ wine: w, qty: q });
+      });
+
+      const summary = document.getElementById('stats-map-summary');
+      if (summary) {
+        summary.textContent = `${groups.size} région(s) viticole(s) • ${countries.size || 1} pays — clique sur un cercle pour voir les vins`;
+      }
+
+      const latLngs = [];
+      const maxBottles = Math.max(1, ...Array.from(groups.values()).map(g => g.bottles));
+
+      groups.forEach(g => {
+        latLngs.push([g.lat, g.lng]);
+        const radius = Math.round(9 + Math.sqrt(g.bottles / maxBottles) * 20);
+        const circle = L.circleMarker([g.lat, g.lng], {
+          radius,
+          color: '#D4AF37',
+          weight: 2,
+          fillColor: '#8B1E3F',
+          fillOpacity: 0.72
+        });
+
+        const sortedWines = g.wines.sort((a, b) => (Number(b.wine.valeurEstimee) || 0) - (Number(a.wine.valeurEstimee) || 0));
+        const popupRows = sortedWines.map(({ wine, qty }) => `
+          <button type="button" onclick="openWineModal('${wine.id}')" style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;padding:5px 6px;border-radius:8px;background:rgba(255,255,255,0.04);margin-top:4px;border:1px solid rgba(255,255,255,0.06);cursor:pointer;">
+            <span style="display:flex;align-items:center;gap:6px;min-width:0;">
+              <span style="width:7px;height:7px;border-radius:999px;background:${getColorDot(wine.couleur)};flex-shrink:0;"></span>
+              <span style="color:#F4F1EA;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px;">${escapeHtml(wine.domaine)}</span>
+            </span>
+            <span style="color:#D4AF37;font-size:10px;font-family:monospace;flex-shrink:0;">${wine.millesime} • ${qty} btl</span>
+          </button>
+        `).join('');
+
+        circle.bindPopup(`
+          <div style="min-width:215px;max-width:260px;">
+            <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;border-bottom:1px solid rgba(255,255,255,0.1);padding-bottom:5px;margin-bottom:4px;">
+              <strong style="font-family:'Playfair Display',serif;font-size:13px;color:#D4AF37;">${escapeHtml(g.label)}</strong>
+              <span style="font-size:10px;color:#A1A1AA;">${g.bottles} btl • ${Math.round(g.value)} CHF</span>
+            </div>
+            <div style="max-height:175px;overflow-y:auto;padding-right:2px;">${popupRows}</div>
+          </div>
+        `, { maxWidth: 280 });
+
+        circle.bindTooltip(`${g.label} (${g.bottles} btl)`, { direction: 'top', offset: [0, -6] });
+        circle.addTo(statsLeafletLayer);
+      });
+
+      statsLastBounds = latLngs.length ? L.latLngBounds(latLngs) : null;
+      setTimeout(() => {
+        if (!statsLeafletMap) return;
+        statsLeafletMap.invalidateSize();
+        fitStatsMapBounds();
+      }, 120);
+    }
+
+    function formatMonthLabelFR(ymKey) {
+      const [y, m] = String(ymKey).split('-');
+      const months = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
+      const idx = Math.max(0, Math.min(11, parseInt(m, 10) - 1));
+      return `${months[idx]} ${String(y).slice(-2)}`;
+    }
+
+    function renderValueMonthlyChart() {
+      recordCurrentMonthSnapshot();
+      let totalBottles = 0, totalCost = 0, totalMarket = 0;
+      state.wines.forEach(w => {
+        const q = getWineTotalQty(w);
+        totalBottles += q;
+        totalCost += q * (Number(w.prixAchat) || 0);
+        totalMarket += q * (Number(w.valeurEstimee) || 0);
+      });
+      const gain = totalMarket - totalCost;
+      const gainPct = totalCost > 0 ? Math.round((gain / totalCost) * 100) : 0;
+
+      const elCost = document.getElementById('stats-val-cost');
+      const elCostAvg = document.getElementById('stats-val-cost-avg');
+      const elGain = document.getElementById('stats-val-gain');
+      const elGainPct = document.getElementById('stats-val-gain-pct');
+      const elMarket = document.getElementById('stats-val-market');
+      const elMarketAvg = document.getElementById('stats-val-market-avg');
+
+      if (elCost) elCost.textContent = `${Math.round(totalCost).toLocaleString('fr-CH')} CHF`;
+      if (elCostAvg) elCostAvg.textContent = `Moy. ${totalBottles ? (totalCost / totalBottles).toFixed(1) : '0'} CHF / btl`;
+      if (elGain) {
+        elGain.textContent = `${gain >= 0 ? '+' : ''}${Math.round(gain).toLocaleString('fr-CH')} CHF`;
+        elGain.className = `text-xl font-serif font-bold mt-1 ${gain >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+      }
+      if (elGainPct) {
+        elGainPct.textContent = `${gainPct >= 0 ? '+' : ''}${gainPct}%`;
+        elGainPct.className = `text-xs font-semibold ${gainPct >= 0 ? 'text-emerald-300' : 'text-rose-300'}`;
+      }
+      if (elMarket) elMarket.textContent = `${Math.round(totalMarket).toLocaleString('fr-CH')} CHF`;
+      if (elMarketAvg) elMarketAvg.textContent = `Moy. ${totalBottles ? (totalMarket / totalBottles).toFixed(1) : '0'} CHF / btl`;
+
+      const canvas = document.getElementById('chart-value-monthly');
+      if (!canvas || !window.Chart) return;
+
+      // Build last 12 months timeline using recorded monthly snapshots
+      const now = new Date();
+      const monthKeys = [];
+      for (let i = 11; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        monthKeys.push(getCurrentMonthKey(d));
+      }
+
+      const snapKeys = Object.keys(state.monthlySnapshots || {}).sort();
+      const firstSnapKey = snapKeys[0] || getCurrentMonthKey(now);
+      let lastKnown = null;
+
+      const labels = [];
+      const costSeries = [];
+      const gainSeries = [];
+
+      monthKeys.forEach(k => {
+        labels.push(formatMonthLabelFR(k));
+        if (state.monthlySnapshots?.[k]) {
+          lastKnown = state.monthlySnapshots[k];
+        }
+        if (k < firstSnapKey || !lastKnown) {
+          costSeries.push(0);
+          gainSeries.push(0);
+        } else {
+          const c = Math.round(lastKnown.cost || 0);
+          const v = Math.round(lastKnown.value || 0);
+          costSeries.push(c);
+          gainSeries.push(Math.max(0, v - c));
+        }
+      });
+
+      if (chartValueMonthly) chartValueMonthly.destroy();
+      chartValueMonthly = new Chart(canvas, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: "Prix d'achat (CHF)",
+              data: costSeries,
+              backgroundColor: 'rgba(139, 30, 63, 0.85)',
+              borderColor: '#A83254',
+              borderWidth: 1,
+              borderRadius: { bottomLeft: 4, bottomRight: 4 }
+            },
+            {
+              label: 'Plus-value (CHF)',
+              data: gainSeries,
+              backgroundColor: 'rgba(212, 175, 55, 0.88)',
+              borderColor: '#E5C158',
+              borderWidth: 1,
+              borderRadius: { topLeft: 4, topRight: 4 }
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: '#D4D4D8', font: { size: 11 } } },
+            tooltip: {
+              backgroundColor: 'rgba(20, 18, 24, 0.96)',
+              borderColor: 'rgba(212, 175, 55, 0.4)',
+              borderWidth: 1,
+              callbacks: {
+                footer: (items) => {
+                  const sum = items.reduce((s, it) => s + (it.parsed.y || 0), 0);
+                  return `Marché total : ${sum.toLocaleString('fr-CH')} CHF`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: { stacked: true, grid: { display: false }, ticks: { color: '#A1A1AA', font: { size: 10 } } },
+            y: { stacked: true, grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#A1A1AA', font: { size: 10 }, callback: v => `${v} CHF` } }
+          }
+        }
+      });
+    }
+
+    function setStatsStockRange(range) {
+      state.statsStockRange = range;
+      renderStockEvolutionChart();
+    }
+
+    function renderStockEvolutionChart() {
+      document.querySelectorAll('#stock-range-pills button').forEach(b => {
+        const active = b.dataset.range === state.statsStockRange;
+        b.className = `px-2.5 py-1 rounded-lg font-medium transition ${active ? 'gold-btn' : 'text-zinc-400 hover:text-white'}`;
+      });
+
+      const canvas = document.getElementById('chart-stock-evolution');
+      if (!canvas || !window.Chart) return;
+
+      const now = new Date();
+      const rangeMonthsMap = { '1Y': 12, '3Y': 36, '5Y': 60 };
+      const snapKeys = Object.keys(state.monthlySnapshots || {}).sort();
+      const firstSnapKey = snapKeys[0] || getCurrentMonthKey(now);
+
+      let totalMonths = rangeMonthsMap[state.statsStockRange] || 12;
+      if (state.statsStockRange === 'MAX') {
+        const [fy, fm] = firstSnapKey.split('-').map(Number);
+        const diff = (now.getFullYear() - fy) * 12 + (now.getMonth() + 1 - fm) + 1;
+        totalMonths = Math.max(12, diff);
+      }
+
+      const keys = [];
+      for (let i = totalMonths - 1; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        keys.push(getCurrentMonthKey(d));
+      }
+
+      let lastBottles = null;
+      const labels = [];
+      const dataPts = [];
+      keys.forEach(k => {
+        labels.push(formatMonthLabelFR(k));
+        if (state.monthlySnapshots?.[k]) {
+          lastBottles = state.monthlySnapshots[k].bottles;
+        }
+        dataPts.push(k < firstSnapKey ? null : lastBottles);
+      });
+
+      if (chartStockEvolution) chartStockEvolution.destroy();
+      const ctx = canvas.getContext('2d');
+      const grad = ctx.createLinearGradient(0, 0, 0, 210);
+      grad.addColorStop(0, 'rgba(212, 175, 55, 0.32)');
+      grad.addColorStop(1, 'rgba(212, 175, 55, 0.0)');
+
+      chartStockEvolution = new Chart(canvas, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Bouteilles en cave',
+            data: dataPts,
+            borderColor: '#D4AF37',
+            backgroundColor: grad,
+            fill: true,
+            tension: 0.35,
+            pointRadius: 3.5,
+            pointBackgroundColor: '#D4AF37',
+            pointBorderColor: '#0A090C',
+            pointBorderWidth: 1.5,
+            spanGaps: true
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: 'rgba(20, 18, 24, 0.96)',
+              borderColor: 'rgba(212, 175, 55, 0.4)',
+              borderWidth: 1,
+              callbacks: { label: (ctx) => `${ctx.parsed.y} bouteille(s)` }
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: '#A1A1AA', font: { size: 10 }, maxTicksLimit: 8 } },
+            y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#A1A1AA', font: { size: 10 }, precision: 0 } }
+          }
+        }
+      });
+    }
+
+    function setStatsIOPeriod(period) {
+      state.statsIOPeriod = period;
+      renderIOFlowChart();
+    }
+
+    function renderIOFlowChart() {
+      document.querySelectorAll('#io-period-pills button').forEach(b => {
+        const active = b.dataset.period === state.statsIOPeriod;
+        b.className = `px-2.5 py-1 rounded-lg font-medium transition ${active ? 'gold-btn' : 'text-zinc-400 hover:text-white'}`;
+      });
+
+      const canvas = document.getElementById('chart-io-flow');
+      if (!canvas || !window.Chart) return;
+
+      const period = state.statsIOPeriod;
+      const now = new Date();
+      const buckets = [];
+
+      if (period === 'month') {
+        for (let i = 5; i >= 0; i--) {
+          const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+          const key = getCurrentMonthKey(d);
+          buckets.push({ key, label: formatMonthLabelFR(key), inQty: 0, outQty: 0 });
+        }
+      } else if (period === 'quarter') {
+        const curQ = Math.floor(now.getMonth() / 3);
+        for (let i = 3; i >= 0; i--) {
+          let q = curQ - i;
+          let y = now.getFullYear();
+          while (q < 0) { q += 4; y -= 1; }
+          const key = `${y}-Q${q + 1}`;
+          buckets.push({ key, label: `T${q + 1} ${String(y).slice(-2)}`, inQty: 0, outQty: 0 });
+        }
+      } else {
+        for (let i = 3; i >= 0; i--) {
+          const y = now.getFullYear() - i;
+          buckets.push({ key: String(y), label: String(y), inQty: 0, outQty: 0 });
+        }
+      }
+
+      const bucketMap = new Map(buckets.map(b => [b.key, b]));
+      const allMovements = [...(state.movements || [])];
+
+      // Include historical tastings that predate movement tracking
+      const trackedOutTimestamps = new Set(allMovements.filter(m => m.type === 'out' && m.timestamp).map(m => m.timestamp));
+      (state.tastings || []).forEach(t => {
+        if (t.timestamp && trackedOutTimestamps.has(t.timestamp)) return;
+        let d = t.timestamp ? new Date(t.timestamp) : null;
+        if (!d && t.date) {
+          const parts = String(t.date).split(/[.\-\/]/);
+          if (parts.length === 3) {
+            const p0 = parseInt(parts[0], 10), p1 = parseInt(parts[1], 10), p2 = parseInt(parts[2], 10);
+            d = p2 > 31 ? new Date(p2, p1 - 1, p0) : new Date(p0, p1 - 1, p2);
+          }
+        }
+        if (d && !isNaN(d.getTime())) {
+          allMovements.push({ type: 'out', qty: 1, date: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` });
+        }
+      });
+
+      allMovements.forEach(m => {
+        if (!m.date) return;
+        const [yStr, mStr] = String(m.date).split('-');
+        const y = parseInt(yStr, 10);
+        const mo = parseInt(mStr, 10);
+        if (isNaN(y) || isNaN(mo)) return;
+        let bKey = `${yStr}-${mStr}`;
+        if (period === 'quarter') bKey = `${y}-Q${Math.floor((mo - 1) / 3) + 1}`;
+        else if (period === 'year') bKey = String(y);
+        const b = bucketMap.get(bKey);
+        if (!b) return;
+        if (m.type === 'in') b.inQty += Number(m.qty) || 1;
+        else if (m.type === 'out') b.outQty += Number(m.qty) || 1;
+      });
+
+      const totalIn = buckets.reduce((s, b) => s + b.inQty, 0);
+      const totalOut = buckets.reduce((s, b) => s + b.outQty, 0);
+      const elIn = document.getElementById('stats-io-in-total');
+      const elOut = document.getElementById('stats-io-out-total');
+      if (elIn) elIn.textContent = `+${totalIn} btl`;
+      if (elOut) elOut.textContent = `-${totalOut} btl`;
+
+      if (chartIOFlow) chartIOFlow.destroy();
+      chartIOFlow = new Chart(canvas, {
+        type: 'bar',
+        data: {
+          labels: buckets.map(b => b.label),
+          datasets: [
+            {
+              label: 'Entrées',
+              data: buckets.map(b => b.inQty),
+              backgroundColor: 'rgba(52, 211, 153, 0.8)',
+              borderColor: '#34D399',
+              borderWidth: 1,
+              borderRadius: 5
+            },
+            {
+              label: 'Sorties (bues)',
+              data: buckets.map(b => b.outQty),
+              backgroundColor: 'rgba(139, 30, 63, 0.85)',
+              borderColor: '#F43F5E',
+              borderWidth: 1,
+              borderRadius: 5
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: 'rgba(20, 18, 24, 0.96)',
+              borderColor: 'rgba(212, 175, 55, 0.4)',
+              borderWidth: 1
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: '#A1A1AA', font: { size: 10 } } },
+            y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#A1A1AA', font: { size: 10 }, precision: 0 } }
+          }
+        }
+      });
+    }
+
+    function renderPriorityCalendar() {
+      const box = document.getElementById('stats-priority-list');
+      const badge = document.getElementById('stats-priority-count');
+      if (!box) return;
+
+      const currentYear = new Date().getFullYear();
+      const candidates = [];
+
+      state.wines.forEach(w => {
+        const qty = getWineTotalQty(w);
+        if (qty <= 0) return;
+        const win = parseDrinkingWindow(w.fenetreGarde);
+        let score = 0;
+        let tag = '';
+        let tagClass = '';
+
+        if (w.phase === 'Déclin' || (win && win.endYear < currentYear)) {
+          score = 100 + (win ? (currentYear - win.endYear) * 5 : 10);
+          tag = win && win.endYear < currentYear ? `Fenêtre dépassée (${win.endYear})` : 'En déclin — Urgent';
+          tagClass = 'bg-rose-500/15 text-rose-300 border-rose-500/40';
+        } else if (w.phase === 'Apogée' || (win && win.endYear <= currentYear + 1)) {
+          score = 70 + (win ? Math.max(0, 3 - (win.endYear - currentYear)) * 8 : 5);
+          tag = win ? `Apogée • Jusqu'à ${win.endYear}` : 'À son apogée';
+          tagClass = 'bg-amber-400/15 text-amber-200 border-gold/45';
+        } else if (win && win.endYear <= currentYear + 3) {
+          score = 40;
+          tag = `Fin de garde ${win.endYear}`;
+          tagClass = 'bg-emerald-400/15 text-emerald-300 border-emerald-400/35';
+        }
+
+        if (score > 0) {
+          candidates.push({ wine: w, qty, score, tag, tagClass, endYear: win?.endYear || 9999 });
+        }
+      });
+
+      candidates.sort((a, b) => b.score - a.score || a.endYear - b.endYear || (a.wine.millesime || 0) - (b.wine.millesime || 0));
+      const totalPriorityBottles = candidates.reduce((s, c) => s + c.qty, 0);
+      if (badge) badge.textContent = `${totalPriorityBottles} btl`;
+
+      if (!candidates.length) {
+        box.innerHTML = `<p class="text-xs text-zinc-500 py-6 text-center">Aucune bouteille urgente à boire pour le moment.</p>`;
+        return;
+      }
+
+      box.innerHTML = candidates.slice(0, 12).map(({ wine, qty, tag, tagClass }) => `
+        <button type="button" onclick="openWineModal('${wine.id}')" class="w-full text-left rounded-xl bg-obsidian/70 hover:bg-white/5 border border-white/10 hover:border-gold/40 p-2.5 flex items-center justify-between gap-2.5 transition">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${getColorDot(wine.couleur)}"></span>
+            <div class="min-w-0">
+              <p class="text-xs font-serif font-semibold text-white truncate">${escapeHtml(wine.domaine)} <span class="text-gold font-mono">${wine.millesime}</span></p>
+              <p class="text-[10px] text-zinc-400 truncate">${escapeHtml(wine.appellation || wine.region || '')} • ${qty} btl</p>
+            </div>
+          </div>
+          <span class="text-[10px] px-2 py-0.5 rounded-full border shrink-0 ${tagClass}">${escapeHtml(tag)}</span>
+        </button>
+      `).join('');
+    }
+
+    function renderRecentEntries() {
+      const box = document.getElementById('stats-recent-list');
+      if (!box) return;
+
+      const sorted = [...state.wines].sort((a, b) => {
+        const ta = Number(a.addedAt) || 0;
+        const tb = Number(b.addedAt) || 0;
+        if (ta !== tb) return tb - ta;
+        return 0;
+      });
+
+      if (!sorted.length) {
+        box.innerHTML = `<p class="text-xs text-zinc-500 py-6 text-center">Aucune bouteille enregistrée.</p>`;
+        return;
+      }
+
+      box.innerHTML = sorted.slice(0, 10).map(w => {
+        const qty = getWineTotalQty(w);
+        const loc = (w.placements && w.placements.length)
+          ? w.placements.map(p => `${p.cellar} ${p.slots.join(',')}`).join(' • ')
+          : 'Non rangée';
+        const dateLabel = w.addedAt ? new Date(w.addedAt).toLocaleDateString('fr-CH') : 'Cave initiale';
+        return `
+          <button type="button" onclick="openWineModal('${w.id}')" class="w-full text-left rounded-xl bg-obsidian/70 hover:bg-white/5 border border-white/10 hover:border-gold/40 p-2.5 flex items-center justify-between gap-2.5 transition">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${getColorDot(w.couleur)}"></span>
+              <div class="min-w-0">
+                <p class="text-xs font-serif font-semibold text-white truncate">${escapeHtml(w.domaine)} <span class="text-gold font-mono">${w.millesime}</span></p>
+                <p class="text-[10px] text-zinc-400 truncate">${escapeHtml(loc)} • ${qty} btl</p>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <p class="text-[11px] font-semibold text-gold">${Number(w.valeurEstimee || 0).toFixed(0)} CHF</p>
+              <p class="text-[9px] text-zinc-500">${escapeHtml(dateLabel)}</p>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
     function renderStats() {
+      // 1. Enriched Value, Map, Stock, IO, Priority Guard & Recent Entries
+      renderValueMonthlyChart();
+      renderStatsMap();
+      renderStockEvolutionChart();
+      renderIOFlowChart();
+      renderPriorityCalendar();
+      renderRecentEntries();
+
+      // 2. Classic breakdowns
       const colors = {}, phases = {}, regions = {}, cellars = {};
       state.wines.forEach(w => {
         const q = getWineTotalQty(w);
@@ -3649,6 +4694,7 @@ Réponds directement à ${state.ownerName} en français :`
       renderBarList('stats-phases', phases);
       renderBarList('stats-regions', regions);
       renderBarList('stats-cellars', cellars);
+      lucide.createIcons();
     }
 
     // =========================================================================
