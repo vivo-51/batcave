@@ -20,10 +20,10 @@
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter & Playfair Display -->
+  <!-- Google Fonts: Inter, Playfair Display & Cormorant Garamond -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet" />
   <!-- Three.js r128 -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <!-- Lucide Icons -->
@@ -215,6 +215,9 @@
         <button data-tab="stats" onclick="switchTab('stats')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
           <i data-lucide="bar-chart-3" class="w-4 h-4"></i> Statistiques
         </button>
+        <button data-tab="guestmenu" onclick="switchTab('guestmenu')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+          <i data-lucide="scroll-text" class="w-4 h-4"></i> Carte Invités
+        </button>
         <button data-tab="settings" onclick="switchTab('settings')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
           <i data-lucide="settings" class="w-4 h-4"></i> Paramètres
         </button>
@@ -248,6 +251,9 @@
     </div>
     <div class="flex items-center gap-2">
       <span id="sync-dot-mobile" class="w-2 h-2 rounded-full bg-amber-400"></span>
+      <button onclick="switchTab('guestmenu')" class="p-2 rounded-lg bg-white/5 text-gold active:scale-95 transition" aria-label="Carte Invités" title="Carte Invités">
+        <i data-lucide="scroll-text" class="w-4 h-4"></i>
+      </button>
       <button onclick="switchTab('tastings')" class="p-2 rounded-lg bg-white/5 text-zinc-300 active:scale-95 transition" aria-label="Dégustations">
         <i data-lucide="book-open" class="w-4 h-4"></i>
       </button>
@@ -434,6 +440,9 @@
               <option value="vintage-desc">Millésime ↓</option>
               <option value="name-asc">Nom A-Z</option>
             </select>
+            <button onclick="openPdfStudio('table')" class="px-2.5 py-1.5 rounded-lg bg-gold/15 hover:bg-gold/25 border border-gold/30 text-gold font-medium flex items-center gap-1 transition" title="Ouvrir le Studio d'Export PDF">
+              <i data-lucide="file-text" class="w-3.5 h-3.5"></i> PDF
+            </button>
           </div>
         </div>
       </div>
@@ -834,6 +843,44 @@
       </div>
     </section>
 
+    <!-- ==================== TAB 6B: MODE CARTE INVITÉS (ÉTAPE 4) ==================== -->
+    <section id="tab-guestmenu" class="tab-panel hidden max-w-4xl mx-auto space-y-5">
+      <div class="glass-card rounded-3xl p-6 sm:p-8 border-gold/30 text-center relative overflow-hidden">
+        <div class="absolute inset-0 bg-gradient-to-b from-burgundy/15 via-transparent to-gold/5 pointer-events-none"></div>
+        <div class="relative z-10 space-y-2">
+          <p class="text-[11px] uppercase tracking-[0.28em] text-gold/90">Carte des Vins</p>
+          <h2 id="guest-menu-title" class="font-serif text-3xl sm:text-4xl font-bold text-white tracking-wide">La Table de Vivien</h2>
+          <p class="text-xs sm:text-sm text-zinc-400 italic max-w-lg mx-auto">
+            Sélection de bouteilles prêtes à la dégustation (Maturité &amp; Apogée) — présentée sans prix pour vos invités.
+          </p>
+          <div class="pt-3 flex flex-wrap items-center justify-center gap-2">
+            <span id="guest-menu-count" class="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs text-zinc-300">0 cuvées</span>
+            <button onclick="openPdfStudio('menu')" class="gold-btn px-4 py-1.5 rounded-full text-xs flex items-center gap-1.5">
+              <i data-lucide="printer" class="w-3.5 h-3.5"></i> Studio d'Export PDF
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Guest Menu Filters (No prices anywhere) -->
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+        <div id="guest-color-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+          <button data-color="" onclick="setGuestMenuColor('')" class="px-3.5 py-1.5 rounded-full text-xs font-medium transition">Toutes les robes</button>
+          <button data-color="Effervescent" onclick="setGuestMenuColor('Effervescent')" class="px-3.5 py-1.5 rounded-full text-xs font-medium transition">Effervescents</button>
+          <button data-color="Blanc" onclick="setGuestMenuColor('Blanc')" class="px-3.5 py-1.5 rounded-full text-xs font-medium transition">Blancs</button>
+          <button data-color="Rosé" onclick="setGuestMenuColor('Rosé')" class="px-3.5 py-1.5 rounded-full text-xs font-medium transition">Rosés</button>
+          <button data-color="Rouge" onclick="setGuestMenuColor('Rouge')" class="px-3.5 py-1.5 rounded-full text-xs font-medium transition">Rouges</button>
+        </div>
+        <div class="relative sm:w-64">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input id="guest-search" oninput="renderGuestMenu()" type="text" class="input-dark pl-9 py-2 text-xs" placeholder="Filtrer région, cépage, accord..." />
+        </div>
+      </div>
+
+      <!-- Menu Sections -->
+      <div id="guest-menu-sections" class="space-y-6"></div>
+    </section>
+
     <!-- ==================== TAB 7: SETTINGS ==================== -->
     <section id="tab-settings" class="tab-panel hidden max-w-3xl mx-auto space-y-5">
       <h2 class="font-serif text-2xl font-bold text-white">Paramètres</h2>
@@ -928,6 +975,9 @@
           <i data-lucide="database" class="w-4 h-4 text-gold"></i> Sauvegarde & Import privé
         </h3>
         <div class="flex flex-wrap gap-2">
+          <button onclick="openPdfStudio('menu')" class="gold-btn px-4 py-2 rounded-xl text-xs flex items-center gap-1.5">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i> Studio PDF (Menu &amp; Inventaire)
+          </button>
           <button onclick="exportBackupJSON()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs text-white flex items-center gap-1.5">
             <i data-lucide="download" class="w-3.5 h-3.5 text-gold"></i> Exporter JSON
           </button>
@@ -1038,6 +1088,61 @@
         <button onclick="handleQuickAccess()" class="w-full py-2 rounded-xl text-xs text-zinc-400 hover:text-white transition">
           Continuer hors-ligne (Invité)
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PDF EXPORT STUDIO MODAL (ÉTAPE 4) ==================== -->
+  <div id="pdf-studio-modal" class="hidden fixed inset-0 z-50 bg-black/88 backdrop-blur-md flex items-center justify-center p-2 sm:p-4">
+    <div class="glass-card rounded-3xl w-full max-w-6xl h-[92dvh] flex flex-col overflow-hidden border-gold/30 shadow-2xl">
+      <!-- Top Bar -->
+      <div class="px-4 sm:px-6 py-3.5 border-b border-white/10 bg-cellar/90 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-gold/15 border border-gold/40 flex items-center justify-center shrink-0">
+            <i data-lucide="printer" class="w-4 h-4 text-gold"></i>
+          </div>
+          <div class="min-w-0">
+            <h3 class="font-serif text-lg font-bold text-white leading-tight truncate">Studio d'Export PDF</h3>
+            <p class="text-[11px] text-zinc-400 truncate">Personnalise et visualise ton document en direct avant impression / PDF</p>
+          </div>
+        </div>
+
+        <!-- Mode Switcher -->
+        <div class="bg-obsidian/90 border border-white/10 rounded-xl p-1 flex text-xs">
+          <button id="pdf-tab-menu" onclick="setPdfStudioMode('menu')" class="px-3.5 py-1.5 rounded-lg font-medium transition">Carte des Vins (Menu)</button>
+          <button id="pdf-tab-table" onclick="setPdfStudioMode('table')" class="px-3.5 py-1.5 rounded-lg font-medium transition">Inventaire Tableau</button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <!-- Mobile Controls / Preview toggle -->
+          <div class="lg:hidden bg-obsidian/90 border border-white/10 rounded-xl p-0.5 flex text-[11px]">
+            <button id="pdf-mob-ctrl" onclick="setPdfMobileView('controls')" class="px-2.5 py-1 rounded-lg font-medium transition">Réglages</button>
+            <button id="pdf-mob-prev" onclick="setPdfMobileView('preview')" class="px-2.5 py-1 rounded-lg font-medium transition">Aperçu</button>
+          </div>
+          <button onclick="exportPdfFromStudio()" class="gold-btn px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 shrink-0">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i> Exporter PDF
+          </button>
+          <button onclick="requestCloseModal('pdf-studio-modal')" class="p-2 rounded-full bg-white/10 hover:bg-white/20 text-zinc-200 shrink-0" title="Fermer (Échap)">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Body: Left Settings + Right Live Paper Preview -->
+      <div class="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
+        <!-- Left Controls Panel -->
+        <div id="pdf-studio-controls-pane" class="w-full lg:w-[370px] xl:w-[400px] shrink-0 border-b lg:border-b-0 lg:border-r border-white/10 bg-obsidian/65 overflow-y-auto p-4 sm:p-5 space-y-4">
+          <div id="pdf-studio-controls" class="space-y-4"></div>
+        </div>
+
+        <!-- Right Live Preview Pane -->
+        <div id="pdf-studio-preview-pane" class="hidden lg:flex flex-1 min-w-0 bg-[#1B1920] overflow-auto p-4 sm:p-6 flex-col items-center">
+          <div class="w-full flex items-center justify-between max-w-4xl mb-3 text-[11px] text-zinc-400">
+            <span id="pdf-preview-meta" class="font-mono">A4 • Portrait</span>
+            <span id="pdf-preview-count">0 cuvée(s)</span>
+          </div>
+          <div id="pdf-live-preview-sheet" class="bg-white text-zinc-900 shadow-[0_20px_60px_rgba(0,0,0,0.65)] rounded-sm transition-all duration-200 overflow-hidden"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -1206,6 +1311,55 @@
       activeCellar3D: 'Rouge',
       cellarViewMode: '3d',
       filterUnplacedOnly: false,
+      guestMenuColor: '',
+      guestExpandedIds: {},
+      pdfStudio: {
+        mode: 'menu', // 'menu' | 'table'
+        mobileView: 'controls',
+        menu: {
+          title: '',
+          subtitle: 'Sélection de la Cave',
+          filter: 'ready', // 'ready' | 'all' | 'cellar:<id>'
+          showPrices: false,
+          priceBase: 'market', // 'market' | 'purchase'
+          priceCoeff: 1.0,
+          priceRounding: '1', // 'exact' | '0.5' | '1' | '5'
+          showAppellation: true,
+          showCepages: true,
+          showContenance: true,
+          showAlcool: false,
+          showAiDescription: true,
+          showPairings: true,
+          font: 'playfair', // 'playfair' | 'cormorant' | 'inter'
+          size: 'standard', // 'compact' | 'standard' | 'confort'
+          format: 'A4', // 'A4' | 'A5'
+          groupBy: 'color', // 'color' | 'country'
+          sortBy: 'vintage-desc' // 'vintage-desc' | 'vintage-asc' | 'name-asc' | 'price-asc' | 'price-desc'
+        },
+        table: {
+          orientation: 'landscape', // 'portrait' | 'landscape'
+          repeatHeaders: true,
+          groupByCellar: true,
+          columns: [
+            { key: 'domaine', label: 'Domaine & Cuvée', enabled: true, weight: 2.2 },
+            { key: 'millesime', label: 'Millésime', enabled: true, weight: 0.8 },
+            { key: 'couleur', label: 'Robe', enabled: true, weight: 0.8 },
+            { key: 'appellation', label: 'Appellation', enabled: true, weight: 1.5 },
+            { key: 'region', label: 'Région', enabled: false, weight: 1.2 },
+            { key: 'pays', label: 'Pays', enabled: false, weight: 0.6 },
+            { key: 'cepages', label: 'Cépages', enabled: false, weight: 1.7 },
+            { key: 'contenance', label: 'Format', enabled: true, weight: 0.7 },
+            { key: 'alcool', label: 'Alcool', enabled: false, weight: 0.7 },
+            { key: 'phase', label: 'Phase', enabled: true, weight: 0.9 },
+            { key: 'fenetreGarde', label: 'Garde', enabled: true, weight: 1.0 },
+            { key: 'quantite', label: 'Qté', enabled: true, weight: 0.5 },
+            { key: 'emplacement', label: 'Emplacement', enabled: true, weight: 1.3 },
+            { key: 'prixAchat', label: 'Achat (CHF)', enabled: false, weight: 0.9 },
+            { key: 'valeurEstimee', label: 'Marché (CHF)', enabled: true, weight: 1.0 },
+            { key: 'provenance', label: 'Provenance', enabled: false, weight: 1.1 }
+          ]
+        }
+      },
       rawFormPhoto: '',
       rawFormPhotoHiRes: '',
       pendingAiMeta: null,
@@ -1637,7 +1791,7 @@
       });
 
       const kpi = document.getElementById('kpi-bar');
-      if (kpi) kpi.classList.toggle('hidden', tab === 'sommelier' || tab === 'scanner');
+      if (kpi) kpi.classList.toggle('hidden', tab === 'sommelier' || tab === 'scanner' || tab === 'guestmenu');
 
       if (tab === 'cellar3d') {
         renderCellarPills();
@@ -1653,6 +1807,8 @@
         renderTastings();
       } else if (tab === 'stats') {
         renderStats();
+      } else if (tab === 'guestmenu') {
+        renderGuestMenu();
       } else if (tab === 'settings') {
         renderSettingsCellars();
       }
@@ -1680,6 +1836,7 @@
       if (modalId === 'wine-modal') closeWineModal();
       else if (modalId === 'drink-modal') closeDrinkModal();
       else if (modalId === 'auth-modal') closeAuthModal();
+      else if (modalId === 'pdf-studio-modal') closePdfStudio();
     }
 
     function requestCloseModal(modalId) {
@@ -1714,7 +1871,7 @@
     }
 
     function setupModalErgonomics() {
-      const modalIds = ['wine-modal', 'drink-modal', 'auth-modal'];
+      const modalIds = ['wine-modal', 'drink-modal', 'auth-modal', 'pdf-studio-modal'];
       modalIds.forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
@@ -1751,6 +1908,9 @@
         } else if (isModalOpen('wine-modal')) {
           e.preventDefault();
           requestCloseModal('wine-modal');
+        } else if (isModalOpen('pdf-studio-modal')) {
+          e.preventDefault();
+          requestCloseModal('pdf-studio-modal');
         } else if (isModalOpen('auth-modal')) {
           e.preventDefault();
           requestCloseModal('auth-modal');
@@ -4712,6 +4872,714 @@ Réponds directement à ${state.ownerName} en français :`
       renderBarList('stats-regions', regions);
       renderBarList('stats-cellars', cellars);
       lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 10C. ÉTAPE 4 — MODE CARTE INVITÉS & STUDIO D'EXPORT PDF
+    // =========================================================================
+    const COUNTRY_NAMES_FR = {
+      FR: 'France', CH: 'Suisse', IT: 'Italie', ES: 'Espagne', PT: 'Portugal',
+      DE: 'Allemagne', AT: 'Autriche', US: 'États-Unis', AR: 'Argentine',
+      CL: 'Chili', AU: 'Australie', NZ: 'Nouvelle-Zélande', ZA: 'Afrique du Sud'
+    };
+
+    function getCountryFullName(code) {
+      const k = String(code || '').trim().toUpperCase();
+      return COUNTRY_NAMES_FR[k] || (k || 'Autres origines');
+    }
+
+    function setGuestMenuColor(color) {
+      state.guestMenuColor = color;
+      renderGuestMenu();
+    }
+
+    function toggleGuestWineCard(id) {
+      state.guestExpandedIds[id] = !state.guestExpandedIds[id];
+      renderGuestMenu();
+    }
+
+    function renderGuestMenu() {
+      const titleEl = document.getElementById('guest-menu-title');
+      if (titleEl) {
+        const customTitle = state.pdfStudio.menu.title?.trim();
+        titleEl.textContent = customTitle || `La Table de ${state.ownerName || 'Vivien'}`;
+      }
+
+      document.querySelectorAll('#guest-color-pills button').forEach(b => {
+        const active = (b.dataset.color || '') === state.guestMenuColor;
+        b.className = `shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium transition ${
+          active ? 'gold-btn' : 'bg-cellar border border-white/10 text-zinc-300 hover:border-gold/40'
+        }`;
+      });
+
+      const q = (document.getElementById('guest-search')?.value || '').trim().toLowerCase();
+      const readyWines = state.wines.filter(w => {
+        if (getWineTotalQty(w) <= 0) return false;
+        if (w.phase !== 'Maturité' && w.phase !== 'Apogée') return false;
+        if (state.guestMenuColor && w.couleur !== state.guestMenuColor) return false;
+        if (q) {
+          const hay = `${w.domaine} ${w.cuvee || ''} ${w.appellation || ''} ${w.region || ''} ${w.cepages || ''} ${w.aiDescription || ''} ${(w.aiPairings || []).join(' ')} ${w.millesime}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const countEl = document.getElementById('guest-menu-count');
+      if (countEl) {
+        const totalBtl = readyWines.reduce((s, w) => s + getWineTotalQty(w), 0);
+        countEl.textContent = `${readyWines.length} cuvée(s) prêtes • ${totalBtl} bouteille(s)`;
+      }
+
+      const container = document.getElementById('guest-menu-sections');
+      if (!container) return;
+
+      if (!readyWines.length) {
+        container.innerHTML = `<div class="glass-card rounded-3xl p-10 text-center space-y-2">
+          <p class="font-serif text-lg text-white">Aucune cuvée prête à boire ne correspond à ce filtre.</p>
+          <p class="text-xs text-zinc-400">Seules les bouteilles en phase Maturité ou Apogée apparaissent sur la Carte Invités.</p>
+        </div>`;
+        return;
+      }
+
+      const order = [
+        { key: 'Effervescent', label: 'Champagnes & Effervescents', icon: 'sparkles' },
+        { key: 'Blanc', label: 'Vins Blancs', icon: 'sun' },
+        { key: 'Rosé', label: 'Vins Rosés', icon: 'flower-2' },
+        { key: 'Rouge', label: 'Vins Rouges', icon: 'wine' }
+      ];
+
+      let html = '';
+      order.forEach(sec => {
+        const items = readyWines
+          .filter(w => (w.couleur || 'Rouge') === sec.key)
+          .sort((a, b) => (a.region || '').localeCompare(b.region || '') || (b.millesime || 0) - (a.millesime || 0));
+        if (!items.length) return;
+
+        html += `<div class="glass-card rounded-3xl p-5 sm:p-7 border-white/10 space-y-4">
+          <div class="flex items-center gap-3 pb-3 border-b border-gold/25">
+            <span class="w-3 h-3 rounded-full shrink-0" style="background:${getColorDot(sec.key)}"></span>
+            <h3 class="font-serif text-xl sm:text-2xl font-semibold text-gold tracking-wide">${sec.label}</h3>
+            <span class="ml-auto text-xs text-zinc-500 font-mono">${items.length}</span>
+          </div>
+          <div class="divide-y divide-white/8">
+            ${items.map(w => {
+              const expanded = Boolean(state.guestExpandedIds[w.id]);
+              const isApogee = w.phase === 'Apogée';
+              const hasDetails = Boolean(w.aiDescription || w.cepages || w.serviceTemp || w.carafage || (w.aiPairings && w.aiPairings.length));
+              return `<div class="py-3.5 first:pt-1 last:pb-1">
+                <div onclick="toggleGuestWineCard('${w.id}')" class="cursor-pointer group flex items-start justify-between gap-3">
+                  <div class="min-w-0 space-y-1">
+                    <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                      <h4 class="font-serif text-base sm:text-lg font-semibold text-white group-hover:text-gold transition">${escapeHtml(w.domaine)}</h4>
+                      ${w.cuvee ? `<span class="text-sm italic text-amber-200/90 font-serif">${escapeHtml(w.cuvee)}</span>` : ''}
+                    </div>
+                    <p class="text-xs text-zinc-400">
+                      ${escapeHtml(w.appellation || w.region || '')}${w.region && w.appellation && !w.appellation.toLowerCase().includes(w.region.toLowerCase()) ? ' • ' + escapeHtml(w.region) : ''}${w.pays ? ' (' + escapeHtml(getCountryFullName(w.pays)) + ')' : ''}
+                      ${w.contenance && w.contenance !== '75 cl' ? ' • ' + escapeHtml(w.contenance) : ''}
+                    </p>
+                    ${w.cepages ? `<p class="text-[11px] text-zinc-500">${escapeHtml(w.cepages)}</p>` : ''}
+                  </div>
+                  <div class="text-right shrink-0 flex flex-col items-end gap-1">
+                    <span class="font-serif text-base sm:text-lg font-semibold text-gold">${w.millesime}</span>
+                    ${isApogee ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-gold/15 border border-gold/40 text-amber-200">À son apogée</span>` : ''}
+                    ${hasDetails ? `<span class="text-[10px] text-zinc-500 group-hover:text-zinc-300">${expanded ? 'Masquer ▲' : 'Notes & accords ▼'}</span>` : ''}
+                  </div>
+                </div>
+                ${expanded && hasDetails ? `<div class="mt-3 p-3.5 rounded-2xl bg-obsidian/70 border border-gold/20 space-y-2.5 text-xs">
+                  ${w.aiDescription ? `<p class="text-zinc-200 leading-relaxed">${escapeHtml(w.aiDescription)}</p>` : ''}
+                  ${(w.serviceTemp || w.carafage || w.alcool) ? `<div class="flex flex-wrap gap-3 text-[11px] text-zinc-400">
+                    ${w.serviceTemp ? `<span>Service : <strong class="text-white">${escapeHtml(w.serviceTemp)}</strong></span>` : ''}
+                    ${w.carafage ? `<span>Carafage : <strong class="text-white">${escapeHtml(w.carafage)}</strong></span>` : ''}
+                    ${w.alcool ? `<span>Alcool : <strong class="text-white">${escapeHtml(w.alcool)}</strong></span>` : ''}
+                  </div>` : ''}
+                  ${Array.isArray(w.aiPairings) && w.aiPairings.length ? `<div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+                    <span class="text-[10px] uppercase tracking-wider text-zinc-400 mr-1">Accords :</span>
+                    ${w.aiPairings.map(p => `<span class="px-2.5 py-0.5 rounded-full bg-gold/10 border border-gold/25 text-[11px] text-amber-200">${escapeHtml(p)}</span>`).join('')}
+                  </div>` : ''}
+                </div>` : ''}
+              </div>`;
+            }).join('')}
+          </div>
+        </div>`;
+      });
+
+      container.innerHTML = html;
+      lucide.createIcons();
+    }
+
+    // -------------------------------------------------------------------------
+    // STUDIO D'EXPORT PDF (MENU & INVENTAIRE TABLEAU)
+    // -------------------------------------------------------------------------
+    function openPdfStudio(initialMode = 'menu') {
+      if (!state.pdfStudio.menu.title) {
+        state.pdfStudio.menu.title = `La Table de ${state.ownerName || 'Vivien'}`;
+      }
+      state.pdfStudio.mode = initialMode === 'table' ? 'table' : 'menu';
+      state.pdfStudio.mobileView = 'controls';
+      document.getElementById('pdf-studio-modal')?.classList.remove('hidden');
+      syncPdfStudioTabs();
+      renderPdfStudioControls();
+      updatePdfStudioPreview();
+      lucide.createIcons();
+    }
+
+    function closePdfStudio() {
+      document.getElementById('pdf-studio-modal')?.classList.add('hidden');
+    }
+
+    function setPdfStudioMode(mode) {
+      state.pdfStudio.mode = mode === 'table' ? 'table' : 'menu';
+      syncPdfStudioTabs();
+      renderPdfStudioControls();
+      updatePdfStudioPreview();
+      lucide.createIcons();
+    }
+
+    function setPdfMobileView(view) {
+      state.pdfStudio.mobileView = view;
+      const ctrl = document.getElementById('pdf-studio-controls-pane');
+      const prev = document.getElementById('pdf-studio-preview-pane');
+      const bCtrl = document.getElementById('pdf-mob-ctrl');
+      const bPrev = document.getElementById('pdf-mob-prev');
+      if (ctrl && prev) {
+        if (view === 'preview') {
+          ctrl.classList.add('hidden', 'lg:block');
+          prev.classList.remove('hidden');
+          prev.classList.add('flex');
+        } else {
+          ctrl.classList.remove('hidden');
+          prev.classList.add('hidden', 'lg:flex');
+        }
+      }
+      if (bCtrl) bCtrl.className = `px-2.5 py-1 rounded-lg font-medium transition ${view === 'controls' ? 'gold-btn' : 'text-zinc-400'}`;
+      if (bPrev) bPrev.className = `px-2.5 py-1 rounded-lg font-medium transition ${view === 'preview' ? 'gold-btn' : 'text-zinc-400'}`;
+    }
+
+    function syncPdfStudioTabs() {
+      const m = state.pdfStudio.mode;
+      const bMenu = document.getElementById('pdf-tab-menu');
+      const bTable = document.getElementById('pdf-tab-table');
+      if (bMenu) bMenu.className = `px-3.5 py-1.5 rounded-lg font-medium transition ${m === 'menu' ? 'gold-btn' : 'text-zinc-400 hover:text-white'}`;
+      if (bTable) bTable.className = `px-3.5 py-1.5 rounded-lg font-medium transition ${m === 'table' ? 'gold-btn' : 'text-zinc-400 hover:text-white'}`;
+      setPdfMobileView(state.pdfStudio.mobileView);
+    }
+
+    function updatePdfMenuOption(key, val) {
+      state.pdfStudio.menu[key] = val;
+      if (key === 'showPrices') renderPdfStudioControls();
+      updatePdfStudioPreview();
+    }
+
+    function updatePdfTableOption(key, val) {
+      state.pdfStudio.table[key] = val;
+      renderPdfStudioControls();
+      updatePdfStudioPreview();
+    }
+
+    function togglePdfColumn(colKey) {
+      const col = state.pdfStudio.table.columns.find(c => c.key === colKey);
+      if (!col) return;
+      const enabledCount = state.pdfStudio.table.columns.filter(c => c.enabled).length;
+      if (col.enabled && enabledCount <= 2) {
+        showToast('Garde au moins 2 colonnes actives', 'error');
+        return;
+      }
+      col.enabled = !col.enabled;
+      renderPdfStudioControls();
+      updatePdfStudioPreview();
+    }
+
+    function movePdfColumn(index, dir) {
+      const cols = state.pdfStudio.table.columns;
+      const target = index + dir;
+      if (target < 0 || target >= cols.length) return;
+      const tmp = cols[index];
+      cols[index] = cols[target];
+      cols[target] = tmp;
+      renderPdfStudioControls();
+      updatePdfStudioPreview();
+    }
+
+    function getTableComfortStatus() {
+      const t = state.pdfStudio.table;
+      const activeCols = t.columns.filter(c => c.enabled);
+      const totalWeight = activeCols.reduce((s, c) => s + (c.weight || 1), 0);
+      const maxComfort = t.orientation === 'landscape' ? 12.0 : 8.0;
+      const ratio = totalWeight / maxComfort;
+      const pct = Math.min(100, Math.round(ratio * 100));
+
+      if (ratio <= 0.78) {
+        return { pct, label: `Confortable (${activeCols.length} col.)`, color: 'text-emerald-400', bar: 'bg-emerald-400' };
+      }
+      if (ratio <= 1.05) {
+        return { pct, label: `Dense mais lisible (${activeCols.length} col.)`, color: 'text-amber-300', bar: 'bg-amber-400' };
+      }
+      const hint = t.orientation === 'portrait' ? ' — passe en Paysage !' : ' — retire 1 ou 2 colonnes';
+      return { pct: 100, label: `Serré (${activeCols.length} col.)${hint}`, color: 'text-rose-400', bar: 'bg-rose-500' };
+    }
+
+    function renderPdfStudioControls() {
+      const box = document.getElementById('pdf-studio-controls');
+      if (!box) return;
+
+      if (state.pdfStudio.mode === 'menu') {
+        const cfg = state.pdfStudio.menu;
+        const cellarOpts = state.cellars.map(c =>
+          `<option value="cellar:${escapeHtml(c.id)}" ${cfg.filter === 'cellar:' + c.id ? 'selected' : ''}>Cave : ${escapeHtml(c.name)}</option>`
+        ).join('');
+
+        box.innerHTML = `
+          <div class="space-y-3">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-gold">En-tête &amp; Sélection</p>
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">Nom de l'établissement</label>
+              <input type="text" class="input-dark text-xs" value="${escapeHtml(cfg.title)}" oninput="updatePdfMenuOption('title', this.value)" placeholder="ex: La Table de Vivien" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">Sous-titre</label>
+              <input type="text" class="input-dark text-xs" value="${escapeHtml(cfg.subtitle)}" oninput="updatePdfMenuOption('subtitle', this.value)" placeholder="Sélection de la Cave" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">Bouteilles incluses</label>
+              <select class="input-dark text-xs" onchange="updatePdfMenuOption('filter', this.value)">
+                <option value="ready" ${cfg.filter === 'ready' ? 'selected' : ''}>Prêtes à boire (Maturité / Apogée)</option>
+                <option value="all" ${cfg.filter === 'all' ? 'selected' : ''}>Toute la cave</option>
+                ${cellarOpts}
+              </select>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-white/10 space-y-3">
+            <div class="flex items-center justify-between">
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-gold">Tarification</p>
+              <label class="inline-flex items-center gap-2 text-xs text-zinc-200 cursor-pointer">
+                <input type="checkbox" class="accent-[#D4AF37] w-4 h-4" ${cfg.showPrices ? 'checked' : ''} onchange="updatePdfMenuOption('showPrices', this.checked)" />
+                Afficher les prix
+              </label>
+            </div>
+            ${cfg.showPrices ? `<div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[10px] text-zinc-400 mb-1">Base</label>
+                <select class="input-dark text-xs px-2" onchange="updatePdfMenuOption('priceBase', this.value)">
+                  <option value="market" ${cfg.priceBase === 'market' ? 'selected' : ''}>Marché</option>
+                  <option value="purchase" ${cfg.priceBase === 'purchase' ? 'selected' : ''}>Achat</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] text-zinc-400 mb-1">Coeff.</label>
+                <input type="number" step="0.1" min="0.5" max="10" class="input-dark text-xs px-2" value="${cfg.priceCoeff}" oninput="updatePdfMenuOption('priceCoeff', parseFloat(this.value) || 1)" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-zinc-400 mb-1">Arrondi</label>
+                <select class="input-dark text-xs px-2" onchange="updatePdfMenuOption('priceRounding', this.value)">
+                  <option value="exact" ${cfg.priceRounding === 'exact' ? 'selected' : ''}>Exact</option>
+                  <option value="0.5" ${cfg.priceRounding === '0.5' ? 'selected' : ''}>0.50 CHF</option>
+                  <option value="1" ${cfg.priceRounding === '1' ? 'selected' : ''}>1 CHF</option>
+                  <option value="5" ${cfg.priceRounding === '5' ? 'selected' : ''}>5 CHF</option>
+                </select>
+              </div>
+            </div>` : `<p class="text-[11px] text-zinc-500">Aucun prix ne sera imprimé (idéal pour recevoir à la maison).</p>`}
+          </div>
+
+          <div class="pt-3 border-t border-white/10 space-y-2">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-gold">Informations affichées</p>
+            <div class="grid grid-cols-2 gap-2 text-xs text-zinc-200">
+              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="accent-[#D4AF37]" ${cfg.showAppellation ? 'checked' : ''} onchange="updatePdfMenuOption('showAppellation', this.checked)" /> Appellation</label>
+              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="accent-[#D4AF37]" ${cfg.showCepages ? 'checked' : ''} onchange="updatePdfMenuOption('showCepages', this.checked)" /> Cépages</label>
+              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="accent-[#D4AF37]" ${cfg.showContenance ? 'checked' : ''} onchange="updatePdfMenuOption('showContenance', this.checked)" /> Contenance</label>
+              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="accent-[#D4AF37]" ${cfg.showAlcool ? 'checked' : ''} onchange="updatePdfMenuOption('showAlcool', this.checked)" /> Alcool</label>
+              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="accent-[#D4AF37]" ${cfg.showAiDescription ? 'checked' : ''} onchange="updatePdfMenuOption('showAiDescription', this.checked)" /> Description IA</label>
+              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="accent-[#D4AF37]" ${cfg.showPairings ? 'checked' : ''} onchange="updatePdfMenuOption('showPairings', this.checked)" /> Accords mets</label>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-white/10 space-y-3">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-gold">Mise en page &amp; Tri</p>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[10px] text-zinc-400 mb-1">Police</label>
+                <select class="input-dark text-xs" onchange="updatePdfMenuOption('font', this.value)">
+                  <option value="playfair" ${cfg.font === 'playfair' ? 'selected' : ''}>Playfair (Classique)</option>
+                  <option value="cormorant" ${cfg.font === 'cormorant' ? 'selected' : ''}>Cormorant (Gastro)</option>
+                  <option value="inter" ${cfg.font === 'inter' ? 'selected' : ''}>Inter (Moderne)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] text-zinc-400 mb-1">Taille</label>
+                <select class="input-dark text-xs" onchange="updatePdfMenuOption('size', this.value)">
+                  <option value="compact" ${cfg.size === 'compact' ? 'selected' : ''}>Compact</option>
+                  <option value="standard" ${cfg.size === 'standard' ? 'selected' : ''}>Standard</option>
+                  <option value="confort" ${cfg.size === 'confort' ? 'selected' : ''}>Confort</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] text-zinc-400 mb-1">Format papier</label>
+                <select class="input-dark text-xs" onchange="updatePdfMenuOption('format', this.value)">
+                  <option value="A4" ${cfg.format === 'A4' ? 'selected' : ''}>Format A4</option>
+                  <option value="A5" ${cfg.format === 'A5' ? 'selected' : ''}>Livret A5</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] text-zinc-400 mb-1">Regroupement</label>
+                <select class="input-dark text-xs" onchange="updatePdfMenuOption('groupBy', this.value)">
+                  <option value="color" ${cfg.groupBy === 'color' ? 'selected' : ''}>Par type de vin</option>
+                  <option value="country" ${cfg.groupBy === 'country' ? 'selected' : ''}>Par pays</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-[10px] text-zinc-400 mb-1">Tri des cuvées</label>
+              <select class="input-dark text-xs" onchange="updatePdfMenuOption('sortBy', this.value)">
+                <option value="vintage-desc" ${cfg.sortBy === 'vintage-desc' ? 'selected' : ''}>Millésime (récent → ancien)</option>
+                <option value="vintage-asc" ${cfg.sortBy === 'vintage-asc' ? 'selected' : ''}>Millésime (ancien → récent)</option>
+                <option value="name-asc" ${cfg.sortBy === 'name-asc' ? 'selected' : ''}>Nom A → Z</option>
+                <option value="price-asc" ${cfg.sortBy === 'price-asc' ? 'selected' : ''}>Prix croissant</option>
+                <option value="price-desc" ${cfg.sortBy === 'price-desc' ? 'selected' : ''}>Prix décroissant</option>
+              </select>
+            </div>
+          </div>
+        `;
+      } else {
+        const cfg = state.pdfStudio.table;
+        const comfort = getTableComfortStatus();
+
+        box.innerHTML = `
+          <div class="space-y-3">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-gold">Mise en page Tableau</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="updatePdfTableOption('orientation', 'portrait')" class="py-2 px-3 rounded-xl text-xs font-medium border transition ${cfg.orientation === 'portrait' ? 'gold-btn border-gold' : 'bg-white/5 border-white/10 text-zinc-300'}">Portrait (A4)</button>
+              <button type="button" onclick="updatePdfTableOption('orientation', 'landscape')" class="py-2 px-3 rounded-xl text-xs font-medium border transition ${cfg.orientation === 'landscape' ? 'gold-btn border-gold' : 'bg-white/5 border-white/10 text-zinc-300'}">Paysage (A4)</button>
+            </div>
+            <label class="flex items-center gap-2.5 text-xs text-zinc-200 cursor-pointer pt-1">
+              <input type="checkbox" class="accent-[#D4AF37] w-4 h-4" ${cfg.repeatHeaders ? 'checked' : ''} onchange="updatePdfTableOption('repeatHeaders', this.checked)" />
+              Répéter les en-têtes sur chaque page
+            </label>
+            <label class="flex items-center gap-2.5 text-xs text-zinc-200 cursor-pointer">
+              <input type="checkbox" class="accent-[#D4AF37] w-4 h-4" ${cfg.groupByCellar ? 'checked' : ''} onchange="updatePdfTableOption('groupByCellar', this.checked)" />
+              Grouper les bouteilles par cave
+            </label>
+          </div>
+
+          <div class="pt-3 border-t border-white/10 space-y-2">
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="font-semibold uppercase tracking-wider text-gold">Jauge de confort</span>
+              <span class="${comfort.color} font-medium">${comfort.label}</span>
+            </div>
+            <div class="h-2 rounded-full bg-white/10 overflow-hidden">
+              <div class="h-full rounded-full transition-all duration-300 ${comfort.bar}" style="width:${comfort.pct}%"></div>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-white/10 space-y-2">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-gold">Colonnes (activer &amp; réordonner)</p>
+            <div class="space-y-1.5">
+              ${cfg.columns.map((col, idx) => `
+                <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border ${col.enabled ? 'bg-white/5 border-white/15' : 'bg-obsidian/40 border-white/5 opacity-60'}">
+                  <label class="flex items-center gap-2 text-xs text-zinc-200 cursor-pointer flex-1 min-w-0">
+                    <input type="checkbox" class="accent-[#D4AF37]" ${col.enabled ? 'checked' : ''} onchange="togglePdfColumn('${col.key}')" />
+                    <span class="truncate">${escapeHtml(col.label)}</span>
+                  </label>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" onclick="movePdfColumn(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="p-1 rounded bg-white/5 hover:bg-white/15 text-zinc-300 disabled:opacity-25 text-[10px]" title="Monter">▲</button>
+                    <button type="button" onclick="movePdfColumn(${idx}, 1)" ${idx === cfg.columns.length - 1 ? 'disabled' : ''} class="p-1 rounded bg-white/5 hover:bg-white/15 text-zinc-300 disabled:opacity-25 text-[10px]" title="Descendre">▼</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function getFilteredWinesForPdfMenu() {
+      const cfg = state.pdfStudio.menu;
+      let list = state.wines.filter(w => getWineTotalQty(w) > 0);
+
+      if (cfg.filter === 'ready') {
+        list = list.filter(w => w.phase === 'Maturité' || w.phase === 'Apogée');
+      } else if (cfg.filter.startsWith('cellar:')) {
+        const cid = cfg.filter.slice(7);
+        list = list.filter(w => (w.placements || []).some(p => p.cellar === cid));
+      }
+
+      list.sort((a, b) => {
+        if (cfg.sortBy === 'vintage-asc') return (a.millesime || 0) - (b.millesime || 0);
+        if (cfg.sortBy === 'vintage-desc') return (b.millesime || 0) - (a.millesime || 0);
+        if (cfg.sortBy === 'name-asc') return (a.domaine || '').localeCompare(b.domaine || '');
+        if (cfg.sortBy === 'price-asc') return (Number(a.valeurEstimee) || 0) - (Number(b.valeurEstimee) || 0);
+        if (cfg.sortBy === 'price-desc') return (Number(b.valeurEstimee) || 0) - (Number(a.valeurEstimee) || 0);
+        return 0;
+      });
+      return list;
+    }
+
+    function computePdfMenuPrice(w) {
+      const cfg = state.pdfStudio.menu;
+      const base = cfg.priceBase === 'purchase'
+        ? (Number(w.prixAchat) || Number(w.valeurEstimee) || 0)
+        : (Number(w.valeurEstimee) || Number(w.prixAchat) || 0);
+      if (!base) return '—';
+      let val = base * (Number(cfg.priceCoeff) || 1);
+      if (cfg.priceRounding === '0.5') val = Math.round(val * 2) / 2;
+      else if (cfg.priceRounding === '1') val = Math.round(val);
+      else if (cfg.priceRounding === '5') val = Math.round(val / 5) * 5;
+      else val = Math.round(val * 100) / 100;
+      return `${val % 1 === 0 ? val.toFixed(0) : val.toFixed(2)} CHF`;
+    }
+
+    function buildPdfMenuInnerHTML() {
+      const cfg = state.pdfStudio.menu;
+      const wines = getFilteredWinesForPdfMenu();
+      const fontFamily = cfg.font === 'cormorant'
+        ? "'Cormorant Garamond', Georgia, serif"
+        : cfg.font === 'inter'
+          ? "'Inter', sans-serif"
+          : "'Playfair Display', Georgia, serif";
+      const bodyFont = cfg.font === 'inter' ? "'Inter', sans-serif" : "'Inter', sans-serif";
+      const basePx = cfg.size === 'compact' ? 10.5 : cfg.size === 'confort' ? 13 : 11.5;
+      const pad = cfg.format === 'A5' ? '20px 22px' : '28px 34px';
+
+      const groups = new Map();
+      if (cfg.groupBy === 'color') {
+        const order = ['Effervescent', 'Blanc', 'Rosé', 'Rouge'];
+        const titles = { Effervescent: 'Champagnes & Effervescents', Blanc: 'Vins Blancs', Rosé: 'Vins Rosés', Rouge: 'Vins Rouges' };
+        order.forEach(k => {
+          const items = wines.filter(w => (w.couleur || 'Rouge') === k);
+          if (items.length) groups.set(titles[k], items);
+        });
+      } else {
+        wines.forEach(w => {
+          const country = getCountryFullName(w.pays);
+          if (!groups.has(country)) groups.set(country, []);
+          groups.get(country).push(w);
+        });
+      }
+
+      const sectionsHtml = Array.from(groups.entries()).map(([groupTitle, items]) => `
+        <div class="pdf-menu-section" style="margin-top:18px;">
+          <h2 style="font-family:${fontFamily};font-size:${basePx + 5}px;color:#7A162C;border-bottom:1.5px solid #D4AF37;padding-bottom:4px;margin:0 0 10px 0;letter-spacing:0.04em;text-transform:uppercase;">
+            ${escapeHtml(groupTitle)}
+          </h2>
+          ${items.map(w => {
+            const metaParts = [];
+            if (cfg.showAppellation && (w.appellation || w.region)) metaParts.push(w.appellation || w.region);
+            if (cfg.showContenance && w.contenance) metaParts.push(w.contenance);
+            if (cfg.showAlcool && w.alcool) metaParts.push(w.alcool);
+            const priceStr = cfg.showPrices ? computePdfMenuPrice(w) : '';
+
+            return `<div class="pdf-menu-item" style="break-inside:avoid;page-break-inside:avoid;padding:6px 0;border-bottom:1px dotted #E4DDD0;">
+              <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;">
+                <div style="min-width:0;">
+                  <span style="font-family:${fontFamily};font-size:${basePx + 2}px;font-weight:700;color:#18141A;">${escapeHtml(w.domaine)}</span>
+                  ${w.cuvee ? `<span style="font-family:${fontFamily};font-style:italic;font-size:${basePx + 1}px;color:#6E2236;margin-left:5px;">${escapeHtml(w.cuvee)}</span>` : ''}
+                  <span style="font-family:${bodyFont};font-size:${basePx}px;font-weight:600;color:#9A7622;margin-left:6px;">${w.millesime}</span>
+                </div>
+                ${priceStr ? `<span style="font-family:${bodyFont};font-size:${basePx + 1}px;font-weight:700;color:#18141A;white-space:nowrap;">${escapeHtml(priceStr)}</span>` : ''}
+              </div>
+              ${metaParts.length ? `<div style="font-size:${basePx - 1}px;color:#52525B;margin-top:2px;">${escapeHtml(metaParts.join(' • '))}</div>` : ''}
+              ${cfg.showCepages && w.cepages ? `<div style="font-size:${basePx - 1.5}px;color:#71717A;margin-top:1px;">Cépages : ${escapeHtml(w.cepages)}</div>` : ''}
+              ${cfg.showAiDescription && w.aiDescription ? `<div style="font-size:${basePx - 1}px;color:#3F3F46;font-style:italic;margin-top:3px;line-height:1.45;">${escapeHtml(w.aiDescription)}</div>` : ''}
+              ${cfg.showPairings && Array.isArray(w.aiPairings) && w.aiPairings.length ? `<div style="font-size:${basePx - 1.5}px;color:#7A162C;margin-top:2px;">Accords : ${escapeHtml(w.aiPairings.join(' • '))}</div>` : ''}
+            </div>`;
+          }).join('')}
+        </div>
+      `).join('');
+
+      return {
+        count: wines.length,
+        html: `<div style="padding:${pad};font-family:${bodyFont};color:#18141A;background:#FFFCF7;min-height:100%;word-break:normal;overflow-wrap:break-word;hyphens:none;">
+          <div style="text-align:center;border-bottom:2px double #D4AF37;padding-bottom:14px;margin-bottom:8px;">
+            <div style="font-size:${basePx - 2}px;text-transform:uppercase;letter-spacing:0.28em;color:#9A7622;margin-bottom:4px;">Carte des Vins</div>
+            <h1 style="font-family:${fontFamily};font-size:${basePx + 14}px;font-weight:700;color:#18141A;margin:0;line-height:1.15;">${escapeHtml(cfg.title || ('La Table de ' + state.ownerName))}</h1>
+            ${cfg.subtitle ? `<p style="font-family:${fontFamily};font-style:italic;font-size:${basePx + 1}px;color:#52525B;margin:5px 0 0 0;">${escapeHtml(cfg.subtitle)}</p>` : ''}
+          </div>
+          ${sectionsHtml || `<p style="text-align:center;color:#71717A;padding:32px 0;font-size:12px;">Aucune bouteille sélectionnée pour cette carte.</p>`}
+          <div style="margin-top:24px;padding-top:10px;border-top:1px solid #E4DDD0;text-align:center;font-size:9px;color:#A1A1AA;">
+            BatCave • Édité le ${new Date().toLocaleDateString('fr-CH')}
+          </div>
+        </div>`
+      };
+    }
+
+    function getPdfTableCellValue(w, colKey, cellarFilterId = null) {
+      if (colKey === 'domaine') return `<strong>${escapeHtml(w.domaine)}</strong>${w.cuvee ? `<br/><span style="color:#6E2236;font-style:italic;">${escapeHtml(w.cuvee)}</span>` : ''}`;
+      if (colKey === 'millesime') return `<span style="font-weight:600;">${w.millesime || ''}</span>`;
+      if (colKey === 'couleur') return escapeHtml(w.couleur || '');
+      if (colKey === 'appellation') return escapeHtml(w.appellation || '—');
+      if (colKey === 'region') return escapeHtml(w.region || '—');
+      if (colKey === 'pays') return escapeHtml(w.pays || '—');
+      if (colKey === 'cepages') return escapeHtml(w.cepages || '—');
+      if (colKey === 'contenance') return escapeHtml(w.contenance || '75 cl');
+      if (colKey === 'alcool') return escapeHtml(w.alcool || '—');
+      if (colKey === 'phase') return escapeHtml(w.phase || '—');
+      if (colKey === 'fenetreGarde') return escapeHtml(w.fenetreGarde || '—');
+      if (colKey === 'quantite') {
+        if (cellarFilterId === '__unplaced__') return String(getWineUnplacedCount(w));
+        if (cellarFilterId) {
+          const p = (w.placements || []).find(x => x.cellar === cellarFilterId);
+          return String(p ? p.slots.length : 0);
+        }
+        return String(getWineTotalQty(w));
+      }
+      if (colKey === 'emplacement') {
+        if (cellarFilterId === '__unplaced__') return 'Non rangée';
+        if (cellarFilterId) {
+          const p = (w.placements || []).find(x => x.cellar === cellarFilterId);
+          return escapeHtml(p ? p.slots.join(', ') : '—');
+        }
+        return escapeHtml((w.placements || []).map(p => `${p.cellar}: ${p.slots.join(', ')}`).join(' | ') || 'Non rangée');
+      }
+      if (colKey === 'prixAchat') return w.prixAchat ? `${Number(w.prixAchat).toFixed(2)}` : '—';
+      if (colKey === 'valeurEstimee') return w.valeurEstimee ? `<strong>${Number(w.valeurEstimee).toFixed(2)}</strong>` : '—';
+      if (colKey === 'provenance') return escapeHtml([w.provenanceType, w.provenanceDetail].filter(Boolean).join(' — ') || '—');
+      return '';
+    }
+
+    function buildPdfTableInnerHTML() {
+      const cfg = state.pdfStudio.table;
+      const activeCols = cfg.columns.filter(c => c.enabled);
+      const totalBottles = state.wines.reduce((s, w) => s + getWineTotalQty(w), 0);
+      const totalMarket = state.wines.reduce((s, w) => s + getWineTotalQty(w) * (Number(w.valeurEstimee) || 0), 0);
+      const fontSize = activeCols.length > 9 ? 8.5 : activeCols.length > 7 ? 9.5 : 10.5;
+
+      const buildTableMarkup = (rows, cellarId = null) => `
+        <table style="width:100%;border-collapse:collapse;font-size:${fontSize}px;table-layout:auto;word-break:normal;overflow-wrap:break-word;hyphens:none;">
+          <thead style="display:${cfg.repeatHeaders ? 'table-header-group' : 'table-row-group'};">
+            <tr style="background:#1B171E;color:#F4F1EA;">
+              ${activeCols.map(c => `<th style="padding:7px 6px;text-align:left;font-weight:600;border-bottom:2px solid #D4AF37;white-space:nowrap;">${escapeHtml(c.label)}</th>`).join('')}
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map((w, idx) => `
+              <tr style="background:${idx % 2 === 0 ? '#FFFFFF' : '#FAF7F0'};border-bottom:1px solid #E8E2D6;break-inside:avoid;page-break-inside:avoid;">
+                ${activeCols.map(c => `<td style="padding:6px;vertical-align:top;color:#1F1B22;line-height:1.35;">${getPdfTableCellValue(w, c.key, cellarId)}</td>`).join('')}
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+
+      let bodyHtml = '';
+      if (cfg.groupByCellar) {
+        const blocks = [];
+        state.cellars.forEach(c => {
+          const inCellar = state.wines
+            .filter(w => (w.placements || []).some(p => p.cellar === c.id && p.slots?.length))
+            .sort((a, b) => (a.domaine || '').localeCompare(b.domaine || ''));
+          if (inCellar.length) {
+            const btl = inCellar.reduce((s, w) => {
+              const p = (w.placements || []).find(x => x.cellar === c.id);
+              return s + (p ? p.slots.length : 0);
+            }, 0);
+            blocks.push({ title: `Cave : ${c.name} (${btl} btl)`, rows: inCellar, cellarId: c.id });
+          }
+        });
+        const unplaced = state.wines.filter(w => getWineUnplacedCount(w) > 0);
+        if (unplaced.length) {
+          const btl = unplaced.reduce((s, w) => s + getWineUnplacedCount(w), 0);
+          blocks.push({ title: `Non rangées (${btl} btl)`, rows: unplaced, cellarId: '__unplaced__' });
+        }
+        bodyHtml = blocks.map(b => `
+          <div style="margin-top:16px;">
+            <h3 style="font-family:'Playfair Display',serif;font-size:13px;color:#7A162C;margin:0 0 6px 0;padding-bottom:3px;border-bottom:1px solid #D4AF37;">${escapeHtml(b.title)}</h3>
+            ${buildTableMarkup(b.rows, b.cellarId)}
+          </div>
+        `).join('');
+      } else {
+        const all = [...state.wines].sort((a, b) => (a.domaine || '').localeCompare(b.domaine || ''));
+        bodyHtml = `<div style="margin-top:12px;">${buildTableMarkup(all, null)}</div>`;
+      }
+
+      return {
+        count: state.wines.length,
+        html: `<div style="padding:22px 24px;font-family:'Inter',sans-serif;color:#18141A;background:#FFFFFF;min-height:100%;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #D4AF37;padding-bottom:10px;margin-bottom:10px;">
+            <div>
+              <div style="font-size:9px;text-transform:uppercase;letter-spacing:0.22em;color:#9A7622;">Inventaire Officiel</div>
+              <h1 style="font-family:'Playfair Display',serif;font-size:20px;font-weight:700;margin:2px 0 0 0;color:#18141A;">BatCave de ${escapeHtml(state.ownerName || 'Vivien')}</h1>
+            </div>
+            <div style="text-align:right;font-size:10px;color:#52525B;">
+              <div><strong>${totalBottles}</strong> bouteilles • <strong>${state.wines.length}</strong> références</div>
+              <div>Valeur marché estimée : <strong style="color:#7A162C;">${Math.round(totalMarket).toLocaleString('fr-CH')} CHF</strong></div>
+              <div style="font-size:9px;color:#A1A1AA;">Édité le ${new Date().toLocaleDateString('fr-CH')}</div>
+            </div>
+          </div>
+          ${bodyHtml}
+        </div>`
+      };
+    }
+
+    function updatePdfStudioPreview() {
+      const sheet = document.getElementById('pdf-live-preview-sheet');
+      const meta = document.getElementById('pdf-preview-meta');
+      const countEl = document.getElementById('pdf-preview-count');
+      if (!sheet) return;
+
+      if (state.pdfStudio.mode === 'menu') {
+        const cfg = state.pdfStudio.menu;
+        const built = buildPdfMenuInnerHTML();
+        sheet.style.width = cfg.format === 'A5' ? '440px' : '680px';
+        sheet.style.maxWidth = '100%';
+        sheet.innerHTML = built.html;
+        if (meta) meta.textContent = `Menu • ${cfg.format} Portrait`;
+        if (countEl) countEl.textContent = `${built.count} cuvée(s)`;
+      } else {
+        const cfg = state.pdfStudio.table;
+        const built = buildPdfTableInnerHTML();
+        sheet.style.width = cfg.orientation === 'landscape' ? '920px' : '680px';
+        sheet.style.maxWidth = '100%';
+        sheet.innerHTML = built.html;
+        if (meta) meta.textContent = `Tableau • A4 ${cfg.orientation === 'landscape' ? 'Paysage' : 'Portrait'}`;
+        if (countEl) countEl.textContent = `${built.count} référence(s)`;
+      }
+    }
+
+    function exportPdfFromStudio() {
+      const isMenu = state.pdfStudio.mode === 'menu';
+      const pageSize = isMenu
+        ? (state.pdfStudio.menu.format === 'A5' ? 'A5 portrait' : 'A4 portrait')
+        : (state.pdfStudio.table.orientation === 'landscape' ? 'A4 landscape' : 'A4 portrait');
+
+      const built = isMenu ? buildPdfMenuInnerHTML() : buildPdfTableInnerHTML();
+      const docTitle = isMenu
+        ? (state.pdfStudio.menu.title || `Carte des Vins - ${state.ownerName}`)
+        : `Inventaire BatCave - ${state.ownerName}`;
+
+      const win = window.open('', '_blank');
+      if (!win) {
+        showToast('Autorise les popups pour générer le PDF', 'error');
+        return;
+      }
+
+      win.document.open();
+      win.document.write(`<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>${escapeHtml(docTitle)}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet" />
+  <style>
+    @page { size: ${pageSize}; margin: 10mm; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    html, body { margin: 0; padding: 0; background: #FFFFFF; }
+    table { border-collapse: collapse; width: 100%; }
+    tr, .pdf-menu-item { break-inside: avoid; page-break-inside: avoid; }
+    h2, h3 { break-after: avoid; page-break-after: avoid; }
+  </style>
+</head>
+<body>
+  ${built.html}
+  <script>
+    window.onload = function() {
+      setTimeout(function() { window.print(); }, 450);
+    };
+  <\/script>
+</body>
+</html>`);
+      win.document.close();
+      showToast('Aperçu PDF prêt — choisis « Enregistrer au format PDF » !');
     }
 
     // =========================================================================
