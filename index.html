@@ -57,12 +57,11 @@
       --gold: #D4AF37;
     }
     * { -webkit-tap-highlight-color: transparent; }
-    body {
+    html, body {
       background-color: var(--bg-obsidian);
       color: #F4F1EA;
       font-family: 'Inter', sans-serif;
       overscroll-behavior-y: none;
-      padding-bottom: env(safe-area-inset-bottom);
     }
     .glass-card {
       background: rgba(20, 18, 24, 0.78);
@@ -77,9 +76,12 @@
       border-radius: 0.75rem;
       padding: 0.65rem 0.9rem;
       color: #F4F1EA;
-      font-size: 0.9rem;
+      font-size: 16px; /* Prevents iOS/Android auto-zoom on focus */
       outline: none;
       transition: border-color 0.2s;
+    }
+    @media (min-width: 768px) {
+      .input-dark { font-size: 0.9rem; }
     }
     .input-dark:focus {
       border-color: #D4AF37;
@@ -94,9 +96,35 @@
     .gold-btn:active { transform: scale(0.98); }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    .safe-pb { padding-bottom: calc(5.2rem + env(safe-area-inset-bottom)); }
+
+    /* Guaranteed clearance above mobile bottom nav bar (beats Tailwind CDN p-4) */
+    .safe-pb {
+      padding-bottom: calc(7.5rem + env(safe-area-inset-bottom)) !important;
+    }
     @media (min-width: 768px) {
-      .safe-pb { padding-bottom: 2rem; }
+      .safe-pb {
+        padding-bottom: 2.5rem !important;
+      }
+    }
+
+    /* Native-feel 3D touch isolation */
+    #three-container, #three-container canvas {
+      touch-action: none !important;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    /* Fullscreen 3D mode */
+    .view-3d-fullscreen {
+      position: fixed !important;
+      inset: 0 !important;
+      z-index: 45 !important;
+      height: 100dvh !important;
+      min-height: 100dvh !important;
+      border-radius: 0 !important;
+      border: none !important;
+      background: #0A090C !important;
     }
   </style>
 </head>
@@ -155,7 +183,7 @@
   </aside>
 
   <!-- ==================== MOBILE TOP HEADER ==================== -->
-  <header class="md:hidden sticky top-0 z-30 bg-obsidian/90 backdrop-blur-lg border-b border-white/10 px-4 py-3 flex items-center justify-between">
+  <header class="md:hidden sticky top-0 z-30 bg-obsidian/92 backdrop-blur-xl border-b border-white/10 px-4 pb-2.5 pt-[calc(0.65rem+env(safe-area-inset-top))] flex items-center justify-between">
     <div class="flex items-center gap-2.5">
       <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-burgundy to-obsidian border border-gold/40 flex items-center justify-center">
         <i data-lucide="wine" class="w-4 h-4 text-gold"></i>
@@ -167,66 +195,66 @@
     </div>
     <div class="flex items-center gap-2">
       <span id="sync-dot-mobile" class="w-2 h-2 rounded-full bg-amber-400"></span>
-      <button onclick="switchTab('tastings')" class="p-2 rounded-lg bg-white/5 text-zinc-300" aria-label="Dégustations">
+      <button onclick="switchTab('tastings')" class="p-2 rounded-lg bg-white/5 text-zinc-300 active:scale-95 transition" aria-label="Dégustations">
         <i data-lucide="book-open" class="w-4 h-4"></i>
       </button>
-      <button onclick="switchTab('settings')" class="p-2 rounded-lg bg-white/5 text-zinc-300" aria-label="Paramètres">
+      <button onclick="switchTab('settings')" class="p-2 rounded-lg bg-white/5 text-zinc-300 active:scale-95 transition" aria-label="Paramètres">
         <i data-lucide="settings" class="w-4 h-4"></i>
       </button>
-      <button onclick="openAuthModal()" class="p-2 rounded-lg bg-white/5 text-gold" aria-label="Compte">
+      <button onclick="openAuthModal()" class="p-2 rounded-lg bg-white/5 text-gold active:scale-95 transition" aria-label="Compte">
         <i data-lucide="user" class="w-4 h-4"></i>
       </button>
     </div>
   </header>
 
   <!-- ==================== MAIN CONTENT ==================== -->
-  <main class="flex-1 min-w-0 p-4 md:p-7 max-w-7xl mx-auto w-full safe-pb">
+  <main class="flex-1 min-w-0 px-3.5 pt-3.5 md:p-7 max-w-7xl mx-auto w-full safe-pb">
 
-    <!-- KPI SUMMARY BAR -->
-    <section id="kpi-bar" class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
-      <div class="glass-card rounded-2xl p-4">
-        <p class="text-[11px] uppercase tracking-wider text-zinc-400">Bouteilles</p>
-        <div class="flex items-baseline gap-2 mt-1">
-          <span id="kpi-bottles" class="text-2xl font-serif font-bold text-white">0</span>
-          <span id="kpi-refs" class="text-xs text-zinc-400">0 réf.</span>
+    <!-- KPI SUMMARY BAR (Compact on Mobile, Spacious on Desktop) -->
+    <section id="kpi-bar" class="grid grid-cols-2 lg:grid-cols-4 gap-2 md:gap-3 mb-4 md:mb-6">
+      <div class="glass-card rounded-xl md:rounded-2xl p-3 md:p-4">
+        <p class="text-[10px] md:text-[11px] uppercase tracking-wider text-zinc-400">Bouteilles</p>
+        <div class="flex items-baseline gap-1.5 md:gap-2 mt-0.5 md:mt-1">
+          <span id="kpi-bottles" class="text-xl md:text-2xl font-serif font-bold text-white">0</span>
+          <span id="kpi-refs" class="text-[11px] md:text-xs text-zinc-400">0 réf.</span>
         </div>
       </div>
-      <div class="glass-card rounded-2xl p-4">
-        <p class="text-[11px] uppercase tracking-wider text-zinc-400">Valeur estimée</p>
-        <div class="flex items-baseline gap-1.5 mt-1">
-          <span id="kpi-value" class="text-2xl font-serif font-bold text-gold">0</span>
-          <span class="text-xs text-gold/70">CHF</span>
+      <div class="glass-card rounded-xl md:rounded-2xl p-3 md:p-4">
+        <p class="text-[10px] md:text-[11px] uppercase tracking-wider text-zinc-400">Valeur estimée</p>
+        <div class="flex items-baseline gap-1 mt-0.5 md:mt-1">
+          <span id="kpi-value" class="text-xl md:text-2xl font-serif font-bold text-gold">0</span>
+          <span class="text-[11px] md:text-xs text-gold/70">CHF</span>
         </div>
       </div>
-      <div class="glass-card rounded-2xl p-4">
-        <p class="text-[11px] uppercase tracking-wider text-zinc-400">Coût d'achat / +/-</p>
-        <div class="flex items-baseline gap-2 mt-1">
-          <span id="kpi-cost" class="text-lg font-semibold text-white">0 CHF</span>
-          <span id="kpi-gain" class="text-xs font-medium text-emerald-400">+0%</span>
+      <div class="glass-card rounded-xl md:rounded-2xl p-3 md:p-4">
+        <p class="text-[10px] md:text-[11px] uppercase tracking-wider text-zinc-400">Coût / +/-</p>
+        <div class="flex items-baseline gap-1.5 mt-0.5 md:mt-1">
+          <span id="kpi-cost" class="text-base md:text-lg font-semibold text-white">0 CHF</span>
+          <span id="kpi-gain" class="text-[11px] md:text-xs font-medium text-emerald-400">+0%</span>
         </div>
       </div>
-      <div class="glass-card rounded-2xl p-4">
-        <p class="text-[11px] uppercase tracking-wider text-zinc-400">À leur apogée</p>
-        <div class="flex items-baseline gap-2 mt-1">
-          <span id="kpi-apogee" class="text-2xl font-serif font-bold text-amber-300">0</span>
-          <span class="text-xs text-zinc-400">prêtes à boire</span>
+      <div class="glass-card rounded-xl md:rounded-2xl p-3 md:p-4">
+        <p class="text-[10px] md:text-[11px] uppercase tracking-wider text-zinc-400">À leur apogée</p>
+        <div class="flex items-baseline gap-1.5 mt-0.5 md:mt-1">
+          <span id="kpi-apogee" class="text-xl md:text-2xl font-serif font-bold text-amber-300">0</span>
+          <span class="text-[11px] md:text-xs text-zinc-400">prêtes</span>
         </div>
       </div>
     </section>
 
     <!-- ==================== TAB 1: CAVE 3D ==================== -->
-    <section id="tab-cellar3d" class="tab-panel space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div id="cellar-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1"></div>
-        <div class="flex items-center gap-2">
+    <section id="tab-cellar3d" class="tab-panel space-y-3 md:space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <div id="cellar-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5"></div>
+        <div class="flex items-center gap-1.5 sm:gap-2">
           <button id="btn-reorg-toggle" onclick="toggleReorgMode()" class="px-3 py-1.5 rounded-xl bg-cellar border border-white/10 hover:border-gold/40 text-xs text-zinc-200 font-medium flex items-center gap-1.5 transition">
             <i data-lucide="move" class="w-3.5 h-3.5 text-gold"></i> Réorganiser
           </button>
           <div class="bg-cellar border border-white/10 rounded-xl p-1 flex text-xs">
-            <button id="btn-mode-3d" onclick="setCellarViewMode('3d')" class="px-3 py-1.5 rounded-lg font-medium transition">3D</button>
-            <button id="btn-mode-2d" onclick="setCellarViewMode('2d')" class="px-3 py-1.5 rounded-lg font-medium transition">Plan 2D</button>
+            <button id="btn-mode-3d" onclick="setCellarViewMode('3d')" class="px-3 py-1 rounded-lg font-medium transition">3D</button>
+            <button id="btn-mode-2d" onclick="setCellarViewMode('2d')" class="px-3 py-1 rounded-lg font-medium transition">Plan 2D</button>
           </div>
-          <button onclick="openQuickAddForCellar()" class="gold-btn px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5">
+          <button onclick="openQuickAddForCellar()" class="gold-btn px-3 py-1.5 rounded-xl text-xs flex items-center gap-1">
             <i data-lucide="plus" class="w-3.5 h-3.5"></i> Placer
           </button>
         </div>
@@ -255,44 +283,49 @@
       </div>
 
       <!-- 3D Viewport -->
-      <div id="view-3d-wrapper" class="relative glass-card rounded-2xl overflow-hidden border border-white/10" style="height: 62vh; min-height: 400px;">
+      <div id="view-3d-wrapper" class="relative glass-card rounded-2xl overflow-hidden border border-white/10 h-[56dvh] min-h-[360px] md:h-[64vh] md:min-h-[440px]">
         <div id="three-container" class="w-full h-full cursor-grab active:cursor-grabbing"></div>
 
-        <!-- Hover / Tap Info Pill -->
-        <div id="three-hud-hover" class="hidden pointer-events-none absolute top-4 left-4 bg-obsidian/90 backdrop-blur-md border border-gold/40 rounded-xl px-3.5 py-2 shadow-xl max-w-xs">
-          <p id="hud-title" class="text-sm font-serif font-semibold text-white truncate"></p>
-          <p id="hud-sub" class="text-xs text-gold"></p>
+        <!-- Hover / Mobile Tap Interactive HUD -->
+        <div id="three-hud-hover" class="hidden absolute top-3 left-3 right-3 sm:right-auto bg-obsidian/92 backdrop-blur-md border border-gold/40 rounded-xl px-3.5 py-2.5 shadow-2xl sm:max-w-sm flex items-center justify-between gap-3 z-10">
+          <div class="min-w-0">
+            <p id="hud-title" class="text-sm font-serif font-semibold text-white truncate"></p>
+            <p id="hud-sub" class="text-xs text-gold truncate"></p>
+          </div>
+          <button id="hud-open-btn" onclick="openFocusedBottleModal()" class="gold-btn px-3 py-1.5 rounded-lg text-xs shrink-0">
+            Fiche
+          </button>
         </div>
 
         <!-- 3D Controls -->
-        <div class="absolute bottom-4 right-4 flex items-center gap-1.5 bg-obsidian/80 backdrop-blur-md border border-white/10 rounded-xl p-1.5">
+        <div class="absolute bottom-3 right-3 flex items-center gap-1 bg-obsidian/85 backdrop-blur-md border border-white/10 rounded-xl p-1.5 z-10">
           <button id="btn-shelf-glass" onclick="toggleShelfTransparency()" class="p-2 rounded-lg hover:bg-white/10 text-zinc-200" title="Clayettes transparentes"><i data-lucide="layers" class="w-4 h-4"></i></button>
-          <button onclick="zoom3D(-1.8)" class="p-2 rounded-lg hover:bg-white/10 text-zinc-200" title="Zoomer"><i data-lucide="zoom-in" class="w-4 h-4"></i></button>
-          <button onclick="zoom3D(1.8)" class="p-2 rounded-lg hover:bg-white/10 text-zinc-200" title="Dézoomer"><i data-lucide="zoom-out" class="w-4 h-4"></i></button>
+          <button onclick="zoom3D(-1.6)" class="p-2 rounded-lg hover:bg-white/10 text-zinc-200" title="Zoomer"><i data-lucide="zoom-in" class="w-4 h-4"></i></button>
+          <button onclick="zoom3D(1.6)" class="p-2 rounded-lg hover:bg-white/10 text-zinc-200" title="Dézoomer"><i data-lucide="zoom-out" class="w-4 h-4"></i></button>
           <button onclick="resetCamera3D()" class="p-2 rounded-lg hover:bg-white/10 text-gold" title="Recentrer"><i data-lucide="rotate-ccw" class="w-4 h-4"></i></button>
+          <button id="btn-fullscreen-3d" onclick="toggleFullscreen3D()" class="p-2 rounded-lg hover:bg-white/10 text-zinc-200" title="Plein écran"><i data-lucide="maximize-2" class="w-4 h-4"></i></button>
         </div>
 
-        <div class="absolute bottom-4 left-4 hidden sm:flex items-center gap-2 bg-obsidian/75 backdrop-blur-md border border-white/10 rounded-xl px-3 py-1.5 text-[11px] text-zinc-400">
-          <span class="w-2.5 h-2.5 rounded-full border border-gold inline-block"></span> Anneau doré = Apogée
-          <span class="mx-1 text-white/20">|</span>
-          Survole pour sortir une bouteille • Zoome pour rendre les étages transparents
+        <div class="absolute bottom-3 left-3 bg-obsidian/75 backdrop-blur-md border border-white/10 rounded-xl px-2.5 py-1.5 text-[10px] sm:text-[11px] text-zinc-400 pointer-events-none z-10">
+          <span class="hidden sm:inline"><span class="w-2 h-2 rounded-full border border-gold inline-block mr-1"></span>Or = Apogée • Survole pour sortir • Zoome pour transparence</span>
+          <span class="sm:hidden">1 doigt: pivoter • 2 doigts: zoom/déplacer • Tap: sortir</span>
         </div>
       </div>
 
       <!-- 2D Rack Grid -->
-      <div id="view-2d-wrapper" class="hidden glass-card rounded-2xl p-4 overflow-x-auto">
-        <div id="rack-2d-grid" class="space-y-2 min-w-[340px]"></div>
+      <div id="view-2d-wrapper" class="hidden glass-card rounded-2xl p-3.5 md:p-4 overflow-x-auto">
+        <div id="rack-2d-grid" class="space-y-2 min-w-[320px]"></div>
       </div>
 
       <!-- Unplaced bottles banner -->
-      <div id="unplaced-banner" class="hidden glass-card rounded-2xl p-4 border-amber-500/30 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
+      <div id="unplaced-banner" class="hidden glass-card rounded-2xl p-3.5 md:p-4 border-amber-500/30 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
           <div class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-300 flex items-center justify-center shrink-0">
             <i data-lucide="package-open" class="w-4 h-4"></i>
           </div>
-          <div>
+          <div class="min-w-0">
             <p class="text-sm font-medium text-white"><span id="unplaced-count">0</span> bouteille(s) non rangée(s)</p>
-            <p class="text-xs text-zinc-400">Assignez-leur une cave et une case depuis l'inventaire ou le mode Réorganiser.</p>
+            <p class="text-xs text-zinc-400 truncate">Assignez-leur une cave depuis l'inventaire ou Réorganiser.</p>
           </div>
         </div>
         <button onclick="showUnplacedInInventory()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs text-gold font-medium shrink-0">Voir</button>
@@ -305,30 +338,32 @@
         <div class="flex flex-col sm:flex-row gap-2.5">
           <div class="relative flex-1">
             <i data-lucide="search" class="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-            <input id="inv-search" oninput="renderInventory()" type="text" class="input-dark pl-10" placeholder="Rechercher domaine, cuvée, cépage, appellation, lieu d'achat..." />
+            <input id="inv-search" oninput="renderInventory()" type="text" class="input-dark pl-10" placeholder="Rechercher domaine, cuvée, cépage, lieu..." />
           </div>
-          <select id="inv-color" onchange="renderInventory()" class="input-dark sm:w-36">
-            <option value="">Toutes robes</option>
-            <option value="Rouge">Rouge</option>
-            <option value="Blanc">Blanc</option>
-            <option value="Rosé">Rosé</option>
-            <option value="Effervescent">Bulles</option>
-          </select>
-          <select id="inv-phase" onchange="renderInventory()" class="input-dark sm:w-36">
-            <option value="">Toutes phases</option>
-            <option value="Jeunesse">Jeunesse</option>
-            <option value="Maturité">Maturité</option>
-            <option value="Apogée">Apogée</option>
-            <option value="Déclin">Déclin</option>
-          </select>
-          <select id="inv-cellar" onchange="renderInventory()" class="input-dark sm:w-40">
-            <option value="">Toutes caves</option>
-          </select>
+          <div class="grid grid-cols-3 sm:flex gap-2">
+            <select id="inv-color" onchange="renderInventory()" class="input-dark sm:w-32 text-xs">
+              <option value="">Robes</option>
+              <option value="Rouge">Rouge</option>
+              <option value="Blanc">Blanc</option>
+              <option value="Rosé">Rosé</option>
+              <option value="Effervescent">Bulles</option>
+            </select>
+            <select id="inv-phase" onchange="renderInventory()" class="input-dark sm:w-32 text-xs">
+              <option value="">Phases</option>
+              <option value="Jeunesse">Jeunesse</option>
+              <option value="Maturité">Maturité</option>
+              <option value="Apogée">Apogée</option>
+              <option value="Déclin">Déclin</option>
+            </select>
+            <select id="inv-cellar" onchange="renderInventory()" class="input-dark sm:w-36 text-xs">
+              <option value="">Caves</option>
+            </select>
+          </div>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
           <div class="flex items-center gap-2">
             <select id="inv-provenance" onchange="renderInventory()" class="bg-obsidian/80 border border-white/10 rounded-lg px-2.5 py-1.5 text-zinc-300 outline-none">
-              <option value="">Toutes provenances</option>
+              <option value="">Provenances</option>
               <option value="En ligne">En ligne</option>
               <option value="Caviste">Caviste</option>
               <option value="Domaine">Domaine</option>
@@ -350,14 +385,14 @@
         </div>
       </div>
 
-      <div id="inventory-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      <div id="inventory-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
     </section>
 
     <!-- ==================== TAB 3: SCANNER & ADD FORM ==================== -->
     <section id="tab-scanner" class="tab-panel hidden max-w-3xl mx-auto space-y-5">
       <!-- AI Scan Banner -->
-      <div class="glass-card rounded-2xl p-5 border-gold/25 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="glass-card rounded-2xl p-4 sm:p-5 border-gold/25 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
           <div>
             <h2 class="font-serif text-xl font-bold text-white flex items-center gap-2">
               <i data-lucide="sparkles" class="w-5 h-5 text-gold"></i> Scanner & Recherche IA
@@ -365,11 +400,11 @@
             <p class="text-xs text-zinc-400 mt-1">Scanne une étiquette ou tape le nom du vin + millésime pour tout remplir automatiquement.</p>
           </div>
           <div class="flex items-center gap-2 shrink-0">
-            <label class="gold-btn px-4 py-2.5 rounded-xl text-xs cursor-pointer flex items-center gap-2">
+            <label class="gold-btn flex-1 sm:flex-none justify-center px-4 py-2.5 rounded-xl text-xs cursor-pointer flex items-center gap-2">
               <i data-lucide="camera" class="w-4 h-4"></i> Photo / Scan
               <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleScanUpload(event, true)" />
             </label>
-            <label class="px-3.5 py-2.5 rounded-xl text-xs bg-white/10 hover:bg-white/15 border border-white/10 text-white cursor-pointer flex items-center gap-2">
+            <label class="flex-1 sm:flex-none justify-center px-3.5 py-2.5 rounded-xl text-xs bg-white/10 hover:bg-white/15 border border-white/10 text-white cursor-pointer flex items-center gap-2">
               <i data-lucide="image" class="w-4 h-4 text-gold"></i> Galerie
               <input type="file" accept="image/*" class="hidden" onchange="handleScanUpload(event, true)" />
             </label>
@@ -380,7 +415,7 @@
         <div class="pt-3 border-t border-white/10 flex flex-col sm:flex-row gap-2">
           <div class="relative flex-1">
             <i data-lucide="search" class="w-4 h-4 text-gold/80 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-            <input id="ai-text-search" type="text" class="input-dark pl-10" placeholder="Tape le nom du vin + année (ex: Château Margaux 2018, Il Debbio 2023)..." onkeydown="if(event.key==='Enter'){event.preventDefault();searchWineByTextAI();}" />
+            <input id="ai-text-search" type="text" class="input-dark pl-10" placeholder="Nom du vin + année (ex: Château Margaux 2018)..." onkeydown="if(event.key==='Enter'){event.preventDefault();searchWineByTextAI();}" />
           </div>
           <button type="button" onclick="searchWineByTextAI()" class="gold-btn px-4 py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 shrink-0">
             <i data-lucide="wand-2" class="w-4 h-4"></i> Remplir par IA
@@ -394,7 +429,7 @@
       </div>
 
       <!-- Complete Wine Form -->
-      <form id="wine-form" onsubmit="saveWineFromForm(event)" class="glass-card rounded-2xl p-5 space-y-5">
+      <form id="wine-form" onsubmit="saveWineFromForm(event)" class="glass-card rounded-2xl p-4 sm:p-5 space-y-5">
         <input type="hidden" id="form-id" />
         <div class="flex items-center justify-between">
           <h3 id="form-title" class="font-serif text-lg font-bold text-white">Nouvelle bouteille</h3>
@@ -408,7 +443,7 @@
           </div>
           <div class="flex-1 space-y-2 text-center sm:text-left">
             <p class="text-xs font-medium text-white">Photo de la bouteille</p>
-            <p class="text-[11px] text-zinc-400">Importe une photo, recherche-la sur Google ou fais <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-zinc-200">Cmd/Ctrl+V</kbd> pour coller une image.</p>
+            <p class="text-[11px] text-zinc-400">Importe une photo, recherche-la sur Google ou fais <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-zinc-200">Cmd/Ctrl+V</kbd>.</p>
             <div class="flex flex-wrap justify-center sm:justify-start gap-2 pt-1">
               <label class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-xs text-white cursor-pointer flex items-center gap-1.5">
                 <i data-lucide="upload" class="w-3.5 h-3.5 text-gold"></i> Importer
@@ -492,7 +527,7 @@
 
         <!-- Financial Block (Purchase vs Market) -->
         <div class="p-4 rounded-xl bg-obsidian/70 border border-gold/25 space-y-3">
-          <div class="flex items-center justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <p class="text-xs font-semibold text-gold uppercase tracking-wider">Finances (CHF)</p>
             <span id="form-price-diff" class="text-xs font-medium text-emerald-400">Différence : +0.00 CHF</span>
           </div>
@@ -548,15 +583,15 @@
 
         <div class="flex items-center justify-end gap-3 pt-2">
           <button type="button" onclick="switchTab('inventory')" class="px-4 py-2.5 rounded-xl text-xs text-zinc-400 hover:text-white">Annuler</button>
-          <button type="submit" class="gold-btn px-6 py-2.5 rounded-xl text-sm">Enregistrer dans la cave</button>
+          <button type="submit" class="gold-btn px-6 py-3 rounded-xl text-sm">Enregistrer dans la cave</button>
         </div>
       </form>
     </section>
 
     <!-- ==================== TAB 4: SOMMELIER IA ==================== -->
     <section id="tab-sommelier" class="tab-panel hidden max-w-3xl mx-auto">
-      <div class="glass-card rounded-2xl flex flex-col overflow-hidden" style="height: 70vh; min-height: 460px;">
-        <div class="p-4 border-b border-white/10 flex items-center justify-between bg-cellar/60">
+      <div class="glass-card rounded-2xl flex flex-col overflow-hidden h-[calc(100dvh-15.5rem)] min-h-[400px] md:h-[70vh] md:min-h-[480px]">
+        <div class="p-3.5 sm:p-4 border-b border-white/10 flex items-center justify-between bg-cellar/60">
           <div class="flex items-center gap-3">
             <div class="w-9 h-9 rounded-xl bg-gold/15 border border-gold/40 flex items-center justify-center">
               <i data-lucide="sparkles" class="w-4 h-4 text-gold"></i>
@@ -569,13 +604,13 @@
           <button onclick="resetSommelierChat()" class="text-xs text-zinc-400 hover:text-white">Effacer</button>
         </div>
 
-        <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-3 text-sm">
+        <div id="chat-messages" class="flex-1 overflow-y-auto p-3.5 sm:p-4 space-y-3 text-sm">
           <div class="bg-white/5 border border-white/10 rounded-2xl rounded-tl-sm p-3.5 max-w-[88%] text-zinc-200 leading-relaxed">
             Bonsoir ! Tout est en ordre dans la BatCave et l'inventaire est sous mes yeux. Dis-moi ce que tu prépares au menu ou l'ambiance recherchée, et je te sors la bouteille idéale avec son emplacement exact.
           </div>
         </div>
 
-        <div class="px-4 py-2 flex gap-2 overflow-x-auto no-scrollbar border-t border-white/5">
+        <div class="px-3.5 py-2 flex gap-2 overflow-x-auto no-scrollbar border-t border-white/5">
           <button onclick="sendQuickPrompt('Quelles bouteilles sont à leur apogée et prêtes à boire ce soir ?')" class="shrink-0 px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-zinc-300">Prêtes à boire ?</button>
           <button onclick="sendQuickPrompt('Je fais des lasagnes maison ce soir, que me conseilles-tu dans ma cave ?')" class="shrink-0 px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-zinc-300">Accord Lasagnes</button>
           <button onclick="sendQuickPrompt('Quelle est la bouteille la plus précieuse de ma cave et quand dois-je la boire ?')" class="shrink-0 px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-zinc-300">Ma pépite</button>
@@ -583,7 +618,7 @@
 
         <form onsubmit="sendSommelierMessage(event)" class="p-3 border-t border-white/10 flex gap-2 bg-obsidian/70">
           <input id="chat-input" type="text" class="input-dark flex-1" placeholder="Demande un accord mets-vin ou un conseil..." />
-          <button type="submit" class="gold-btn px-4 rounded-xl flex items-center justify-center">
+          <button type="submit" class="gold-btn px-4 rounded-xl flex items-center justify-center shrink-0">
             <i data-lucide="send" class="w-4 h-4"></i>
           </button>
         </form>
@@ -703,7 +738,7 @@
   </main>
 
   <!-- ==================== MOBILE BOTTOM NAV ==================== -->
-  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-cellar/95 backdrop-blur-xl border-t border-white/10 px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] grid grid-cols-5 gap-1">
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-cellar/96 backdrop-blur-xl border-t border-white/10 px-2 pt-2 pb-[calc(0.6rem+env(safe-area-inset-bottom))] grid grid-cols-5 gap-1 shadow-[0_-8px_24px_rgba(0,0,0,0.6)]">
     <button data-tab="cellar3d" onclick="switchTab('cellar3d')" class="mob-nav-btn flex flex-col items-center gap-1 py-1 text-[10px] font-medium">
       <i data-lucide="box" class="w-5 h-5"></i><span>Cave 3D</span>
     </button>
@@ -723,7 +758,7 @@
 
   <!-- ==================== WINE DETAIL MODAL ==================== -->
   <div id="wine-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
-    <div class="glass-card rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-5 relative border-gold/20">
+    <div class="glass-card rounded-3xl max-w-2xl w-full max-h-[88dvh] overflow-y-auto p-5 sm:p-6 space-y-5 relative border-gold/20">
       <button onclick="closeWineModal()" class="absolute top-4 right-4 p-2 rounded-full bg-white/10 hover:bg-white/20 text-zinc-200">
         <i data-lucide="x" class="w-4 h-4"></i>
       </button>
@@ -792,7 +827,7 @@
   </div>
 
   <!-- ==================== TOAST NOTIFICATION ==================== -->
-  <div id="toast" class="hidden fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-xl bg-cellar border border-gold/40 text-xs text-white shadow-2xl flex items-center gap-2">
+  <div id="toast" class="hidden fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-xl bg-cellar border border-gold/40 text-xs text-white shadow-2xl flex items-center gap-2 max-w-[90vw] text-center">
     <span id="toast-text"></span>
   </div>
 
@@ -926,6 +961,7 @@
       activeTab: 'cellar3d',
       activeCellar3D: 'Rouge',
       cellarViewMode: '3d',
+      isFullscreen3D: false,
       reorgMode: false,
       reorgBackupWines: null,
       reorgSelected: null,
@@ -1026,7 +1062,6 @@
           }
           saveLocal();
         } else {
-          // New cloud account: keep current ownerName if provided, start clean
           const typedName = document.getElementById('auth-owner-input')?.value.trim();
           if (typedName) state.ownerName = typedName;
           else if (user.displayName) state.ownerName = user.displayName.split(' ')[0];
@@ -1136,10 +1171,10 @@
       if (totalCost > 0) {
         const pct = Math.round(((totalValue - totalCost) / totalCost) * 100);
         gainEl.textContent = `${pct >= 0 ? '+' : ''}${pct}%`;
-        gainEl.className = `text-xs font-medium ${pct >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+        gainEl.className = `text-[11px] md:text-xs font-medium ${pct >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
       } else {
         gainEl.textContent = totalValue > 0 ? `+${Math.round(totalValue)} CHF` : '—';
-        gainEl.className = 'text-xs font-medium text-emerald-400';
+        gainEl.className = 'text-[11px] md:text-xs font-medium text-emerald-400';
       }
 
       const banner = document.getElementById('unplaced-banner');
@@ -1153,7 +1188,7 @@
       const invSel = document.getElementById('inv-cellar');
       if (invSel) {
         const cur = invSel.value;
-        invSel.innerHTML = `<option value="">Toutes caves</option>` +
+        invSel.innerHTML = `<option value="">Caves</option>` +
           state.cellars.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('');
         invSel.value = cur;
       }
@@ -1163,6 +1198,7 @@
     // 5. NAVIGATION
     // =========================================================================
     function switchTab(tabId) {
+      if (state.isFullscreen3D && tabId !== 'cellar3d') toggleFullscreen3D();
       state.activeTab = tabId;
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
       const activePanel = document.getElementById(`tab-${tabId}`);
@@ -1179,7 +1215,9 @@
         btn.className = `mob-nav-btn flex flex-col items-center gap-1 py-1 text-[10px] font-medium ${active ? 'text-gold' : 'text-zinc-400'}`;
       });
 
+      window.scrollTo({ top: 0, behavior: 'instant' });
       updateKPIs();
+
       if (tabId === 'cellar3d') {
         renderCellarPills();
         setCellarViewMode(state.cellarViewMode);
@@ -1237,7 +1275,7 @@
       box.innerHTML = state.cellars.map(c => {
         const count = Object.keys(getSlotMapForCellar(c.id)).length;
         const active = c.id === state.activeCellar3D;
-        return `<button onclick="selectCellar3D('${c.id.replace(/'/g, "\\'")}')" class="shrink-0 px-4 py-2 rounded-xl text-xs font-semibold transition ${
+        return `<button onclick="selectCellar3D('${c.id.replace(/'/g, "\\'")}')" class="shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition ${
           active ? 'gold-btn shadow-lg' : 'bg-cellar border border-white/10 text-zinc-300 hover:border-gold/40'
         }">${escapeHtml(c.name)} <span class="opacity-75 ml-1">(${count})</span></button>`;
       }).join('');
@@ -1264,14 +1302,14 @@
       if (mode === '3d') {
         w3d.classList.remove('hidden');
         w2d.classList.add('hidden');
-        b3d.className = 'px-3 py-1.5 rounded-lg font-medium transition bg-gold text-obsidian';
-        b2d.className = 'px-3 py-1.5 rounded-lg font-medium transition text-zinc-400 hover:text-white';
+        b3d.className = 'px-3 py-1 rounded-lg font-medium transition bg-gold text-obsidian';
+        b2d.className = 'px-3 py-1 rounded-lg font-medium transition text-zinc-400 hover:text-white';
         setTimeout(() => initOrRebuild3D(), 30);
       } else {
         w3d.classList.add('hidden');
         w2d.classList.remove('hidden');
-        b2d.className = 'px-3 py-1.5 rounded-lg font-medium transition bg-gold text-obsidian';
-        b3d.className = 'px-3 py-1.5 rounded-lg font-medium transition text-zinc-400 hover:text-white';
+        b2d.className = 'px-3 py-1 rounded-lg font-medium transition bg-gold text-obsidian';
+        b3d.className = 'px-3 py-1 rounded-lg font-medium transition text-zinc-400 hover:text-white';
         render2DRack();
       }
     }
@@ -1413,8 +1451,8 @@
       for (let r = 0; r < cellar.rows; r++) {
         const rowLetter = String.fromCharCode(65 + r);
         html += `<div class="flex items-stretch gap-2">
-          <div class="w-6 shrink-0 flex items-center justify-center text-xs font-mono text-zinc-500">${rowLetter}</div>
-          <div class="flex-1 grid gap-2" style="grid-template-columns: repeat(${cellar.cols}, minmax(0, 1fr));">`;
+          <div class="w-5 shrink-0 flex items-center justify-center text-xs font-mono text-zinc-500">${rowLetter}</div>
+          <div class="flex-1 grid gap-1.5 sm:gap-2" style="grid-template-columns: repeat(${cellar.cols}, minmax(0, 1fr));">`;
 
         for (let c = 1; c <= cellar.cols; c++) {
           const code = `${rowLetter}${c}`;
@@ -1432,14 +1470,14 @@
               ondragover="if(state.reorgMode) event.preventDefault()"
               ondrop="onRackDrop(event, '${cellar.id.replace(/'/g, "\\'")}', '${code}')"
               onclick="${state.reorgMode ? `handleReorgSlotAction('${cellar.id.replace(/'/g, "\\'")}', '${code}')` : `openWineModal('${wine.id}')`}"
-              class="cursor-pointer rounded-xl p-2.5 border transition min-h-[72px] flex flex-col justify-between ${borderCls}">
+              class="cursor-pointer rounded-xl p-2 border transition min-h-[68px] flex flex-col justify-between ${borderCls}">
               <div class="flex items-center justify-between gap-1">
                 <span class="text-[10px] font-mono text-zinc-400">${code}</span>
                 <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${getColorDot(wine.couleur)}"></span>
               </div>
               <div class="mt-1">
-                <p class="text-xs font-semibold text-white truncate">${escapeHtml(wine.domaine)}</p>
-                <p class="text-[11px] text-gold">${wine.millesime}</p>
+                <p class="text-[11px] sm:text-xs font-semibold text-white truncate">${escapeHtml(wine.domaine)}</p>
+                <p class="text-[10px] sm:text-[11px] text-gold">${wine.millesime}</p>
               </div>
             </div>`;
           } else {
@@ -1450,7 +1488,7 @@
               ondragover="if(state.reorgMode) event.preventDefault()"
               ondrop="onRackDrop(event, '${cellar.id.replace(/'/g, "\\'")}', '${code}')"
               onclick="${state.reorgMode ? `handleReorgSlotAction('${cellar.id.replace(/'/g, "\\'")}', '${code}')` : ''}"
-              class="rounded-xl p-2.5 border min-h-[72px] flex items-center justify-center text-xs font-mono transition ${emptyCls}">${code}</div>`;
+              class="rounded-xl p-2 border min-h-[68px] flex items-center justify-center text-xs font-mono transition ${emptyCls}">${code}</div>`;
           }
         }
         html += `</div></div>`;
@@ -1471,7 +1509,7 @@
     }
 
     // =========================================================================
-    // 7. REALISTIC 3D CELLAR VIEWER (Three.js r128)
+    // 7. REALISTIC 3D CELLAR VIEWER (Native Android Pinch/Pan/Orbit + Desktop)
     // =========================================================================
     let threeScene, threeCamera, threeRenderer, threeRackGroup;
     let threeBottles = [];
@@ -1479,9 +1517,17 @@
     let threeEmptySlots = [];
     let hoveredBottleGroup = null;
     let threeAnimId = null;
-    let isDragging3D = false, dragMoved3D = false, prevX = 0, prevY = 0;
-    let rotY = 0.08, rotX = 0.14, camDist = 9, baseCamDist = 9;
+
+    // Smooth camera & touch state
+    let rotY = 0.06, rotX = 0.14, targetRotY = 0.06, targetRotX = 0.14;
+    let camDist = 9, targetCamDist = 9, baseCamDist = 9;
+    let panX = 0, panY = 0, targetPanX = 0, targetPanY = 0;
+    let maxPanX = 2.5, maxPanY = 2.5;
     let threeEventsBound = false;
+
+    const activePointers = new Map();
+    let isDragging3D = false, dragMoved3D = false, prevX = 0, prevY = 0;
+    let lastPinchDist = 0, lastPinchMidX = 0, lastPinchMidY = 0;
 
     function createCapsuleTexture(year, color) {
       const c = document.createElement('canvas');
@@ -1555,7 +1601,6 @@
       const group = new THREE.Group();
       const col = String(wine.couleur || '').toLowerCase();
 
-      // Lathe profile for realistic wine bottle (radius, y from punt to lip)
       const pts = [
         new THREE.Vector2(0.0, 0.0),
         new THREE.Vector2(0.24, 0.0),
@@ -1583,7 +1628,6 @@
       bottleBody.position.z = -0.88;
       group.add(bottleBody);
 
-      // Curved parchment label on top of the bottle body
       const labelGeo = new THREE.CylinderGeometry(0.256, 0.256, 0.56, 24, 1, true, -Math.PI * 0.42, Math.PI * 0.84);
       const labelMat = new THREE.MeshStandardMaterial({
         map: createCurvedLabelTexture(wine),
@@ -1596,14 +1640,12 @@
       labelMesh.position.z = -0.36;
       group.add(labelMesh);
 
-      // Capsule with 2-digit vintage facing the viewer
       const capGeo = new THREE.CircleGeometry(0.105, 24);
       const capMat = new THREE.MeshBasicMaterial({ map: createCapsuleTexture(wine.millesime, wine.couleur) });
       const capMesh = new THREE.Mesh(capGeo, capMat);
       capMesh.position.z = 0.845;
       group.add(capMesh);
 
-      // Golden Apogee ring or Reorg Selection ring
       const isApogee = String(wine.phase || '').toLowerCase().includes('apog');
       if (isApogee || isSelected) {
         const ringGeo = new THREE.TorusGeometry(0.132, isSelected ? 0.022 : 0.015, 12, 32);
@@ -1617,11 +1659,44 @@
       return group;
     }
 
+    function show3DHUD(bottleGroup) {
+      const hud = document.getElementById('three-hud-hover');
+      if (!hud) return;
+      if (!bottleGroup || !bottleGroup.userData?.wine) {
+        hud.classList.add('hidden');
+        return;
+      }
+      const w = bottleGroup.userData.wine;
+      document.getElementById('hud-title').textContent = `${w.domaine} ${w.millesime}`;
+      document.getElementById('hud-sub').textContent = `Case ${bottleGroup.userData.slot} • ${w.phase} • ${w.valeurEstimee || 0} CHF`;
+      hud.classList.remove('hidden');
+    }
+
+    function openFocusedBottleModal() {
+      if (hoveredBottleGroup?.userData?.wine) {
+        openWineModal(hoveredBottleGroup.userData.wine.id);
+      }
+    }
+
+    function toggleFullscreen3D() {
+      const wrap = document.getElementById('view-3d-wrapper');
+      const btn = document.getElementById('btn-fullscreen-3d');
+      state.isFullscreen3D = !state.isFullscreen3D;
+      wrap.classList.toggle('view-3d-fullscreen', state.isFullscreen3D);
+      if (btn) {
+        btn.innerHTML = state.isFullscreen3D
+          ? '<i data-lucide="minimize-2" class="w-4 h-4 text-gold"></i>'
+          : '<i data-lucide="maximize-2" class="w-4 h-4"></i>';
+        lucide.createIcons();
+      }
+      setTimeout(() => onResize3D(), 60);
+    }
+
     function initOrRebuild3D() {
       const container = document.getElementById('three-container');
       if (!container || typeof THREE === 'undefined') return;
-      const width = container.clientWidth || 640;
-      const height = container.clientHeight || 420;
+      const width = container.clientWidth || 360;
+      const height = container.clientHeight || 400;
 
       if (!threeRenderer) {
         threeScene = new THREE.Scene();
@@ -1632,12 +1707,12 @@
         container.innerHTML = '';
         container.appendChild(threeRenderer.domElement);
 
-        const amb = new THREE.AmbientLight(0xFFF6EA, 0.85);
+        const amb = new THREE.AmbientLight(0xFFF6EA, 0.88);
         threeScene.add(amb);
         const key = new THREE.DirectionalLight(0xFFE8C2, 1.0);
         key.position.set(5, 9, 10);
         threeScene.add(key);
-        const fill = new THREE.PointLight(0xD4AF37, 0.6, 25);
+        const fill = new THREE.PointLight(0xD4AF37, 0.65, 25);
         fill.position.set(-5, 4, 8);
         threeScene.add(fill);
 
@@ -1646,6 +1721,10 @@
           window.addEventListener('resize', onResize3D);
           threeEventsBound = true;
         }
+      } else {
+        threeCamera.aspect = width / height;
+        threeCamera.updateProjectionMatrix();
+        threeRenderer.setSize(width, height);
       }
 
       if (threeRackGroup) threeScene.remove(threeRackGroup);
@@ -1654,6 +1733,7 @@
       threeShelves = [];
       threeEmptySlots = [];
       hoveredBottleGroup = null;
+      show3DHUD(null);
 
       const cellar = state.cellars.find(c => c.id === state.activeCellar3D) || state.cellars[0];
       if (!cellar) return;
@@ -1666,16 +1746,17 @@
       const rackH = rows * rowSp + 0.55;
       const rackD = 1.95;
 
+      maxPanX = rackW * 0.45;
+      maxPanY = rackH * 0.48;
+
       const woodMat = new THREE.MeshStandardMaterial({ color: 0x261B17, roughness: 0.78, metalness: 0.08 });
       const backMat = new THREE.MeshStandardMaterial({ color: 0x161012, roughness: 0.9 });
       const edgeMat = new THREE.MeshStandardMaterial({ color: 0xC8A962, roughness: 0.35, metalness: 0.7 });
 
-      // Back panel
       const back = new THREE.Mesh(new THREE.BoxGeometry(rackW, rackH, 0.08), backMat);
       back.position.set(0, 0, -rackD / 2);
       threeRackGroup.add(back);
 
-      // Left, Right, Top, Bottom cabinet walls
       const sideL = new THREE.Mesh(new THREE.BoxGeometry(0.14, rackH, rackD), woodMat);
       sideL.position.set(-rackW / 2 + 0.07, 0, 0);
       threeRackGroup.add(sideL);
@@ -1692,7 +1773,6 @@
       botBar.position.set(0, -rackH / 2 + 0.11, 0.03);
       threeRackGroup.add(botBar);
 
-      // Top LED light strip
       const led = new THREE.Mesh(
         new THREE.BoxGeometry(rackW - 0.4, 0.03, 0.06),
         new THREE.MeshBasicMaterial({ color: 0xFFF3D1 })
@@ -1706,7 +1786,6 @@
         const rowLetter = String.fromCharCode(65 + r);
         const yShelf = (rackH / 2) - 0.42 - (r + 1) * rowSp + 0.22;
 
-        // Horizontal shelf
         const shelfMat = new THREE.MeshStandardMaterial({
           color: 0x3B2B22,
           roughness: 0.72,
@@ -1718,7 +1797,6 @@
         threeRackGroup.add(shelf);
         threeShelves.push(shelf);
 
-        // Champagne metallic front trim
         const trim = new THREE.Mesh(new THREE.BoxGeometry(rackW - 0.28, 0.058, 0.025), edgeMat);
         trim.position.set(0, yShelf, rackD / 2 - 0.03);
         threeRackGroup.add(trim);
@@ -1737,7 +1815,6 @@
             threeRackGroup.add(bGroup);
             threeBottles.push(bGroup);
           } else if (state.reorgMode) {
-            // Clickable empty slot pad during reorganize mode
             const padGeo = new THREE.RingGeometry(0.11, 0.16, 20);
             const padMat = new THREE.MeshBasicMaterial({ color: 0xD4AF37, transparent: true, opacity: 0.45, side: THREE.DoubleSide });
             const pad = new THREE.Mesh(padGeo, padMat);
@@ -1750,33 +1827,35 @@
       }
 
       threeScene.add(threeRackGroup);
-      baseCamDist = Math.max(rackW, rackH) * 1.48 + 2.0;
-      camDist = baseCamDist;
-      updateCamera3D();
+
+      // Fit rack cleanly on BOTH portrait Android and wide desktop screens
+      const aspect = width / height;
+      const fovRad = THREE.MathUtils.degToRad(threeCamera.fov);
+      const distV = (rackH * 0.62) / Math.tan(fovRad / 2);
+      const distH = (rackW * 0.62) / (Math.tan(fovRad / 2) * Math.max(0.45, aspect));
+      baseCamDist = Math.max(distV, distH) + 1.6;
+
+      targetCamDist = camDist = baseCamDist;
+      targetPanX = panX = 0;
+      targetPanY = panY = 0;
+      targetRotY = rotY = 0.06;
+      targetRotX = rotX = 0.14;
+
       if (!threeAnimId) animate3D();
     }
 
-    function updateCamera3D() {
-      if (!threeCamera || !threeRackGroup) return;
-      threeCamera.position.set(0, 0, camDist);
-      threeCamera.lookAt(0, 0, 0);
-      threeRackGroup.rotation.y = rotY;
-      threeRackGroup.rotation.x = rotX;
-    }
-
     function zoom3D(delta) {
-      camDist = Math.max(3.2, Math.min(22, camDist + delta));
-      updateCamera3D();
+      targetCamDist = Math.max(2.8, Math.min(26, targetCamDist + delta));
     }
 
     function resetCamera3D() {
-      rotY = 0.08;
-      rotX = 0.14;
-      camDist = baseCamDist;
+      targetRotY = 0.06;
+      targetRotX = 0.14;
+      targetCamDist = baseCamDist;
+      targetPanX = 0;
+      targetPanY = 0;
       hoveredBottleGroup = null;
-      const hud = document.getElementById('three-hud-hover');
-      if (hud) hud.classList.add('hidden');
-      updateCamera3D();
+      show3DHUD(null);
     }
 
     function toggleShelfTransparency() {
@@ -1788,19 +1867,31 @@
 
     function animate3D() {
       threeAnimId = requestAnimationFrame(animate3D);
-      if (!threeRenderer || !threeScene || !threeCamera) return;
+      if (!threeRenderer || !threeScene || !threeCamera || !threeRackGroup) return;
 
-      // Smooth drawer pull-out on hovered/focused bottle
+      // Smooth damped camera & rack motion
+      rotY += (targetRotY - rotY) * 0.16;
+      rotX += (targetRotX - rotX) * 0.16;
+      camDist += (targetCamDist - camDist) * 0.16;
+      panX += (targetPanX - panX) * 0.16;
+      panY += (targetPanY - panY) * 0.16;
+
+      threeCamera.position.set(panX, panY, camDist);
+      threeCamera.lookAt(panX, panY, 0);
+      threeRackGroup.rotation.y = rotY;
+      threeRackGroup.rotation.x = rotX;
+
+      // Smooth drawer pull-out on hovered/tapped bottle
       threeBottles.forEach(b => {
-        const targetZ = (b === hoveredBottleGroup) ? 0.85 : (b.userData.baseZ || 0);
-        b.position.z += (targetZ - b.position.z) * 0.14;
+        const targetZ = (b === hoveredBottleGroup) ? 0.92 : (b.userData.baseZ || 0);
+        b.position.z += (targetZ - b.position.z) * 0.16;
       });
 
       // Smooth glass transparency on shelves when zoomed in or forced
       const autoGlass = camDist < baseCamDist * 0.84;
-      const targetOpacity = (state.forceTransparentShelves || autoGlass) ? 0.18 : 1.0;
+      const targetOpacity = (state.forceTransparentShelves || autoGlass) ? 0.16 : 1.0;
       threeShelves.forEach(s => {
-        s.material.opacity += (targetOpacity - s.material.opacity) * 0.12;
+        s.material.opacity += (targetOpacity - s.material.opacity) * 0.14;
       });
 
       threeRenderer.render(threeScene, threeCamera);
@@ -1833,54 +1924,124 @@
     }
 
     function bind3DEvents(dom) {
+      // Prevent browser scroll/zoom gestures inside 3D canvas
+      dom.addEventListener('touchstart', e => { e.preventDefault(); }, { passive: false });
+      dom.addEventListener('touchmove', e => { e.preventDefault(); }, { passive: false });
+
       dom.addEventListener('pointerdown', e => {
-        isDragging3D = true;
-        dragMoved3D = false;
-        prevX = e.clientX;
-        prevY = e.clientY;
-      });
-      window.addEventListener('pointerup', () => { isDragging3D = false; });
-      dom.addEventListener('pointermove', e => {
-        if (isDragging3D) {
-          const dx = e.clientX - prevX;
-          const dy = e.clientY - prevY;
-          if (Math.abs(dx) > 3 || Math.abs(dy) > 3) dragMoved3D = true;
-          rotY = Math.max(-0.85, Math.min(0.85, rotY + dx * 0.006));
-          rotX = Math.max(-0.45, Math.min(0.65, rotX + dy * 0.006));
+        e.preventDefault();
+        dom.setPointerCapture?.(e.pointerId);
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType });
+
+        if (activePointers.size === 1) {
+          isDragging3D = true;
+          dragMoved3D = false;
           prevX = e.clientX;
           prevY = e.clientY;
-          updateCamera3D();
-        } else {
+        } else if (activePointers.size === 2) {
+          dragMoved3D = true;
+          const pts = Array.from(activePointers.values());
+          lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+          lastPinchMidX = (pts[0].x + pts[1].x) / 2;
+          lastPinchMidY = (pts[0].y + pts[1].y) / 2;
+        }
+      });
+
+      dom.addEventListener('pointermove', e => {
+        if (activePointers.has(e.pointerId)) {
+          activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType });
+
+          if (activePointers.size === 2) {
+            // 2-finger pinch zoom + pan
+            const pts = Array.from(activePointers.values());
+            const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+            const midX = (pts[0].x + pts[1].x) / 2;
+            const midY = (pts[0].y + pts[1].y) / 2;
+
+            if (lastPinchDist > 0) {
+              const deltaDist = (lastPinchDist - dist) * 0.025;
+              targetCamDist = Math.max(2.8, Math.min(26, targetCamDist + deltaDist));
+            }
+            const panScale = camDist * 0.0018;
+            targetPanX = Math.max(-maxPanX, Math.min(maxPanX, targetPanX - (midX - lastPinchMidX) * panScale));
+            targetPanY = Math.max(-maxPanY, Math.min(maxPanY, targetPanY + (midY - lastPinchMidY) * panScale));
+
+            lastPinchDist = dist;
+            lastPinchMidX = midX;
+            lastPinchMidY = midY;
+            dragMoved3D = true;
+            return;
+          }
+
+          if (activePointers.size === 1 && isDragging3D) {
+            const dx = e.clientX - prevX;
+            const dy = e.clientY - prevY;
+            if (Math.abs(dx) > 4 || Math.abs(dy) > 4) dragMoved3D = true;
+            targetRotY = Math.max(-0.85, Math.min(0.85, targetRotY + dx * 0.007));
+            targetRotX = Math.max(-0.45, Math.min(0.68, targetRotX + dy * 0.007));
+            prevX = e.clientX;
+            prevY = e.clientY;
+            return;
+          }
+        }
+
+        // Desktop mouse hover
+        if (e.pointerType === 'mouse' && !isDragging3D) {
           const hit = getHit3D(e.clientX, e.clientY);
-          const hud = document.getElementById('three-hud-hover');
           if (hit && hit.type === 'bottle') {
             hoveredBottleGroup = hit.group;
-            document.getElementById('hud-title').textContent = `${hit.data.wine.domaine} ${hit.data.wine.millesime}`;
-            document.getElementById('hud-sub').textContent = `Case ${hit.data.slot} • ${hit.data.wine.phase} • ${hit.data.wine.valeurEstimee || 0} CHF`;
-            hud.classList.remove('hidden');
+            show3DHUD(hit.group);
             dom.style.cursor = 'pointer';
           } else {
             hoveredBottleGroup = null;
-            if (hud) hud.classList.add('hidden');
+            show3DHUD(null);
             dom.style.cursor = hit && hit.type === 'empty' ? 'pointer' : 'grab';
           }
         }
       });
+
+      const endPointer = (e) => {
+        const wasSingleTap = !dragMoved3D && activePointers.size === 1;
+        const pType = e.pointerType;
+        activePointers.delete(e.pointerId);
+        if (activePointers.size < 2) lastPinchDist = 0;
+        if (activePointers.size === 0) isDragging3D = false;
+
+        if (wasSingleTap) {
+          const hit = getHit3D(e.clientX, e.clientY);
+          if (!hit) {
+            hoveredBottleGroup = null;
+            show3DHUD(null);
+            return;
+          }
+          if (state.reorgMode) {
+            if (hit.type === 'bottle') handleReorgSlotAction(state.activeCellar3D, hit.data.slot);
+            else if (hit.type === 'empty') handleReorgSlotAction(state.activeCellar3D, hit.slot);
+            return;
+          }
+          if (hit.type === 'bottle' && hit.data.wine) {
+            // On touch: 1st tap pulls bottle out & shows HUD; 2nd tap opens modal
+            if (pType === 'touch') {
+              if (hoveredBottleGroup === hit.group) {
+                openWineModal(hit.data.wine.id);
+              } else {
+                hoveredBottleGroup = hit.group;
+                show3DHUD(hit.group);
+              }
+            } else {
+              openWineModal(hit.data.wine.id);
+            }
+          }
+        }
+      };
+
+      dom.addEventListener('pointerup', endPointer);
+      dom.addEventListener('pointercancel', endPointer);
+
       dom.addEventListener('wheel', e => {
         e.preventDefault();
         zoom3D(e.deltaY * 0.006);
       }, { passive: false });
-      dom.addEventListener('click', e => {
-        if (dragMoved3D) return;
-        const hit = getHit3D(e.clientX, e.clientY);
-        if (!hit) return;
-        if (state.reorgMode) {
-          if (hit.type === 'bottle') handleReorgSlotAction(state.activeCellar3D, hit.data.slot);
-          else if (hit.type === 'empty') handleReorgSlotAction(state.activeCellar3D, hit.slot);
-          return;
-        }
-        if (hit.type === 'bottle' && hit.data.wine) openWineModal(hit.data.wine.id);
-      });
     }
 
     function focusBottleIn3D(cellarId, slotCode, wineId) {
@@ -1892,15 +2053,11 @@
           || threeBottles.find(b => b.userData.wine?.id === wineId);
         if (target) {
           hoveredBottleGroup = target;
-          camDist = Math.max(4.4, baseCamDist * 0.72);
-          rotX = 0.22;
-          updateCamera3D();
-          const hud = document.getElementById('three-hud-hover');
-          if (hud) {
-            document.getElementById('hud-title').textContent = `${target.userData.wine.domaine} ${target.userData.wine.millesime}`;
-            document.getElementById('hud-sub').textContent = `Case ${target.userData.slot} • ${target.userData.wine.phase} • ${target.userData.wine.valeurEstimee || 0} CHF`;
-            hud.classList.remove('hidden');
-          }
+          targetCamDist = Math.max(4.4, baseCamDist * 0.72);
+          targetRotX = 0.22;
+          targetPanX = Math.max(-maxPanX, Math.min(maxPanX, target.position.x * 0.6));
+          targetPanY = Math.max(-maxPanY, Math.min(maxPanY, target.position.y * 0.6));
+          show3DHUD(target);
           showToast(`${target.userData.wine.domaine} localisé : ${cellarId} • Case ${target.userData.slot}`);
         }
       }, 150);
@@ -1981,7 +2138,7 @@
               <span class="text-[10px] font-bold text-gold">${w.millesime}</span>
             </div>`;
 
-        return `<div onclick="openWineModal('${w.id}')" class="glass-card rounded-2xl p-4 hover:border-gold/40 transition cursor-pointer flex gap-3.5">
+        return `<div onclick="openWineModal('${w.id}')" class="glass-card rounded-2xl p-3.5 sm:p-4 hover:border-gold/40 active:scale-[0.99] transition cursor-pointer flex gap-3.5">
           ${thumb}
           <div class="flex-1 min-w-0 flex flex-col justify-between">
             <div>
@@ -2224,7 +2381,6 @@
         state.formPickerCellar = state.cellars[0].id;
       }
 
-      // Summary chips
       const allChips = [];
       state.formPlacements.forEach(p => {
         p.slots.forEach(s => {
@@ -2235,7 +2391,6 @@
         ? allChips.join('')
         : `<span class="text-xs text-zinc-500">Aucune case sélectionnée (bouteille non rangée)</span>`;
 
-      // Cellar tabs
       tabsEl.innerHTML = state.cellars.map(c => {
         const active = c.id === state.formPickerCellar;
         return `<button type="button" onclick="state.formPickerCellar='${c.id.replace(/'/g, "\\'")}'; renderFormPlacementPicker();" class="px-3 py-1.5 rounded-lg text-xs font-medium shrink-0 transition ${
@@ -2243,7 +2398,6 @@
         }">${escapeHtml(c.name)}</button>`;
       }).join('');
 
-      // Visual clickable grid
       const cellar = state.cellars.find(c => c.id === state.formPickerCellar) || state.cellars[0];
       const editingId = document.getElementById('form-id')?.value || '';
       const slotMap = getSlotMapForCellar(cellar.id);
@@ -2354,7 +2508,6 @@
       switchTab('inventory');
     }
 
-    // Image compression (Thumbnail for storage + HiRes for Gemini Vision)
     function compressImageFile(file, maxW, quality) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -2430,7 +2583,6 @@
       searchGoogleImage(q || 'bouteille vin');
     }
 
-    // Paste image directly via Ctrl+V / Cmd+V
     window.addEventListener('paste', async (e) => {
       const items = e.clipboardData?.items;
       if (!items) return;
