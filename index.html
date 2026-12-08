@@ -137,6 +137,24 @@
       background: #0D0B10 !important;
       font-family: 'Inter', sans-serif !important;
     }
+    .leaflet-tile-pane {
+      filter: invert(100%) hue-rotate(180deg) brightness(86%) contrast(92%) saturate(45%);
+    }
+    .leaflet-bar {
+      border: 1px solid rgba(255, 255, 255, 0.14) !important;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5) !important;
+      overflow: hidden;
+      border-radius: 0.65rem !important;
+    }
+    .leaflet-bar a {
+      background: rgba(20, 18, 24, 0.92) !important;
+      color: #F4F1EA !important;
+      border-bottom-color: rgba(255, 255, 255, 0.1) !important;
+    }
+    .leaflet-bar a:hover {
+      background: rgba(212, 175, 55, 0.2) !important;
+      color: #D4AF37 !important;
+    }
     .leaflet-popup-content-wrapper, .leaflet-popup-tip {
       background: rgba(20, 18, 24, 0.96) !important;
       color: #F4F1EA !important;
@@ -4157,9 +4175,8 @@ Réponds directement à ${state.ownerName} en français :`
 
       if (!statsLeafletMap) {
         statsLeafletMap = L.map(el, { zoomControl: true, scrollWheelZoom: false }).setView([45.5, 5.5], 5);
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-          attribution: '&copy; OpenStreetMap &copy; CARTO',
-          subdomains: 'abcd',
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; OpenStreetMap',
           maxZoom: 18
         }).addTo(statsLeafletMap);
         statsLeafletLayer = L.layerGroup().addTo(statsLeafletMap);
