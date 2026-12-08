@@ -600,6 +600,9 @@
             <button onclick="openPdfStudio('table')" class="px-2.5 py-1.5 rounded-lg bg-gold/15 hover:bg-gold/25 border border-gold/30 text-gold font-medium flex items-center gap-1 transition" title="Ouvrir le Studio d'Export PDF">
               <i data-lucide="file-text" class="w-3.5 h-3.5"></i> PDF
             </button>
+            <button onclick="openBatchPhotoFinder()" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 border border-white/10 text-zinc-200 font-medium flex items-center gap-1 transition" title="Trouver automatiquement les photos manquantes">
+              <i data-lucide="image-plus" class="w-3.5 h-3.5 text-gold"></i> Photos IA
+            </button>
           </div>
         </div>
       </div>
@@ -614,7 +617,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
           <div>
             <h2 class="font-serif text-xl font-bold text-white flex items-center gap-2">
-              <i data-lucide="sparkles" class="w-5 h-5 text-gold"></i> Scanner & Recherche IA
+              <i data-lucide="sparkles" class="w-5 h-5 text-gold"></i> Scanner &amp; Recherche IA
             </h2>
             <p class="text-xs text-zinc-400 mt-1">Scanne une étiquette ou tape le nom du vin + millésime pour tout remplir automatiquement.</p>
           </div>
@@ -655,14 +658,14 @@
           <button type="button" onclick="resetWineForm()" class="text-xs text-zinc-400 hover:text-white">Réinitialiser</button>
         </div>
 
-        <!-- Photo preview + studio crop + Google image search -->
+        <!-- Photo preview + AI Photo Finder + Google image search -->
         <div class="flex flex-col sm:flex-row items-center gap-4 p-3.5 rounded-xl bg-obsidian/60 border border-white/10">
           <div id="form-photo-preview" class="w-24 h-32 rounded-xl bg-cellar border border-white/10 overflow-hidden flex items-center justify-center shrink-0">
             <i data-lucide="wine" class="w-8 h-8 text-zinc-600"></i>
           </div>
           <div class="flex-1 space-y-2 text-center sm:text-left">
             <p class="text-xs font-medium text-white">Photo de la bouteille</p>
-            <p class="text-[11px] text-zinc-400">Importe une photo, recherche-la sur Google ou fais <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-zinc-200">Cmd/Ctrl+V</kbd>.</p>
+            <p class="text-[11px] text-zinc-400">Importe une photo, trouve-la par IA ou fais <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-zinc-200">Cmd/Ctrl+V</kbd>.</p>
             <div class="flex flex-wrap justify-center sm:justify-start gap-2 pt-1">
               <label class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-xs text-white cursor-pointer flex items-center gap-1.5">
                 <i data-lucide="upload" class="w-3.5 h-3.5 text-gold"></i> Importer
@@ -670,6 +673,9 @@
               </label>
               <button type="button" onclick="analyzeCurrentFormPhoto()" class="px-3 py-1.5 rounded-lg bg-gold/15 hover:bg-gold/25 border border-gold/30 text-xs text-gold flex items-center gap-1.5">
                 <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Analyser par IA
+              </button>
+              <button type="button" onclick="openPhotoFinderForForm()" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 border border-gold/25 text-xs text-gold flex items-center gap-1.5">
+                <i data-lucide="image-plus" class="w-3.5 h-3.5"></i> Trouver photo IA
               </button>
               <button type="button" onclick="searchGoogleImageFromForm()" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-xs text-zinc-200 flex items-center gap-1.5">
                 <i data-lucide="search" class="w-3.5 h-3.5"></i> Google Images
@@ -856,130 +862,126 @@
       <div id="tastings-list" class="space-y-3"></div>
     </section>
 
-    <!-- ==================== TAB 6: STATS ==================== -->
+    <!-- ==================== TAB 6: ENRICHED STATS (ÉTAPE 3) ==================== -->
     <section id="tab-stats" class="tab-panel hidden space-y-5">
-      <div class="flex flex-wrap items-end justify-between gap-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="font-serif text-2xl font-bold text-white">Statistiques de la cave</h2>
-          <p class="text-xs text-zinc-400">Analyse financière, carte des vignobles, stock & calendrier de garde</p>
+          <p class="text-xs text-zinc-400">Valorisation, géographie, mouvements et calendrier de garde</p>
         </div>
       </div>
 
-      <!-- 1. VALEUR DE MA CAVE + HISTORIQUE MENSUEL EMPILÉ -->
-      <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-4 border-gold/20">
+      <!-- 1. Valeur de ma cave + Historique mensuel empilé -->
+      <div class="glass-card rounded-2xl p-5 space-y-4 border-gold/20">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h3 class="text-sm font-semibold text-gold uppercase tracking-wider flex items-center gap-2">
             <i data-lucide="trending-up" class="w-4 h-4"></i> Valeur de ma cave
           </h3>
-          <span id="stats-value-period-label" class="text-[11px] text-zinc-400">Historique mensuel empilé</span>
+          <span class="text-[11px] text-zinc-400">Historique mensuel empilé (12 mois)</span>
         </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          <div class="rounded-xl bg-obsidian/75 border border-white/10 p-3.5">
-            <p class="text-[10px] uppercase tracking-wider text-zinc-400">Prix d'achat</p>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="rounded-xl bg-obsidian/70 border border-white/10 p-3.5">
+            <p class="text-[11px] uppercase tracking-wider text-zinc-400">Prix d'achat</p>
             <p id="stats-val-cost" class="text-xl font-serif font-bold text-white mt-1">0 CHF</p>
             <p id="stats-val-cost-avg" class="text-[11px] text-zinc-500 mt-0.5">Moy. 0 CHF / btl</p>
           </div>
-          <div class="rounded-xl bg-obsidian/75 border border-emerald-400/20 p-3.5">
-            <p class="text-[10px] uppercase tracking-wider text-zinc-400">Plus-value latente</p>
-            <div class="flex items-baseline gap-2 mt-1">
-              <p id="stats-val-gain" class="text-xl font-serif font-bold text-emerald-400">+0 CHF</p>
+          <div class="rounded-xl bg-obsidian/70 border border-white/10 p-3.5">
+            <p class="text-[11px] uppercase tracking-wider text-zinc-400">Plus-value latente</p>
+            <div class="flex items-baseline gap-2">
+              <p id="stats-val-gain" class="text-xl font-serif font-bold text-emerald-400 mt-1">+0 CHF</p>
               <span id="stats-val-gain-pct" class="text-xs font-semibold text-emerald-300">+0%</span>
             </div>
-            <p class="text-[11px] text-zinc-500 mt-0.5">Écart marché vs achat</p>
+            <p class="text-[11px] text-zinc-500 mt-0.5">Marché − Achat</p>
           </div>
-          <div class="rounded-xl bg-obsidian/75 border border-gold/35 p-3.5">
-            <p class="text-[10px] uppercase tracking-wider text-gold">Prix marché estimé</p>
+          <div class="rounded-xl bg-obsidian/70 border border-gold/30 p-3.5">
+            <p class="text-[11px] uppercase tracking-wider text-gold">Prix marché estimé</p>
             <p id="stats-val-market" class="text-xl font-serif font-bold text-gold mt-1">0 CHF</p>
             <p id="stats-val-market-avg" class="text-[11px] text-zinc-400 mt-0.5">Moy. 0 CHF / btl</p>
           </div>
         </div>
-
-        <div class="relative h-56 sm:h-64 w-full">
+        <div class="h-56 w-full">
           <canvas id="chart-value-monthly"></canvas>
         </div>
       </div>
 
-      <!-- 2. CARTE INTERACTIVE LEAFLET DES RÉGIONS VITICOLES -->
-      <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
+      <!-- 2. Carte interactive Leaflet par régions viticoles -->
+      <div class="glass-card rounded-2xl p-5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 class="text-sm font-semibold text-gold uppercase tracking-wider flex items-center gap-2">
-              <i data-lucide="map" class="w-4 h-4"></i> Carte des régions viticoles
+              <i data-lucide="map-pin" class="w-4 h-4"></i> Carte de ma cave par régions
             </h3>
-            <p id="stats-map-summary" class="text-[11px] text-zinc-400 mt-0.5">Clique sur un cercle pour découvrir les bouteilles de la région</p>
+            <p id="stats-map-summary" class="text-[11px] text-zinc-400 mt-0.5">Cercles proportionnels au stock</p>
           </div>
-          <button type="button" onclick="fitStatsMapBounds()" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-zinc-200 flex items-center gap-1.5 transition">
-            <i data-lucide="crosshair" class="w-3.5 h-3.5 text-gold"></i> Recentrer
+          <button type="button" onclick="fitStatsMapBounds()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs text-zinc-200 flex items-center gap-1.5 transition">
+            <i data-lucide="locate-fixed" class="w-3.5 h-3.5 text-gold"></i> Recentrer
           </button>
         </div>
-        <div id="stats-wine-map" class="w-full h-[330px] sm:h-[400px] rounded-xl overflow-hidden border border-white/10 z-0"></div>
+        <div id="stats-wine-map" class="w-full h-72 sm:h-80 rounded-2xl overflow-hidden border border-white/10 z-0"></div>
       </div>
 
-      <!-- 3. ÉVOLUTION DU STOCK & ENTRÉES / SORTIES -->
+      <!-- 3. Évolution du stock + Entrées & Sorties -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="glass-card rounded-2xl p-5 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-sm font-semibold text-gold uppercase tracking-wider flex items-center gap-2">
-              <i data-lucide="activity" class="w-4 h-4"></i> Évolution du stock
-            </h3>
+            <h3 class="text-sm font-semibold text-gold uppercase tracking-wider">Évolution du stock</h3>
             <div id="stock-range-pills" class="bg-obsidian/80 border border-white/10 rounded-xl p-0.5 flex text-[11px]">
-              <button type="button" data-range="1Y" onclick="setStatsStockRange('1Y')" class="px-2.5 py-1 rounded-lg font-medium transition">1A</button>
-              <button type="button" data-range="3Y" onclick="setStatsStockRange('3Y')" class="px-2.5 py-1 rounded-lg font-medium transition">3A</button>
-              <button type="button" data-range="5Y" onclick="setStatsStockRange('5Y')" class="px-2.5 py-1 rounded-lg font-medium transition">5A</button>
-              <button type="button" data-range="MAX" onclick="setStatsStockRange('MAX')" class="px-2.5 py-1 rounded-lg font-medium transition">MAX</button>
+              <button data-range="1Y" onclick="setStatsStockRange('1Y')" class="px-2.5 py-1 rounded-lg font-medium transition">1A</button>
+              <button data-range="3Y" onclick="setStatsStockRange('3Y')" class="px-2.5 py-1 rounded-lg font-medium transition">3A</button>
+              <button data-range="5Y" onclick="setStatsStockRange('5Y')" class="px-2.5 py-1 rounded-lg font-medium transition">5A</button>
+              <button data-range="MAX" onclick="setStatsStockRange('MAX')" class="px-2.5 py-1 rounded-lg font-medium transition">MAX</button>
             </div>
           </div>
-          <div class="relative h-56 w-full">
+          <div class="h-52 w-full">
             <canvas id="chart-stock-evolution"></canvas>
           </div>
         </div>
 
-        <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="glass-card rounded-2xl p-5 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-sm font-semibold text-gold uppercase tracking-wider flex items-center gap-2">
-              <i data-lucide="arrow-left-right" class="w-4 h-4"></i> Entrées & Sorties
-            </h3>
+            <div>
+              <h3 class="text-sm font-semibold text-gold uppercase tracking-wider">Entrées &amp; Sorties</h3>
+              <div class="flex items-center gap-3 text-[11px] mt-0.5">
+                <span class="text-emerald-400">Entrées : <strong id="stats-io-in-total">+0 btl</strong></span>
+                <span class="text-rose-400">Sorties : <strong id="stats-io-out-total">-0 btl</strong></span>
+              </div>
+            </div>
             <div id="io-period-pills" class="bg-obsidian/80 border border-white/10 rounded-xl p-0.5 flex text-[11px]">
-              <button type="button" data-period="month" onclick="setStatsIOPeriod('month')" class="px-2.5 py-1 rounded-lg font-medium transition">Mois</button>
-              <button type="button" data-period="quarter" onclick="setStatsIOPeriod('quarter')" class="px-2.5 py-1 rounded-lg font-medium transition">Trimestre</button>
-              <button type="button" data-period="year" onclick="setStatsIOPeriod('year')" class="px-2.5 py-1 rounded-lg font-medium transition">Année</button>
+              <button data-period="month" onclick="setStatsIOPeriod('month')" class="px-2.5 py-1 rounded-lg font-medium transition">Mois</button>
+              <button data-period="quarter" onclick="setStatsIOPeriod('quarter')" class="px-2.5 py-1 rounded-lg font-medium transition">Trim.</button>
+              <button data-period="year" onclick="setStatsIOPeriod('year')" class="px-2.5 py-1 rounded-lg font-medium transition">Année</button>
             </div>
           </div>
-          <div class="flex items-center gap-4 text-[11px] text-zinc-400">
-            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-400 inline-block"></span> Entrées : <strong id="stats-io-in-total" class="text-white">0</strong></span>
-            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-burgundy inline-block border border-rose-400/50"></span> Sorties : <strong id="stats-io-out-total" class="text-white">0</strong></span>
-          </div>
-          <div class="relative h-52 w-full">
+          <div class="h-52 w-full">
             <canvas id="chart-io-flow"></canvas>
           </div>
         </div>
       </div>
 
-      <!-- 4. CALENDRIER DE GARDE (À BOIRE EN PRIORITÉ) & MES DERNIÈRES ENTRÉES -->
+      <!-- 4. Calendrier de garde ("À boire en priorité") + Mes dernières entrées -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3 border-amber-400/20">
+        <div class="glass-card rounded-2xl p-5 space-y-3 border-amber-400/20">
           <div class="flex items-center justify-between gap-2">
-            <h3 class="text-sm font-semibold text-amber-300 uppercase tracking-wider flex items-center gap-2">
-              <i data-lucide="clock" class="w-4 h-4"></i> À boire en priorité
+            <h3 class="text-sm font-semibold text-gold uppercase tracking-wider flex items-center gap-2">
+              <i data-lucide="hourglass" class="w-4 h-4"></i> À boire en priorité
             </h3>
-            <span id="stats-priority-count" class="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-200">0</span>
+            <span id="stats-priority-count" class="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 font-mono">0 btl</span>
           </div>
           <div id="stats-priority-list" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div>
         </div>
 
-        <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="glass-card rounded-2xl p-5 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <h3 class="text-sm font-semibold text-gold uppercase tracking-wider flex items-center gap-2">
-              <i data-lucide="calendar-plus" class="w-4 h-4"></i> Mes dernières entrées
+              <i data-lucide="clock" class="w-4 h-4"></i> Mes dernières entrées
             </h3>
-            <span class="text-[11px] text-zinc-400">Chronologique</span>
+            <span class="text-[11px] text-zinc-500">Chronologique</span>
           </div>
           <div id="stats-recent-list" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div>
         </div>
       </div>
 
-      <!-- 5. RÉPARTITIONS CLASSIQUES -->
+      <!-- 5. Répartitions classiques -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div class="glass-card rounded-2xl p-5 space-y-3">
           <h3 class="text-sm font-semibold text-gold uppercase tracking-wider">Répartition par robe</h3>
@@ -1000,20 +1002,17 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 6B: MODE CARTE INVITÉS (ÉTAPE 4) ==================== -->
+    <!-- ==================== TAB 6B: GUEST WINE MENU (ÉTAPE 4) ==================== -->
     <section id="tab-guestmenu" class="tab-panel hidden max-w-4xl mx-auto space-y-5">
-      <div class="glass-card rounded-3xl p-6 sm:p-8 border-gold/30 text-center relative overflow-hidden">
-        <div class="absolute inset-0 bg-gradient-to-b from-burgundy/15 via-transparent to-gold/5 pointer-events-none"></div>
-        <div class="relative z-10 space-y-2">
-          <p class="text-[11px] uppercase tracking-[0.28em] text-gold/90">Carte des Vins</p>
-          <h2 id="guest-menu-title" class="font-serif text-3xl sm:text-4xl font-bold text-white tracking-wide">La Table de Vivien</h2>
-          <p class="text-xs sm:text-sm text-zinc-400 italic max-w-lg mx-auto">
-            Sélection de bouteilles prêtes à la dégustation (Maturité &amp; Apogée) — présentée sans prix pour vos invités.
-          </p>
-          <div class="pt-3 flex flex-wrap items-center justify-center gap-2">
-            <span id="guest-menu-count" class="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs text-zinc-300">0 cuvées</span>
-            <button onclick="openPdfStudio('menu')" class="gold-btn px-4 py-1.5 rounded-full text-xs flex items-center gap-1.5">
-              <i data-lucide="printer" class="w-3.5 h-3.5"></i> Studio d'Export PDF
+      <div class="glass-card rounded-3xl p-6 sm:p-8 text-center border-gold/30 relative overflow-hidden">
+        <div class="flex flex-col items-center space-y-2">
+          <span class="text-[11px] uppercase tracking-[0.28em] text-gold font-medium">Carte des Vins • Invités</span>
+          <h2 id="guest-menu-title" class="font-serif text-3xl sm:text-4xl font-bold text-white">La Table de Vivien</h2>
+          <p class="text-xs text-zinc-400 max-w-md">Sélection de bouteilles prêtes à la dégustation (Maturité &amp; Apogée) — cliquez sur une cuvée pour découvrir ses arômes et accords.</p>
+          <div class="flex flex-wrap items-center justify-center gap-2 pt-3">
+            <span id="guest-menu-count" class="text-[11px] px-3 py-1 rounded-full bg-gold/10 border border-gold/30 text-gold font-mono">0 cuvée(s) prête(s)</span>
+            <button type="button" onclick="openPdfStudio('menu')" class="gold-btn px-4 py-1.5 rounded-full text-xs flex items-center gap-1.5">
+              <i data-lucide="printer" class="w-3.5 h-3.5"></i> Studio PDF
             </button>
           </div>
         </div>
@@ -1269,11 +1268,10 @@
             <span id="auth-verified-badge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border"></span>
           </div>
 
-          <!-- Unverified email callout -->
-          <div id="auth-unverified-box" class="hidden rounded-xl bg-amber-400/10 border border-amber-400/30 p-3 space-y-2 text-[11px]">
-            <p class="text-amber-200 leading-relaxed">Ton adresse e-mail n'est pas encore confirmée. Pense à vérifier ta boîte de réception (et tes spams).</p>
+          <div id="auth-unverified-box" class="hidden pt-2 border-t border-white/10 space-y-2 text-[11px]">
+            <p class="text-amber-300 leading-snug">Ton adresse e-mail n'est pas encore confirmée. Clique sur le lien reçu par e-mail (vérifie aussi tes spams).</p>
             <div class="flex flex-wrap gap-2">
-              <button type="button" id="btn-resend-verif" onclick="handleResendVerification()" class="px-3 py-1.5 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 text-amber-200 font-medium transition">
+              <button type="button" id="btn-resend-verif" onclick="handleResendVerification()" class="px-3 py-1.5 rounded-lg bg-gold/15 hover:bg-gold/25 border border-gold/30 text-gold font-medium transition">
                 Renvoyer l'e-mail
               </button>
               <button type="button" onclick="handleRefreshVerificationStatus()" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-zinc-200 transition">
@@ -1434,6 +1432,78 @@
         <button onclick="resolveUnsavedModal('cancel')" class="w-full py-2 rounded-xl text-xs text-zinc-400 hover:text-white transition">
           Continuer l'édition
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== AI BOTTLE PHOTO FINDER MODAL ==================== -->
+  <div id="photo-finder-modal" class="hidden fixed inset-0 z-[65] bg-black/85 backdrop-blur-md flex items-start sm:items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="glass-card rounded-3xl max-w-2xl w-full max-h-[88dvh] my-auto flex flex-col overflow-hidden border-gold/30 shadow-2xl">
+      <!-- Header -->
+      <div class="px-5 py-4 border-b border-white/10 bg-cellar/80 flex items-start justify-between gap-3 shrink-0">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="inline-flex items-center gap-1 text-[11px] uppercase tracking-wider text-gold font-semibold">
+              <i data-lucide="image-plus" class="w-3.5 h-3.5"></i> Chercheur de photo IA
+            </span>
+            <span id="pf-batch-badge" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-gold/15 border border-gold/35 text-gold font-mono">1 / 1</span>
+          </div>
+          <h3 id="pf-wine-title" class="font-serif text-lg sm:text-xl font-bold text-white truncate mt-0.5">Domaine</h3>
+          <p id="pf-wine-sub" class="text-xs text-zinc-400 truncate"></p>
+        </div>
+        <button onclick="requestCloseModal('photo-finder-modal')" class="p-2 rounded-full bg-white/10 hover:bg-white/20 text-zinc-200 shrink-0" title="Fermer (Échap)">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Body -->
+      <div class="flex-1 overflow-y-auto p-5 space-y-4">
+        <!-- Status / Loader -->
+        <div id="pf-status-bar" class="hidden rounded-xl bg-gold/10 border border-gold/30 px-3.5 py-2.5 text-xs text-gold flex items-center gap-2.5">
+          <i data-lucide="loader-2" class="w-4 h-4 animate-spin shrink-0"></i>
+          <span id="pf-status-text">Recherche de photos réelles de la bouteille...</span>
+        </div>
+
+        <!-- Candidate Photos Grid -->
+        <div id="pf-candidates-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+
+        <!-- Empty / Fallback State -->
+        <div id="pf-empty-box" class="hidden rounded-2xl bg-obsidian/70 border border-white/10 p-5 text-center space-y-3">
+          <p id="pf-empty-msg" class="text-xs text-zinc-300">Aucune photo directe n'a pu être chargée automatiquement pour cette cuvée.</p>
+          <p class="text-[11px] text-zinc-400">Tu peux relancer la recherche, ou ouvrir Google Images, copier l'image et faire <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-zinc-200">Cmd/Ctrl+V</kbd> ici.</p>
+        </div>
+
+        <!-- Quick Manual URL / Google Images Fallback -->
+        <div class="rounded-2xl bg-obsidian/60 border border-white/10 p-3.5 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400">
+            <span>Astuce : tu peux aussi coller une image (<kbd class="px-1 py-0.5 rounded bg-white/10 text-zinc-200">Cmd/Ctrl+V</kbd>) ou son lien direct</span>
+            <button type="button" onclick="openGoogleImagesFromPhotoFinder()" class="text-gold hover:underline flex items-center gap-1 shrink-0">
+              <i data-lucide="external-link" class="w-3 h-3"></i> Google Images
+            </button>
+          </div>
+          <div class="flex gap-2">
+            <input id="pf-custom-url" type="url" class="input-dark py-2 text-xs" placeholder="https://... (coller l'URL d'une image)" onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomUrlToPhotoFinder();}" />
+            <button type="button" onclick="addCustomUrlToPhotoFinder()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs text-white shrink-0">Charger</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer Actions -->
+      <div class="px-5 py-3.5 border-t border-white/10 bg-cellar/80 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2">
+          <button type="button" id="pf-btn-retry" onclick="runPhotoFinderSearch(true)" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs text-zinc-200 flex items-center gap-1.5 transition">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-gold"></i> Relancer
+          </button>
+          <button type="button" id="pf-btn-skip" onclick="skipBatchPhotoFinder()" class="hidden px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-zinc-300 transition">
+            Passer →
+          </button>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="requestCloseModal('photo-finder-modal')" class="px-3.5 py-2 rounded-xl text-xs text-zinc-400 hover:text-white">Fermer</button>
+          <button type="button" id="pf-btn-validate" onclick="confirmPhotoFinderSelection()" disabled class="gold-btn disabled:opacity-40 disabled:cursor-not-allowed px-5 py-2 rounded-xl text-xs flex items-center gap-1.5">
+            <i data-lucide="check" class="w-3.5 h-3.5"></i> Valider cette photo
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -2108,6 +2178,7 @@
       else if (modalId === 'drink-modal') closeDrinkModal();
       else if (modalId === 'auth-modal') closeAuthModal();
       else if (modalId === 'pdf-studio-modal') closePdfStudio();
+      else if (modalId === 'photo-finder-modal') closePhotoFinderModal();
     }
 
     function requestCloseModal(modalId) {
@@ -2142,7 +2213,7 @@
     }
 
     function setupModalErgonomics() {
-      const modalIds = ['wine-modal', 'drink-modal', 'auth-modal', 'pdf-studio-modal'];
+      const modalIds = ['wine-modal', 'drink-modal', 'auth-modal', 'pdf-studio-modal', 'photo-finder-modal'];
       modalIds.forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
@@ -2173,6 +2244,9 @@
         if (isModalOpen('unsaved-modal')) {
           e.preventDefault();
           resolveUnsavedModal('cancel');
+        } else if (isModalOpen('photo-finder-modal')) {
+          e.preventDefault();
+          requestCloseModal('photo-finder-modal');
         } else if (isModalOpen('drink-modal')) {
           e.preventDefault();
           requestCloseModal('drink-modal');
@@ -3527,7 +3601,7 @@
             <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Portrait IA
           </button>
           <button onclick="aiGeneratePairings('${w.id}')" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs text-white flex items-center gap-1.5"><i data-lucide="utensils" class="w-3.5 h-3.5 text-gold"></i> Accords</button>
-          <button onclick="searchGoogleImageForWine('${w.id}')" class="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-zinc-300">Trouver photo</button>
+          <button onclick="openPhotoFinderModal('${w.id}')" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-xs text-zinc-200 flex items-center gap-1.5"><i data-lucide="image-plus" class="w-3.5 h-3.5 text-gold"></i> Trouver photo IA</button>
           <div class="ml-auto flex items-center gap-2">
             <button onclick="editWine('${w.id}')" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs text-white">Modifier</button>
             <button onclick="deleteWine('${w.id}')" class="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-xs text-rose-300">Supprimer</button>
@@ -3713,7 +3787,11 @@
           const file = item.getAsFile();
           const reader = new FileReader();
           reader.onload = async (ev) => {
-            if (state.activeModalWineId) {
+            if (isModalOpen('photo-finder-modal')) {
+              const thumb = await resizeImageDataUrl(ev.target.result, 420);
+              addDirectCandidateToPhotoFinder(thumb, 'Image collée');
+              showToast('Image collée ! Clique sur « Valider cette photo ».');
+            } else if (state.activeModalWineId) {
               const thumb = await resizeImageDataUrl(ev.target.result, 420);
               const w = state.wines.find(x => x.id === state.activeModalWineId);
               if (w) { w.photo = thumb; await saveToCloud(); openWineModal(w.id); renderInventory(); showToast('Photo collée sur la fiche !'); }
@@ -3860,11 +3938,11 @@
     // =========================================================================
     // 9. GEMINI API ENGINE (with gemini-3-flash-preview + fallback + Google Search)
     // =========================================================================
-    async function callGeminiAPI(parts, forceJson = false, useSearch = false) {
+    async function callGeminiAPIWithMeta(parts, forceJson = false, useSearch = false) {
       const key = (state.geminiApiKey || APP_CONFIG.geminiApiKey || '').trim();
       if (!key) {
         showToast('Ajoute ta clé API Gemini dans Paramètres', 'error');
-        throw new Error('Clé API Gemini manquante');
+        throw new Error('Clé API Gemini manquante (ajoute-la dans Paramètres)');
       }
 
       const models = ['gemini-3-flash-preview', 'gemini-2.5-flash'];
@@ -3889,9 +3967,17 @@
             body: JSON.stringify(body)
           });
           const data = await res.json();
-          if (res.ok && data.candidates?.[0]?.content?.parts?.length) {
-            const textPart = data.candidates[0].content.parts.map(p => p.text || '').join('\n').trim();
-            if (textPart) return textPart;
+          const cand = data.candidates?.[0];
+          if (res.ok && cand?.content?.parts?.length) {
+            const textPart = cand.content.parts.map(p => p.text || '').join('\n').trim();
+            const groundingUrls = [];
+            const chunks = cand.groundingMetadata?.groundingChunks || [];
+            chunks.forEach(ch => {
+              if (ch?.web?.uri) {
+                groundingUrls.push({ url: ch.web.uri, title: ch.web.title || 'Web' });
+              }
+            });
+            if (textPart) return { text: textPart, groundingUrls };
           }
           lastErr = data.error?.message || `HTTP ${res.status}`;
         }
@@ -3899,8 +3985,16 @@
       throw new Error(lastErr || 'Erreur Gemini API');
     }
 
+    async function callGeminiAPI(parts, forceJson = false, useSearch = false) {
+      const res = await callGeminiAPIWithMeta(parts, forceJson, useSearch);
+      return res.text;
+    }
+
     function parseJsonFromGemini(raw) {
-      const cleaned = String(raw || '').replace(/```json/gi, '').replace(/```/g, '').trim();
+      const cleaned = String(raw || '')
+        .replace(new RegExp('\\x60\\x60\\x60json', 'gi'), '')
+        .replace(new RegExp('\\x60\\x60\\x60', 'g'), '')
+        .trim();
       const start = cleaned.indexOf('{');
       const end = cleaned.lastIndexOf('}');
       if (start === -1 || end === -1) throw new Error('Réponse JSON introuvable');
@@ -4237,6 +4331,571 @@ ${listText}`
       } catch (e) {
         out.textContent = `Erreur IA : ${e.message}`;
       }
+    }
+
+    // =========================================================================
+    // 9B. CHERCHEUR AUTOMATIQUE DE PHOTOS IA (AVEC VALIDATION & MODE LOT)
+    // =========================================================================
+    const photoFinderState = {
+      mode: 'wine', // 'wine' | 'form' | 'batch'
+      wineId: null,
+      wineObj: null,
+      batchQueue: [],
+      batchIndex: 0,
+      candidates: [], // { id, displayUrl, originalUrl, source, dataUrl, corsClean }
+      selectedId: null,
+      searchToken: 0,
+      savedCount: 0
+    };
+
+    function openPhotoFinderModal(wineId) {
+      const w = state.wines.find(x => x.id === wineId);
+      if (!w) return;
+      photoFinderState.mode = 'wine';
+      photoFinderState.wineId = w.id;
+      photoFinderState.wineObj = w;
+      photoFinderState.batchQueue = [];
+      photoFinderState.batchIndex = 0;
+      photoFinderState.savedCount = 0;
+      launchPhotoFinderUI();
+    }
+
+    function openPhotoFinderForForm() {
+      const domaine = document.getElementById('f-domaine')?.value.trim() || '';
+      if (!domaine) {
+        showToast("Entre d'abord le nom du Château / Domaine", 'error');
+        return;
+      }
+      photoFinderState.mode = 'form';
+      photoFinderState.wineId = null;
+      photoFinderState.wineObj = {
+        domaine,
+        cuvee: document.getElementById('f-cuvee')?.value.trim() || '',
+        appellation: document.getElementById('f-appellation')?.value.trim() || '',
+        region: document.getElementById('f-region')?.value.trim() || '',
+        pays: document.getElementById('f-pays')?.value.trim() || '',
+        millesime: document.getElementById('f-millesime')?.value || '',
+        couleur: document.getElementById('f-couleur')?.value || 'Rouge'
+      };
+      photoFinderState.batchQueue = [];
+      photoFinderState.batchIndex = 0;
+      launchPhotoFinderUI();
+    }
+
+    function openBatchPhotoFinder() {
+      const missing = state.wines.filter(w => !w.photo);
+      if (!missing.length) {
+        showToast('Toutes tes bouteilles ont déjà une photo !');
+        return;
+      }
+      photoFinderState.mode = 'batch';
+      photoFinderState.batchQueue = missing.map(w => w.id);
+      photoFinderState.batchIndex = 0;
+      photoFinderState.savedCount = 0;
+      photoFinderState.wineId = missing[0].id;
+      photoFinderState.wineObj = missing[0];
+      launchPhotoFinderUI();
+    }
+
+    function launchPhotoFinderUI() {
+      const w = photoFinderState.wineObj;
+      if (!w) return;
+      photoFinderState.candidates = [];
+      photoFinderState.selectedId = null;
+
+      const titleEl = document.getElementById('pf-wine-title');
+      const subEl = document.getElementById('pf-wine-sub');
+      const badgeEl = document.getElementById('pf-batch-badge');
+      const skipBtn = document.getElementById('pf-btn-skip');
+      const customInp = document.getElementById('pf-custom-url');
+
+      if (titleEl) titleEl.textContent = `${w.domaine || ''} ${w.millesime || ''}`.trim();
+      if (subEl) subEl.textContent = [w.cuvee, w.appellation, w.region, w.couleur].filter(Boolean).join(' • ');
+      if (customInp) customInp.value = '';
+
+      const isBatch = photoFinderState.mode === 'batch';
+      if (badgeEl) {
+        badgeEl.classList.toggle('hidden', !isBatch);
+        if (isBatch) badgeEl.textContent = `${photoFinderState.batchIndex + 1} / ${photoFinderState.batchQueue.length}`;
+      }
+      if (skipBtn) skipBtn.classList.toggle('hidden', !isBatch);
+
+      renderPhotoFinderCandidates();
+      document.getElementById('photo-finder-modal')?.classList.remove('hidden');
+      lucide.createIcons();
+      runPhotoFinderSearch(false);
+    }
+
+    function closePhotoFinderModal() {
+      photoFinderState.searchToken++;
+      document.getElementById('photo-finder-modal')?.classList.add('hidden');
+    }
+
+    function openGoogleImagesFromPhotoFinder() {
+      const w = photoFinderState.wineObj;
+      if (!w) return;
+      const q = encodeURIComponent(`${w.domaine || ''} ${w.cuvee || ''} ${w.millesime || ''} bouteille vin`.trim());
+      window.open(`https://www.google.com/search?tbm=isch&q=${q}`, '_blank');
+    }
+
+    function setPhotoFinderStatus(visible, text = '') {
+      const bar = document.getElementById('pf-status-bar');
+      const txt = document.getElementById('pf-status-text');
+      if (bar) bar.classList.toggle('hidden', !visible);
+      if (txt && text) txt.textContent = text;
+    }
+
+    function buildProxiedImageUrl(rawUrl) {
+      return `https://wsrv.nl/?url=${encodeURIComponent(rawUrl)}&w=420&h=560&fit=inside&output=jpg&q=85`;
+    }
+
+    function imageToCompressedDataUrl(imgEl, maxDim = 420) {
+      const w = imgEl.naturalWidth || 300;
+      const h = imgEl.naturalHeight || 400;
+      const scale = Math.min(1, maxDim / Math.max(w, h));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(w * scale));
+      c.height = Math.max(1, Math.round(h * scale));
+      c.getContext('2d').drawImage(imgEl, 0, 0, c.width, c.height);
+      return c.toDataURL('image/jpeg', 0.84);
+    }
+
+    /**
+     * Pre-tests a candidate URL in the browser:
+     * 1) Tries via wsrv.nl (CORS-clean, bypasses hotlink blocks & allows saving permanently to Cloud).
+     * 2) Falls back to direct no-referrer load if proxy fails.
+     */
+    function testLoadImageUrl(rawUrl, sourceLabel = 'Web') {
+      return new Promise((resolve) => {
+        if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) { resolve(null); return; }
+        let settled = false;
+        const finish = (val) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve(val);
+        };
+        const timer = setTimeout(() => finish(null), 6500);
+
+        // Attempt 1: CORS-enabled image proxy (wsrv.nl)
+        const proxyImg = new Image();
+        proxyImg.crossOrigin = 'anonymous';
+        proxyImg.onload = () => {
+          if (proxyImg.naturalWidth < 70 || proxyImg.naturalHeight < 70) {
+            finish(null);
+            return;
+          }
+          let dataUrl = '';
+          try { dataUrl = imageToCompressedDataUrl(proxyImg, 420); } catch (e) {}
+          finish({
+            id: `cand_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            displayUrl: dataUrl || buildProxiedImageUrl(rawUrl),
+            originalUrl: rawUrl,
+            dataUrl,
+            corsClean: Boolean(dataUrl),
+            source: sourceLabel
+          });
+        };
+        proxyImg.onerror = () => {
+          // Attempt 2: direct image with no-referrer
+          const directImg = new Image();
+          directImg.referrerPolicy = 'no-referrer';
+          directImg.onload = () => {
+            if (directImg.naturalWidth < 70 || directImg.naturalHeight < 70) {
+              finish(null);
+              return;
+            }
+            finish({
+              id: `cand_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+              displayUrl: rawUrl,
+              originalUrl: rawUrl,
+              dataUrl: '',
+              corsClean: false,
+              source: sourceLabel
+            });
+          };
+          directImg.onerror = () => finish(null);
+          directImg.src = rawUrl;
+        };
+        proxyImg.src = buildProxiedImageUrl(rawUrl);
+      });
+    }
+
+    function extractCandidateUrlsFromText(rawText) {
+      const imageUrls = [];
+      const pageUrls = [];
+      const seenImg = new Set();
+      const seenPage = new Set();
+
+      const isDirectImageUrl = (u) => /\.(?:jpg|jpeg|png|webp)(?:\?|$)/i.test(u) || /images\.vivino\.com/i.test(u);
+      const isBadUrl = (u) => /google\.com\/search|facebook\.com|instagram\.com|youtube\.com|twitter\.com|x\.com|tiktok\.com/i.test(u);
+
+      const pushImg = (u, source = 'Web') => {
+        const clean = String(u || '').trim().replace(/[),.;"']+$/, '');
+        if (!/^https?:\/\//i.test(clean) || isBadUrl(clean) || seenImg.has(clean)) return;
+        seenImg.add(clean);
+        imageUrls.push({ url: clean, source });
+      };
+
+      const pushPage = (u, source = 'Web') => {
+        const clean = String(u || '').trim().replace(/[),.;"']+$/, '');
+        if (!/^https?:\/\//i.test(clean) || isBadUrl(clean) || seenPage.has(clean)) return;
+        seenPage.add(clean);
+        pageUrls.push({ url: clean, source });
+      };
+
+      try {
+        const parsed = parseJsonFromGemini(rawText);
+        if (Array.isArray(parsed.images)) {
+          parsed.images.forEach(item => {
+            const u = typeof item === 'string' ? item : item?.url;
+            const s = (typeof item === 'object' && item?.source) ? item.source : 'Web';
+            if (u) {
+              if (isDirectImageUrl(u)) pushImg(u, s);
+              else pushPage(u, s);
+            }
+          });
+        }
+        if (Array.isArray(parsed.pages)) {
+          parsed.pages.forEach(item => {
+            const u = typeof item === 'string' ? item : item?.url;
+            const s = (typeof item === 'object' && item?.source) ? item.source : 'Caviste';
+            if (u) {
+              if (isDirectImageUrl(u)) pushImg(u, s);
+              else pushPage(u, s);
+            }
+          });
+        }
+      } catch (e) {}
+
+      // Also scan raw text for direct image URLs
+      const imgMatches = String(rawText || '').match(/https?:\/\/[^\s"'<>]+\.(?:jpg|jpeg|png|webp)(?:\?[^\s"'<>]*)?/gi) || [];
+      imgMatches.forEach(u => pushImg(u, 'Web'));
+
+      const vivinoMatches = String(rawText || '').match(/https?:\/\/images\.vivino\.com\/[^\s"'<>]+/gi) || [];
+      vivinoMatches.forEach(u => pushImg(u, 'Vivino'));
+
+      return { imageUrls: imageUrls.slice(0, 8), pageUrls: pageUrls.slice(0, 8) };
+    }
+
+    function isLikelyLogoImage(url) {
+      return /logo|favicon|sprite|avatar|icon|banner|placeholder|default[-_]image/i.test(String(url || ''));
+    }
+
+    function getHostLabel(url, fallback = 'Web') {
+      try {
+        const host = new URL(url).hostname.replace(/^www\./, '');
+        if (host.includes('vertexaisearch')) return fallback;
+        return host.split('.')[0].charAt(0).toUpperCase() + host.split('.')[0].slice(1);
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    /**
+     * Extracts the main product image (og:image) from any wine webpage
+     * using Microlink (follows redirects) with AllOrigins HTML fallback.
+     */
+    async function extractImageFromProductPage(pageUrl, fallbackSource = 'Web') {
+      try {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 6000);
+        const res = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(pageUrl)}`, { signal: ctrl.signal });
+        clearTimeout(t);
+        if (res.ok) {
+          const data = await res.json();
+          const imgUrl = data?.data?.image?.url;
+          const realUrl = data?.data?.url || pageUrl;
+          if (imgUrl && !isLikelyLogoImage(imgUrl)) {
+            return { url: imgUrl, source: getHostLabel(realUrl, fallbackSource) };
+          }
+        }
+      } catch (e) {}
+
+      // Fallback: AllOrigins HTML og:image parser
+      try {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 6000);
+        const res = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(pageUrl)}`, { signal: ctrl.signal });
+        clearTimeout(t);
+        if (res.ok) {
+          const data = await res.json();
+          const html = String(data?.contents || '');
+          const m = html.match(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]+content=["']([^"']+)["']/i)
+            || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["'](?:og:image|twitter:image)["']/i);
+          if (m && m[1] && /^https?:\/\//i.test(m[1]) && !isLikelyLogoImage(m[1])) {
+            return { url: m[1], source: getHostLabel(pageUrl, fallbackSource) };
+          }
+        }
+      } catch (e) {}
+
+      return null;
+    }
+
+    /**
+     * Bonus zero-key fallback: searches OpenFoodFacts for matching wine bottles.
+     */
+    async function searchOpenFoodFactsBottleImages(wine) {
+      try {
+        const q = `${wine.domaine || ''} ${wine.cuvee || ''} ${wine.appellation || ''}`.trim();
+        if (!q) return [];
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 5000);
+        const url = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=6&fields=product_name,brands,image_front_url,image_url`;
+        const res = await fetch(url, { signal: ctrl.signal });
+        clearTimeout(t);
+        if (!res.ok) return [];
+        const data = await res.json();
+        const domWord = (wine.domaine || '').toLowerCase().split(/\s+/).find(w => w.length >= 4) || '';
+        const out = [];
+        (data.products || []).forEach(p => {
+          const img = p.image_front_url || p.image_url;
+          const hay = `${p.product_name || ''} ${p.brands || ''}`.toLowerCase();
+          if (img && (!domWord || hay.includes(domWord))) {
+            out.push({ url: img, source: 'OpenFoodFacts' });
+          }
+        });
+        return out.slice(0, 3);
+      } catch (e) {
+        return [];
+      }
+    }
+
+    async function runPhotoFinderSearch(isRetry = false) {
+      const w = photoFinderState.wineObj;
+      if (!w) return;
+      const token = ++photoFinderState.searchToken;
+
+      photoFinderState.candidates = [];
+      photoFinderState.selectedId = null;
+      const emptyBox = document.getElementById('pf-empty-box');
+      const emptyMsg = document.getElementById('pf-empty-msg');
+      if (emptyBox) emptyBox.classList.add('hidden');
+      if (emptyMsg) emptyMsg.textContent = "Aucune photo directe n'a pu être chargée automatiquement pour cette cuvée.";
+      renderPhotoFinderCandidates();
+      setPhotoFinderStatus(true, isRetry
+        ? `Nouvelle recherche Web élargie pour ${w.domaine}...`
+        : `Recherche Web de la bouteille ${w.domaine} ${w.millesime || ''}...`
+      );
+
+      const retryBtn = document.getElementById('pf-btn-retry');
+      if (retryBtn) retryBtn.disabled = true;
+
+      const addedUrls = new Set();
+      const tryAddImage = async (imgUrl, sourceLabel) => {
+        if (!imgUrl || addedUrls.has(imgUrl) || isLikelyLogoImage(imgUrl)) return;
+        addedUrls.add(imgUrl);
+        const loaded = await testLoadImageUrl(imgUrl, sourceLabel);
+        if (token !== photoFinderState.searchToken || !loaded) return;
+        if (photoFinderState.candidates.length >= 6) return;
+        photoFinderState.candidates.push(loaded);
+        if (!photoFinderState.selectedId) {
+          photoFinderState.selectedId = loaded.id;
+        }
+        renderPhotoFinderCandidates();
+      };
+
+      try {
+        // 1. Start OpenFoodFacts search in parallel (works even without Gemini key)
+        const offPromise = searchOpenFoodFactsBottleImages(w).then(items =>
+          Promise.all(items.map(it => tryAddImage(it.url, it.source)))
+        );
+
+        const hasKey = Boolean((state.geminiApiKey || APP_CONFIG.geminiApiKey || '').trim());
+        if (!hasKey) {
+          await offPromise;
+          if (token !== photoFinderState.searchToken) return;
+          setPhotoFinderStatus(false);
+          if (!photoFinderState.candidates.length) {
+            if (emptyMsg) emptyMsg.textContent = "Ajoute ta clé API Gemini dans Paramètres pour activer la recherche Web complète (Vivino, cavistes, domaines), ou colle directement une image avec Cmd/Ctrl+V.";
+            emptyBox?.classList.remove('hidden');
+          }
+          return;
+        }
+
+        // 2. Gemini Google Search to find real product pages & direct bottle images
+        const queryDesc = `${w.domaine || ''} ${w.cuvee || ''} ${w.appellation || ''} ${w.region || ''} ${w.millesime || ''} (${w.couleur || 'vin'})`.trim();
+        const extraHint = isRetry
+          ? "Élargis la recherche à d'autres millésimes du même domaine/cuvée."
+          : "Privilégie Vivino, Wine-Searcher, Mondovino, Manor, Millésima, QoQa ou des cavistes suisses/français/italiens.";
+
+        const { text: raw, groundingUrls } = await callGeminiAPIWithMeta([{
+          text: `Recherche sur le Web des pages produits de ce vin pour récupérer la photo de sa bouteille :
+"${queryDesc}"
+${extraHint}
+Renvoie UNIQUEMENT un objet JSON valide (sans texte autour) listant les vraies URLs trouvées (pages produits et/ou images directes) :
+{"pages": [{"url": "https://...", "source": "Vivino / Caviste"}], "images": [{"url": "https://...", "source": "Vivino"}]}`
+        }], true, true);
+
+        if (token !== photoFinderState.searchToken) return;
+
+        const { imageUrls, pageUrls } = extractCandidateUrlsFromText(raw);
+
+        // Merge verified Google Search grounding URLs (these are 100% real live pages!)
+        const allPages = [...pageUrls];
+        const seenPages = new Set(allPages.map(p => p.url));
+        (groundingUrls || []).forEach(g => {
+          if (g.url && !seenPages.has(g.url)) {
+            seenPages.add(g.url);
+            allPages.push({ url: g.url, source: g.title || 'Web' });
+          }
+        });
+
+        setPhotoFinderStatus(true, `Extraction des photos depuis ${Math.min(6, allPages.length) + imageUrls.length} source(s) Web...`);
+
+        // 3. Test direct images + extract og:image from product pages in parallel
+        const tasks = [
+          offPromise,
+          ...imageUrls.map(it => tryAddImage(it.url, it.source)),
+          ...allPages.slice(0, 6).map(async (p) => {
+            const extracted = await extractImageFromProductPage(p.url, p.source);
+            if (extracted && token === photoFinderState.searchToken) {
+              await tryAddImage(extracted.url, extracted.source);
+            }
+          })
+        ];
+
+        await Promise.allSettled(tasks);
+
+        if (token !== photoFinderState.searchToken) return;
+        setPhotoFinderStatus(false);
+        if (!photoFinderState.candidates.length) {
+          emptyBox?.classList.remove('hidden');
+        }
+      } catch (e) {
+        if (token !== photoFinderState.searchToken) return;
+        setPhotoFinderStatus(false);
+        if (!photoFinderState.candidates.length) {
+          if (emptyMsg) emptyMsg.textContent = `Recherche Web impossible : ${e.message}`;
+          emptyBox?.classList.remove('hidden');
+        }
+      } finally {
+        if (retryBtn) retryBtn.disabled = false;
+      }
+    }
+
+    function addDirectCandidateToPhotoFinder(dataUrl, sourceLabel = 'Collée') {
+      const cand = {
+        id: `cand_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        displayUrl: dataUrl,
+        originalUrl: '',
+        dataUrl,
+        corsClean: true,
+        source: sourceLabel
+      };
+      photoFinderState.candidates.unshift(cand);
+      photoFinderState.selectedId = cand.id;
+      document.getElementById('pf-empty-box')?.classList.add('hidden');
+      renderPhotoFinderCandidates();
+    }
+
+    async function addCustomUrlToPhotoFinder() {
+      const inp = document.getElementById('pf-custom-url');
+      const url = inp?.value.trim();
+      if (!url) return;
+      setPhotoFinderStatus(true, "Chargement de l'image...");
+      const loaded = await testLoadImageUrl(url, 'Lien direct');
+      setPhotoFinderStatus(false);
+      if (!loaded) {
+        showToast("Impossible de charger cette URL d'image", 'error');
+        return;
+      }
+      inp.value = '';
+      photoFinderState.candidates.unshift(loaded);
+      photoFinderState.selectedId = loaded.id;
+      document.getElementById('pf-empty-box')?.classList.add('hidden');
+      renderPhotoFinderCandidates();
+    }
+
+    function selectPhotoFinderCandidate(candId) {
+      photoFinderState.selectedId = candId;
+      renderPhotoFinderCandidates();
+    }
+
+    function renderPhotoFinderCandidates() {
+      const grid = document.getElementById('pf-candidates-grid');
+      const valBtn = document.getElementById('pf-btn-validate');
+      if (!grid) return;
+
+      if (valBtn) valBtn.disabled = !photoFinderState.selectedId;
+
+      if (!photoFinderState.candidates.length) {
+        grid.innerHTML = '';
+        return;
+      }
+
+      grid.innerHTML = photoFinderState.candidates.map(c => {
+        const selected = c.id === photoFinderState.selectedId;
+        return `<button type="button" onclick="selectPhotoFinderCandidate('${c.id}')" class="group relative rounded-2xl overflow-hidden border-2 transition text-left bg-obsidian/90 flex flex-col ${
+          selected ? 'border-gold ring-2 ring-gold/40 shadow-lg' : 'border-white/10 hover:border-gold/50'
+        }">
+          <div class="w-full h-44 bg-white/95 flex items-center justify-center p-2 overflow-hidden">
+            <img src="${c.displayUrl}" referrerpolicy="no-referrer" class="max-h-full max-w-full object-contain transition group-hover:scale-105" alt="Bouteille" />
+          </div>
+          <div class="px-2.5 py-2 flex items-center justify-between gap-1 text-[11px] bg-cellar/95">
+            <span class="text-zinc-300 truncate">${escapeHtml(c.source || 'Web')}</span>
+            ${selected ? `<span class="text-gold font-semibold flex items-center gap-0.5 shrink-0"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Choisi</span>` : `<span class="text-zinc-500 shrink-0">Choisir</span>`}
+          </div>
+        </button>`;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    async function confirmPhotoFinderSelection() {
+      const cand = photoFinderState.candidates.find(c => c.id === photoFinderState.selectedId);
+      if (!cand) return;
+
+      const finalPhoto = cand.dataUrl || cand.displayUrl;
+
+      if (photoFinderState.mode === 'form') {
+        state.rawFormPhoto = finalPhoto;
+        state.rawFormPhotoHiRes = finalPhoto;
+        renderFormPhotoPreview();
+        closePhotoFinderModal();
+        showToast('Photo sélectionnée dans le formulaire !');
+        return;
+      }
+
+      const w = state.wines.find(x => x.id === photoFinderState.wineId);
+      if (w) {
+        w.photo = finalPhoto;
+        photoFinderState.savedCount++;
+        await saveToCloud();
+        renderInventory();
+        if (state.activeModalWineId === w.id) {
+          openWineModal(w.id);
+        }
+      }
+
+      if (photoFinderState.mode === 'batch') {
+        advanceBatchPhotoFinder();
+      } else {
+        closePhotoFinderModal();
+        showToast(`Photo enregistrée pour ${w?.domaine || 'la bouteille'} !`);
+      }
+    }
+
+    function skipBatchPhotoFinder() {
+      if (photoFinderState.mode !== 'batch') return;
+      advanceBatchPhotoFinder();
+    }
+
+    function advanceBatchPhotoFinder() {
+      photoFinderState.batchIndex++;
+      while (photoFinderState.batchIndex < photoFinderState.batchQueue.length) {
+        const nextId = photoFinderState.batchQueue[photoFinderState.batchIndex];
+        const nextWine = state.wines.find(x => x.id === nextId);
+        if (nextWine && !nextWine.photo) {
+          photoFinderState.wineId = nextWine.id;
+          photoFinderState.wineObj = nextWine;
+          launchPhotoFinderUI();
+          return;
+        }
+        photoFinderState.batchIndex++;
+      }
+      const total = photoFinderState.savedCount;
+      closePhotoFinderModal();
+      showToast(total > 0 ? `Terminé ! ${total} photo(s) ajoutée(s) à ta cave.` : 'Parcours des photos manquantes terminé.');
     }
 
     // =========================================================================
@@ -5169,6 +5828,674 @@ Réponds directement à ${state.ownerName} en français :`
       renderBarList('stats-regions', regions);
       renderBarList('stats-cellars', cellars);
       lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 10C. ÉTAPE 4 — MODE CARTE INVITÉS (SANS PRIX) & STUDIO D'EXPORT PDF
+    // =========================================================================
+    const GUEST_COLOR_ORDER = ['Effervescent', 'Blanc', 'Rosé', 'Rouge'];
+    const GUEST_COLOR_TITLES = {
+      'Effervescent': 'Bulles & Champagnes',
+      'Blanc': 'Vins Blancs',
+      'Rosé': 'Vins Rosés',
+      'Rouge': 'Vins Rouges'
+    };
+
+    function setGuestMenuColor(color) {
+      state.guestMenuColor = color;
+      renderGuestMenu();
+    }
+
+    function toggleGuestWineDetails(wineId) {
+      state.guestExpandedIds[wineId] = !state.guestExpandedIds[wineId];
+      renderGuestMenu();
+    }
+
+    function renderGuestMenu() {
+      const titleEl = document.getElementById('guest-menu-title');
+      if (titleEl) {
+        titleEl.textContent = state.pdfStudio.menu.title?.trim() || `La Table de ${state.ownerName || 'Vivien'}`;
+      }
+
+      document.querySelectorAll('#guest-color-pills button').forEach(b => {
+        const active = (b.dataset.color || '') === (state.guestMenuColor || '');
+        b.className = `shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium transition ${
+          active ? 'gold-btn' : 'bg-cellar border border-white/10 text-zinc-300 hover:border-gold/40'
+        }`;
+      });
+
+      const q = (document.getElementById('guest-search')?.value || '').trim().toLowerCase();
+      const readyWines = state.wines.filter(w => {
+        if (getWineTotalQty(w) <= 0) return false;
+        if (w.phase !== 'Maturité' && w.phase !== 'Apogée') return false;
+        if (state.guestMenuColor && w.couleur !== state.guestMenuColor) return false;
+        if (q) {
+          const hay = `${w.domaine} ${w.cuvee || ''} ${w.appellation || ''} ${w.region || ''} ${w.cepages || ''} ${w.millesime} ${(w.aiPairings || []).join(' ')}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const countEl = document.getElementById('guest-menu-count');
+      if (countEl) {
+        countEl.textContent = `${readyWines.length} cuvée(s) prête(s) à déguster`;
+      }
+
+      const container = document.getElementById('guest-menu-sections');
+      if (!container) return;
+
+      if (!readyWines.length) {
+        container.innerHTML = `<div class="glass-card rounded-2xl p-10 text-center text-sm text-zinc-400">Aucune bouteille prête à boire (Maturité / Apogée) ne correspond à ce filtre.</div>`;
+        return;
+      }
+
+      const grouped = new Map();
+      GUEST_COLOR_ORDER.forEach(c => grouped.set(c, []));
+      readyWines.forEach(w => {
+        const key = GUEST_COLOR_ORDER.includes(w.couleur) ? w.couleur : 'Rouge';
+        grouped.get(key).push(w);
+      });
+
+      let html = '';
+      for (const color of GUEST_COLOR_ORDER) {
+        const list = grouped.get(color) || [];
+        if (!list.length) continue;
+        list.sort((a, b) => (a.millesime || 0) - (b.millesime || 0) || (a.domaine || '').localeCompare(b.domaine || ''));
+
+        html += `<div class="glass-card rounded-3xl p-5 sm:p-6 space-y-3 border-gold/15">
+          <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-gold/25">
+            <div class="flex items-center gap-2.5">
+              <span class="w-3 h-3 rounded-full" style="background:${getColorDot(color)}"></span>
+              <h3 class="font-serif text-xl font-bold text-white">${GUEST_COLOR_TITLES[color]}</h3>
+            </div>
+            <span class="text-xs text-zinc-400 font-mono">${list.length} cuvée${list.length > 1 ? 's' : ''}</span>
+          </div>
+          <div class="divide-y divide-white/8">
+            ${list.map(w => {
+              const expanded = Boolean(state.guestExpandedIds[w.id]);
+              const hasDetails = Boolean(w.aiDescription || w.serviceTemp || w.carafage || (w.aiPairings && w.aiPairings.length) || w.cepages);
+              return `<div class="py-3.5 first:pt-1 last:pb-1">
+                <button type="button" onclick="toggleGuestWineDetails('${w.id}')" class="w-full text-left group">
+                  <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0 space-y-0.5">
+                      <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                        <span class="font-serif text-base sm:text-lg font-semibold text-white group-hover:text-gold transition">${escapeHtml(w.domaine)}</span>
+                        ${w.cuvee ? `<span class="text-sm italic text-amber-200/85">${escapeHtml(w.cuvee)}</span>` : ''}
+                      </div>
+                      <p class="text-xs text-zinc-400">
+                        ${escapeHtml(w.appellation || w.region || '')}${w.region && w.appellation && !w.appellation.toLowerCase().includes(w.region.toLowerCase()) ? ' • ' + escapeHtml(w.region) : ''}${w.pays ? ' (' + escapeHtml(w.pays) + ')' : ''}
+                        ${w.contenance && w.contenance !== '75 cl' ? ' • ' + escapeHtml(w.contenance) : ''}
+                      </p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0 pt-0.5">
+                      ${w.phase === 'Apogée' ? `<span class="hidden sm:inline-block text-[10px] px-2 py-0.5 rounded-full bg-gold/15 border border-gold/40 text-gold">Apogée</span>` : ''}
+                      <span class="font-serif text-base font-bold text-gold">${w.millesime}</span>
+                      ${hasDetails ? `<i data-lucide="${expanded ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4 text-zinc-500"></i>` : ''}
+                    </div>
+                  </div>
+                </button>
+                ${expanded && hasDetails ? `<div class="mt-3 pt-3 border-t border-white/10 space-y-2.5 text-xs">
+                  ${w.cepages ? `<p class="text-zinc-300"><strong class="text-zinc-400">Cépages :</strong> ${escapeHtml(w.cepages)}</p>` : ''}
+                  ${w.aiDescription ? `<p class="text-zinc-200 leading-relaxed italic">"${escapeHtml(w.aiDescription)}"</p>` : ''}
+                  ${(w.serviceTemp || w.carafage) ? `<div class="flex flex-wrap gap-3 text-[11px] text-zinc-300">
+                    ${w.serviceTemp ? `<span><strong class="text-gold">Service :</strong> ${escapeHtml(w.serviceTemp)}</span>` : ''}
+                    ${w.carafage ? `<span><strong class="text-gold">Carafage :</strong> ${escapeHtml(w.carafage)}</span>` : ''}
+                  </div>` : ''}
+                  ${Array.isArray(w.aiPairings) && w.aiPairings.length ? `<div class="flex flex-wrap gap-1.5 pt-0.5">${w.aiPairings.map(p => `<span class="px-2.5 py-0.5 rounded-full bg-gold/10 border border-gold/25 text-[11px] text-amber-200">${escapeHtml(p)}</span>`).join('')}</div>` : ''}
+                </div>` : ''}
+              </div>`;
+            }).join('')}
+          </div>
+        </div>`;
+      }
+
+      container.innerHTML = html;
+      lucide.createIcons();
+    }
+
+    // ---- STUDIO D'EXPORT PDF ----
+    function openPdfStudio(mode = 'menu') {
+      if (!state.pdfStudio.menu.title) {
+        state.pdfStudio.menu.title = `La Table de ${state.ownerName || 'Vivien'}`;
+      }
+      state.pdfStudio.mode = mode;
+      state.pdfStudio.mobileView = 'controls';
+      document.getElementById('pdf-studio-modal')?.classList.remove('hidden');
+      setPdfStudioMode(mode);
+      setPdfMobileView('controls');
+      lucide.createIcons();
+    }
+
+    function closePdfStudio() {
+      document.getElementById('pdf-studio-modal')?.classList.add('hidden');
+    }
+
+    function setPdfStudioMode(mode) {
+      state.pdfStudio.mode = mode;
+      const tMenu = document.getElementById('pdf-tab-menu');
+      const tTable = document.getElementById('pdf-tab-table');
+      if (tMenu) tMenu.className = `px-3.5 py-1.5 rounded-lg font-medium transition ${mode === 'menu' ? 'gold-btn' : 'text-zinc-400 hover:text-white'}`;
+      if (tTable) tTable.className = `px-3.5 py-1.5 rounded-lg font-medium transition ${mode === 'table' ? 'gold-btn' : 'text-zinc-400 hover:text-white'}`;
+      renderPdfStudioControls();
+      renderPdfLivePreview();
+    }
+
+    function setPdfMobileView(view) {
+      state.pdfStudio.mobileView = view;
+      const ctrlPane = document.getElementById('pdf-studio-controls-pane');
+      const prevPane = document.getElementById('pdf-studio-preview-pane');
+      const bCtrl = document.getElementById('pdf-mob-ctrl');
+      const bPrev = document.getElementById('pdf-mob-prev');
+      if (bCtrl) bCtrl.className = `px-2.5 py-1 rounded-lg font-medium transition ${view === 'controls' ? 'gold-btn' : 'text-zinc-400'}`;
+      if (bPrev) bPrev.className = `px-2.5 py-1 rounded-lg font-medium transition ${view === 'preview' ? 'gold-btn' : 'text-zinc-400'}`;
+      if (ctrlPane && prevPane) {
+        if (view === 'preview') {
+          ctrlPane.classList.add('hidden', 'lg:block');
+          prevPane.classList.remove('hidden');
+          prevPane.classList.add('flex');
+        } else {
+          ctrlPane.classList.remove('hidden');
+          prevPane.classList.add('hidden', 'lg:flex');
+        }
+      }
+    }
+
+    function updatePdfMenuOption(key, value) {
+      state.pdfStudio.menu[key] = value;
+      if (key === 'showPrices') renderPdfStudioControls();
+      renderPdfLivePreview();
+    }
+
+    function updatePdfTableOption(key, value) {
+      state.pdfStudio.table[key] = value;
+      renderPdfStudioControls();
+      renderPdfLivePreview();
+    }
+
+    function togglePdfTableColumn(index) {
+      const col = state.pdfStudio.table.columns[index];
+      if (!col) return;
+      const enabledCount = state.pdfStudio.table.columns.filter(c => c.enabled).length;
+      if (col.enabled && enabledCount <= 1) {
+        showToast('Garde au moins une colonne active', 'error');
+        return;
+      }
+      col.enabled = !col.enabled;
+      renderPdfStudioControls();
+      renderPdfLivePreview();
+    }
+
+    function movePdfTableColumn(index, dir) {
+      const cols = state.pdfStudio.table.columns;
+      const target = index + dir;
+      if (target < 0 || target >= cols.length) return;
+      const tmp = cols[index];
+      cols[index] = cols[target];
+      cols[target] = tmp;
+      renderPdfStudioControls();
+      renderPdfLivePreview();
+    }
+
+    function computePdfTableComfort() {
+      const t = state.pdfStudio.table;
+      const totalWeight = t.columns.filter(c => c.enabled).reduce((s, c) => s + (c.weight || 1), 0);
+      const maxComfort = t.orientation === 'landscape' ? 12.5 : 8.5;
+      const ratio = totalWeight / maxComfort;
+      if (ratio <= 0.78) return { label: 'Confort optimal', color: 'text-emerald-400', bar: 'bg-emerald-400', pct: Math.round(ratio * 100) };
+      if (ratio <= 1.05) return { label: 'Équilibré', color: 'text-gold', bar: 'bg-gold', pct: Math.min(100, Math.round(ratio * 88)) };
+      return { label: 'Serré — passe en Paysage ou masque 1-2 colonnes', color: 'text-rose-400', bar: 'bg-rose-400', pct: 100 };
+    }
+
+    function renderPdfStudioControls() {
+      const box = document.getElementById('pdf-studio-controls');
+      if (!box) return;
+
+      if (state.pdfStudio.mode === 'menu') {
+        const m = state.pdfStudio.menu;
+        const cellarOpts = state.cellars.map(c => `<option value="cellar:${escapeHtml(c.id)}" ${m.filter === 'cellar:' + c.id ? 'selected' : ''}>Cave : ${escapeHtml(c.name)}</option>`).join('');
+        box.innerHTML = `
+          <div class="space-y-2.5">
+            <p class="text-[11px] font-semibold text-gold uppercase tracking-wider">En-tête du Menu</p>
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">Nom de l'établissement / Table</label>
+              <input type="text" class="input-dark py-2 text-xs" value="${escapeHtml(m.title)}" oninput="updatePdfMenuOption('title', this.value)" placeholder="ex: La Table de Vivien" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">Sous-titre</label>
+              <input type="text" class="input-dark py-2 text-xs" value="${escapeHtml(m.subtitle)}" oninput="updatePdfMenuOption('subtitle', this.value)" placeholder="ex: Sélection de la Cave" />
+            </div>
+          </div>
+
+          <div class="space-y-2.5 pt-3 border-t border-white/10">
+            <p class="text-[11px] font-semibold text-gold uppercase tracking-wider">Sélection &amp; Classement</p>
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">Bouteilles à inclure</label>
+              <select class="input-dark py-2 text-xs" onchange="updatePdfMenuOption('filter', this.value)">
+                <option value="ready" ${m.filter === 'ready' ? 'selected' : ''}>Prêtes à boire (Maturité / Apogée)</option>
+                <option value="all" ${m.filter === 'all' ? 'selected' : ''}>Toute la cave</option>
+                ${cellarOpts}
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">Regrouper par</label>
+                <select class="input-dark py-2 text-xs" onchange="updatePdfMenuOption('groupBy', this.value)">
+                  <option value="color" ${m.groupBy === 'color' ? 'selected' : ''}>Type de vin</option>
+                  <option value="country" ${m.groupBy === 'country' ? 'selected' : ''}>Pays</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">Tri</label>
+                <select class="input-dark py-2 text-xs" onchange="updatePdfMenuOption('sortBy', this.value)">
+                  <option value="vintage-desc" ${m.sortBy === 'vintage-desc' ? 'selected' : ''}>Millésime ↓</option>
+                  <option value="vintage-asc" ${m.sortBy === 'vintage-asc' ? 'selected' : ''}>Millésime ↑</option>
+                  <option value="name-asc" ${m.sortBy === 'name-asc' ? 'selected' : ''}>Domaine A-Z</option>
+                  <option value="price-asc" ${m.sortBy === 'price-asc' ? 'selected' : ''}>Prix ↑</option>
+                  <option value="price-desc" ${m.sortBy === 'price-desc' ? 'selected' : ''}>Prix ↓</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-2.5 pt-3 border-t border-white/10">
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="text-[11px] font-semibold text-gold uppercase tracking-wider">Afficher les prix</span>
+              <input type="checkbox" class="accent-amber-500 w-4 h-4" ${m.showPrices ? 'checked' : ''} onchange="updatePdfMenuOption('showPrices', this.checked)" />
+            </label>
+            ${m.showPrices ? `<div class="grid grid-cols-3 gap-2 pt-1">
+              <div>
+                <label class="block text-[10px] text-zinc-400 mb-1">Base</label>
+                <select class="input-dark py-1.5 px-2 text-xs" onchange="updatePdfMenuOption('priceBase', this.value)">
+                  <option value="market" ${m.priceBase === 'market' ? 'selected' : ''}>Marché</option>
+                  <option value="purchase" ${m.priceBase === 'purchase' ? 'selected' : ''}>Achat</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] text-zinc-400 mb-1">Coeff.</label>
+                <input type="number" step="0.1" min="0.5" max="10" class="input-dark py-1.5 px-2 text-xs" value="${m.priceCoeff}" oninput="updatePdfMenuOption('priceCoeff', parseFloat(this.value) || 1)" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-zinc-400 mb-1">Arrondi</label>
+                <select class="input-dark py-1.5 px-2 text-xs" onchange="updatePdfMenuOption('priceRounding', this.value)">
+                  <option value="exact" ${m.priceRounding === 'exact' ? 'selected' : ''}>Exact</option>
+                  <option value="0.5" ${m.priceRounding === '0.5' ? 'selected' : ''}>0.50</option>
+                  <option value="1" ${m.priceRounding === '1' ? 'selected' : ''}>1 CHF</option>
+                  <option value="5" ${m.priceRounding === '5' ? 'selected' : ''}>5 CHF</option>
+                </select>
+              </div>
+            </div>` : ''}
+          </div>
+
+          <div class="space-y-2 pt-3 border-t border-white/10">
+            <p class="text-[11px] font-semibold text-gold uppercase tracking-wider">Informations à afficher</p>
+            <div class="grid grid-cols-2 gap-1.5 text-xs text-zinc-300">
+              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="accent-amber-500" ${m.showAppellation ? 'checked' : ''} onchange="updatePdfMenuOption('showAppellation', this.checked)" /> Appellation</label>
+              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="accent-amber-500" ${m.showCepages ? 'checked' : ''} onchange="updatePdfMenuOption('showCepages', this.checked)" /> Cépages</label>
+              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="accent-amber-500" ${m.showContenance ? 'checked' : ''} onchange="updatePdfMenuOption('showContenance', this.checked)" /> Contenance</label>
+              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="accent-amber-500" ${m.showAlcool ? 'checked' : ''} onchange="updatePdfMenuOption('showAlcool', this.checked)" /> Alcool</label>
+              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="accent-amber-500" ${m.showAiDescription ? 'checked' : ''} onchange="updatePdfMenuOption('showAiDescription', this.checked)" /> Description IA</label>
+              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="accent-amber-500" ${m.showPairings ? 'checked' : ''} onchange="updatePdfMenuOption('showPairings', this.checked)" /> Accords</label>
+            </div>
+          </div>
+
+          <div class="space-y-2.5 pt-3 border-t border-white/10">
+            <p class="text-[11px] font-semibold text-gold uppercase tracking-wider">Mise en page</p>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[10px] text-zinc-400 mb-1">Police</label>
+                <select class="input-dark py-1.5 px-2 text-xs" onchange="updatePdfMenuOption('font', this.value)">
+                  <option value="playfair" ${m.font === 'playfair' ? 'selected' : ''}>Playfair</option>
+                  <option value="cormorant" ${m.font === 'cormorant' ? 'selected' : ''}>Cormorant</option>
+                  <option value="inter" ${m.font === 'inter' ? 'selected' : ''}>Inter</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] text-zinc-400 mb-1">Taille</label>
+                <select class="input-dark py-1.5 px-2 text-xs" onchange="updatePdfMenuOption('size', this.value)">
+                  <option value="compact" ${m.size === 'compact' ? 'selected' : ''}>Compact</option>
+                  <option value="standard" ${m.size === 'standard' ? 'selected' : ''}>Standard</option>
+                  <option value="confort" ${m.size === 'confort' ? 'selected' : ''}>Confort</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] text-zinc-400 mb-1">Format</label>
+                <select class="input-dark py-1.5 px-2 text-xs" onchange="updatePdfMenuOption('format', this.value)">
+                  <option value="A4" ${m.format === 'A4' ? 'selected' : ''}>A4</option>
+                  <option value="A5" ${m.format === 'A5' ? 'selected' : ''}>Livret A5</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        const t = state.pdfStudio.table;
+        const comfort = computePdfTableComfort();
+        box.innerHTML = `
+          <div class="space-y-3">
+            <p class="text-[11px] font-semibold text-gold uppercase tracking-wider">Format du Tableau</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="updatePdfTableOption('orientation', 'portrait')" class="py-2 rounded-xl text-xs font-medium border transition ${t.orientation === 'portrait' ? 'gold-btn border-gold' : 'bg-white/5 border-white/10 text-zinc-300'}">Portrait (A4)</button>
+              <button type="button" onclick="updatePdfTableOption('orientation', 'landscape')" class="py-2 rounded-xl text-xs font-medium border transition ${t.orientation === 'landscape' ? 'gold-btn border-gold' : 'bg-white/5 border-white/10 text-zinc-300'}">Paysage (A4)</button>
+            </div>
+            <div class="space-y-1.5 text-xs text-zinc-300 pt-1">
+              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="accent-amber-500" ${t.repeatHeaders ? 'checked' : ''} onchange="updatePdfTableOption('repeatHeaders', this.checked)" /> Répéter les en-têtes sur chaque page</label>
+              <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="accent-amber-500" ${t.groupByCellar ? 'checked' : ''} onchange="updatePdfTableOption('groupByCellar', this.checked)" /> Grouper par cave</label>
+            </div>
+          </div>
+
+          <!-- Comfort Gauge -->
+          <div class="rounded-2xl bg-cellar/80 border border-white/10 p-3 space-y-1.5">
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="text-zinc-400">Jauge de confort</span>
+              <span class="font-semibold ${comfort.color}">${escapeHtml(comfort.label)}</span>
+            </div>
+            <div class="h-1.5 rounded-full bg-white/10 overflow-hidden">
+              <div class="h-full rounded-full ${comfort.bar} transition-all" style="width:${comfort.pct}%"></div>
+            </div>
+          </div>
+
+          <!-- Columns toggle & reorder -->
+          <div class="space-y-2 pt-2 border-t border-white/10">
+            <p class="text-[11px] font-semibold text-gold uppercase tracking-wider">Colonnes &amp; Ordre</p>
+            <div class="space-y-1.5">
+              ${t.columns.map((col, idx) => `
+                <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-cellar/70 border border-white/10 text-xs">
+                  <label class="flex items-center gap-2 cursor-pointer flex-1 min-w-0">
+                    <input type="checkbox" class="accent-amber-500 shrink-0" ${col.enabled ? 'checked' : ''} onchange="togglePdfTableColumn(${idx})" />
+                    <span class="${col.enabled ? 'text-white' : 'text-zinc-500'} truncate">${escapeHtml(col.label)}</span>
+                  </label>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" onclick="movePdfTableColumn(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-white/5 hover:bg-white/15 disabled:opacity-25 text-[10px] text-zinc-300">▲</button>
+                    <button type="button" onclick="movePdfTableColumn(${idx}, 1)" ${idx === t.columns.length - 1 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-white/5 hover:bg-white/15 disabled:opacity-25 text-[10px] text-zinc-300">▼</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function computeMenuDisplayPrice(w, m) {
+      const base = m.priceBase === 'purchase' ? (Number(w.prixAchat) || Number(w.valeurEstimee) || 0) : (Number(w.valeurEstimee) || Number(w.prixAchat) || 0);
+      let val = base * (Number(m.priceCoeff) || 1);
+      if (m.priceRounding === '0.5') val = Math.round(val * 2) / 2;
+      else if (m.priceRounding === '1') val = Math.round(val);
+      else if (m.priceRounding === '5') val = Math.round(val / 5) * 5;
+      return val;
+    }
+
+    function getPdfFilteredWines() {
+      const m = state.pdfStudio.menu;
+      let list = state.wines.filter(w => getWineTotalQty(w) > 0);
+      if (state.pdfStudio.mode === 'menu') {
+        if (m.filter === 'ready') {
+          list = list.filter(w => w.phase === 'Maturité' || w.phase === 'Apogée');
+        } else if (m.filter.startsWith('cellar:')) {
+          const cid = m.filter.slice(7);
+          list = list.filter(w => (w.placements || []).some(p => p.cellar === cid));
+        }
+        list.sort((a, b) => {
+          if (m.sortBy === 'vintage-asc') return (a.millesime || 0) - (b.millesime || 0);
+          if (m.sortBy === 'name-asc') return (a.domaine || '').localeCompare(b.domaine || '');
+          if (m.sortBy === 'price-asc') return computeMenuDisplayPrice(a, m) - computeMenuDisplayPrice(b, m);
+          if (m.sortBy === 'price-desc') return computeMenuDisplayPrice(b, m) - computeMenuDisplayPrice(a, m);
+          return (b.millesime || 0) - (a.millesime || 0);
+        });
+      } else {
+        list.sort((a, b) => (a.domaine || '').localeCompare(b.domaine || '') || (b.millesime || 0) - (a.millesime || 0));
+      }
+      return list;
+    }
+
+    function formatPdfTableCell(w, colKey, filterCellar = null) {
+      if (colKey === 'domaine') {
+        return `<strong>${escapeHtml(w.domaine)}</strong>${w.cuvee ? `<div style="font-style:italic;color:#6B7280;font-size:0.9em;">${escapeHtml(w.cuvee)}</div>` : ''}`;
+      }
+      if (colKey === 'millesime') return `<span style="font-weight:600;color:#8B1E3F;">${escapeHtml(w.millesime)}</span>`;
+      if (colKey === 'couleur') return escapeHtml(w.couleur || '');
+      if (colKey === 'appellation') return escapeHtml(w.appellation || '');
+      if (colKey === 'region') return escapeHtml(w.region || '');
+      if (colKey === 'pays') return escapeHtml(w.pays || '');
+      if (colKey === 'cepages') return escapeHtml(w.cepages || '');
+      if (colKey === 'contenance') return escapeHtml(w.contenance || '75 cl');
+      if (colKey === 'alcool') return escapeHtml(w.alcool || '—');
+      if (colKey === 'phase') return escapeHtml(w.phase || '');
+      if (colKey === 'fenetreGarde') return escapeHtml(w.fenetreGarde || '—');
+      if (colKey === 'quantite') {
+        if (filterCellar === '__unplaced__') return String(getWineUnplacedCount(w));
+        if (filterCellar) {
+          const p = (w.placements || []).find(x => x.cellar === filterCellar);
+          return String(p ? p.slots.length : 0);
+        }
+        return String(getWineTotalQty(w));
+      }
+      if (colKey === 'emplacement') {
+        if (filterCellar === '__unplaced__') return 'Non rangée';
+        if (filterCellar) {
+          const p = (w.placements || []).find(x => x.cellar === filterCellar);
+          return escapeHtml(p ? p.slots.join(', ') : '—');
+        }
+        return escapeHtml((w.placements || []).map(p => `${p.cellar}: ${p.slots.join(', ')}`).join(' • ') || 'Non rangée');
+      }
+      if (colKey === 'prixAchat') return Number(w.prixAchat || 0).toFixed(2);
+      if (colKey === 'valeurEstimee') return Number(w.valeurEstimee || 0).toFixed(2);
+      if (colKey === 'provenance') return escapeHtml([w.provenanceType, w.provenanceDetail].filter(Boolean).join(' — ') || '—');
+      return '';
+    }
+
+    function buildPdfDocumentHTML() {
+      const mode = state.pdfStudio.mode;
+      const wines = getPdfFilteredWines();
+      const today = new Date().toLocaleDateString('fr-CH');
+
+      if (mode === 'menu') {
+        const m = state.pdfStudio.menu;
+        const fontCss = m.font === 'cormorant'
+          ? "'Cormorant Garamond', Georgia, serif"
+          : m.font === 'inter'
+            ? "'Inter', sans-serif"
+            : "'Playfair Display', Georgia, serif";
+        const baseFontPx = m.size === 'compact' ? 10.5 : m.size === 'confort' ? 13 : 11.5;
+
+        const groups = new Map();
+        if (m.groupBy === 'country') {
+          wines.forEach(w => {
+            const code = (w.pays || 'Autre').toUpperCase();
+            const label = WINE_COUNTRY_COORDS[code]?.[2] || code;
+            if (!groups.has(label)) groups.set(label, []);
+            groups.get(label).push(w);
+          });
+        } else {
+          GUEST_COLOR_ORDER.forEach(c => groups.set(GUEST_COLOR_TITLES[c], []));
+          wines.forEach(w => {
+            const c = GUEST_COLOR_ORDER.includes(w.couleur) ? w.couleur : 'Rouge';
+            groups.get(GUEST_COLOR_TITLES[c]).push(w);
+          });
+        }
+
+        let sectionsHtml = '';
+        groups.forEach((list, groupTitle) => {
+          if (!list.length) return;
+          sectionsHtml += `
+            <div style="margin-top:20px;page-break-inside:avoid;">
+              <h2 style="font-family:${fontCss};font-size:${baseFontPx + 6}px;color:#7A1C34;border-bottom:1.5px solid #D4AF37;padding-bottom:4px;margin:0 0 10px 0;letter-spacing:0.03em;">
+                ${escapeHtml(groupTitle)}
+              </h2>
+              ${list.map(w => {
+                const priceVal = computeMenuDisplayPrice(w, m);
+                const priceStr = m.showPrices ? `${m.priceRounding === '1' || m.priceRounding === '5' ? Math.round(priceVal) : priceVal.toFixed(2)} CHF` : '';
+                const metaParts = [];
+                if (m.showAppellation && (w.appellation || w.region)) metaParts.push(w.appellation || w.region);
+                if (m.showContenance && w.contenance) metaParts.push(w.contenance);
+                if (m.showAlcool && w.alcool) metaParts.push(w.alcool);
+                return `
+                  <div style="padding:7px 0;border-bottom:1px dotted #E5E0D5;page-break-inside:avoid;">
+                    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;">
+                      <div>
+                        <span style="font-family:${fontCss};font-weight:700;font-size:${baseFontPx + 2}px;color:#1C1917;">${escapeHtml(w.domaine)}</span>
+                        ${w.cuvee ? `<span style="font-family:${fontCss};font-style:italic;color:#6B5B4D;margin-left:6px;">${escapeHtml(w.cuvee)}</span>` : ''}
+                      </div>
+                      <div style="white-space:nowrap;font-weight:700;color:#7A1C34;font-size:${baseFontPx + 1}px;">
+                        <span>${w.millesime}</span>
+                        ${priceStr ? `<span style="margin-left:14px;color:#1C1917;">${priceStr}</span>` : ''}
+                      </div>
+                    </div>
+                    ${metaParts.length ? `<div style="color:#57534E;font-size:${baseFontPx - 1}px;margin-top:2px;">${escapeHtml(metaParts.join(' • '))}</div>` : ''}
+                    ${m.showCepages && w.cepages ? `<div style="color:#78716C;font-size:${baseFontPx - 1.5}px;margin-top:2px;">Cépages : ${escapeHtml(w.cepages)}</div>` : ''}
+                    ${m.showAiDescription && w.aiDescription ? `<div style="color:#44403C;font-style:italic;font-size:${baseFontPx - 1}px;margin-top:3px;line-height:1.45;">${escapeHtml(w.aiDescription)}</div>` : ''}
+                    ${m.showPairings && Array.isArray(w.aiPairings) && w.aiPairings.length ? `<div style="color:#8A6820;font-size:${baseFontPx - 1.5}px;margin-top:3px;">Accords : ${escapeHtml(w.aiPairings.join(' • '))}</div>` : ''}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+        });
+
+        return `
+          <div style="font-family:'Inter',sans-serif;font-size:${baseFontPx}px;color:#1C1917;padding:${m.format === 'A5' ? '20px 22px' : '32px 38px'};line-height:1.4;">
+            <div style="text-align:center;border-bottom:2px double #D4AF37;padding-bottom:14px;margin-bottom:8px;">
+              <div style="font-size:9px;letter-spacing:0.28em;text-transform:uppercase;color:#A47924;margin-bottom:4px;">Carte des Vins</div>
+              <h1 style="font-family:${fontCss};font-size:${baseFontPx + 14}px;margin:0;color:#1C1917;font-weight:700;">${escapeHtml(m.title || 'La Table de ' + state.ownerName)}</h1>
+              ${m.subtitle ? `<p style="font-family:${fontCss};font-style:italic;color:#78716C;margin:4px 0 0 0;font-size:${baseFontPx + 1}px;">${escapeHtml(m.subtitle)}</p>` : ''}
+            </div>
+            ${sectionsHtml || '<p style="text-align:center;color:#78716C;padding:32px 0;">Aucune bouteille dans cette sélection.</p>'}
+            <div style="margin-top:24px;padding-top:8px;border-top:1px solid #E5E0D5;display:flex;justify-content:space-between;font-size:9px;color:#A8A29E;">
+              <span>BatCave • ${escapeHtml(state.ownerName)}</span>
+              <span>Édité le ${today}</span>
+            </div>
+          </div>
+        `;
+      } else {
+        const t = state.pdfStudio.table;
+        const activeCols = t.columns.filter(c => c.enabled);
+        const totalBottles = wines.reduce((s, w) => s + getWineTotalQty(w), 0);
+        const totalValue = wines.reduce((s, w) => s + getWineTotalQty(w) * (Number(w.valeurEstimee) || 0), 0);
+
+        const renderTableBlock = (title, list, filterCellar = null) => {
+          if (!list.length) return '';
+          return `
+            <div style="margin-top:16px;">
+              ${title ? `<h2 style="font-family:'Playfair Display',Georgia,serif;font-size:14px;color:#7A1C34;margin:0 0 6px 0;padding-bottom:3px;border-bottom:1.5px solid #D4AF37;">${escapeHtml(title)}</h2>` : ''}
+              <table style="width:100%;border-collapse:collapse;font-size:10px;table-layout:auto;">
+                <thead style="display:${t.repeatHeaders ? 'table-header-group' : 'table-row-group'};">
+                  <tr style="background:#F7F4EE;border-bottom:1.5px solid #C8B99E;">
+                    ${activeCols.map(c => `<th style="text-align:left;padding:6px 7px;font-weight:700;color:#44403C;white-space:nowrap;">${escapeHtml(c.label)}</th>`).join('')}
+                  </tr>
+                </thead>
+                <tbody>
+                  ${list.map((w, idx) => `
+                    <tr style="border-bottom:1px solid #ECE8DF;background:${idx % 2 === 1 ? '#FCFBF8' : '#FFFFFF'};page-break-inside:avoid;">
+                      ${activeCols.map(c => `<td style="padding:5px 7px;vertical-align:top;color:#1C1917;word-break:normal;overflow-wrap:break-word;${['millesime','quantite','prixAchat','valeurEstimee','contenance','alcool','pays'].includes(c.key) ? 'white-space:nowrap;' : ''}">${formatPdfTableCell(w, c.key, filterCellar)}</td>`).join('')}
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `;
+        };
+
+        let tablesHtml = '';
+        if (t.groupByCellar) {
+          state.cellars.forEach(c => {
+            const list = wines.filter(w => (w.placements || []).some(p => p.cellar === c.id && p.slots?.length));
+            if (list.length) {
+              const btlCount = list.reduce((s, w) => s + ((w.placements.find(p => p.cellar === c.id)?.slots.length) || 0), 0);
+              tablesHtml += renderTableBlock(`${c.name} (${btlCount} btl)`, list, c.id);
+            }
+          });
+          const unplaced = wines.filter(w => getWineUnplacedCount(w) > 0);
+          if (unplaced.length) {
+            const btlCount = unplaced.reduce((s, w) => s + getWineUnplacedCount(w), 0);
+            tablesHtml += renderTableBlock(`Non rangées (${btlCount} btl)`, unplaced, '__unplaced__');
+          }
+        } else {
+          tablesHtml = renderTableBlock('', wines, null);
+        }
+
+        return `
+          <div style="font-family:'Inter',sans-serif;color:#1C1917;padding:24px 28px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #D4AF37;padding-bottom:10px;margin-bottom:8px;">
+              <div>
+                <div style="font-size:9px;letter-spacing:0.22em;text-transform:uppercase;color:#A47924;">Inventaire de Cave</div>
+                <h1 style="font-family:'Playfair Display',Georgia,serif;font-size:20px;margin:2px 0 0 0;color:#1C1917;">BatCave de ${escapeHtml(state.ownerName)}</h1>
+              </div>
+              <div style="text-align:right;font-size:10px;color:#57534E;">
+                <div><strong>${totalBottles}</strong> bouteilles • <strong>${wines.length}</strong> références</div>
+                <div>Valeur estimée : <strong style="color:#7A1C34;">${Math.round(totalValue).toLocaleString('fr-CH')} CHF</strong> • ${today}</div>
+              </div>
+            </div>
+            ${tablesHtml || '<p style="text-align:center;color:#78716C;padding:32px 0;">Inventaire vide.</p>'}
+          </div>
+        `;
+      }
+    }
+
+    function renderPdfLivePreview() {
+      const sheet = document.getElementById('pdf-live-preview-sheet');
+      const meta = document.getElementById('pdf-preview-meta');
+      const countEl = document.getElementById('pdf-preview-count');
+      if (!sheet) return;
+
+      const wines = getPdfFilteredWines();
+      if (countEl) countEl.textContent = `${wines.length} cuvée(s)`;
+
+      if (state.pdfStudio.mode === 'menu') {
+        const isA5 = state.pdfStudio.menu.format === 'A5';
+        sheet.style.width = isA5 ? '520px' : '740px';
+        sheet.style.maxWidth = '100%';
+        if (meta) meta.textContent = isA5 ? 'Livret A5 • Portrait' : 'A4 • Portrait';
+      } else {
+        const isLand = state.pdfStudio.table.orientation === 'landscape';
+        sheet.style.width = isLand ? '960px' : '720px';
+        sheet.style.maxWidth = '100%';
+        if (meta) meta.textContent = isLand ? 'A4 • Paysage' : 'A4 • Portrait';
+      }
+
+      sheet.innerHTML = buildPdfDocumentHTML();
+    }
+
+    function exportPdfFromStudio() {
+      const isMenu = state.pdfStudio.mode === 'menu';
+      const pageRule = isMenu
+        ? (state.pdfStudio.menu.format === 'A5' ? 'A5 portrait' : 'A4 portrait')
+        : (state.pdfStudio.table.orientation === 'landscape' ? 'A4 landscape' : 'A4 portrait');
+      const docTitle = isMenu
+        ? (state.pdfStudio.menu.title || `Carte des Vins - ${state.ownerName}`)
+        : `Inventaire BatCave - ${state.ownerName}`;
+
+      const win = window.open('', '_blank');
+      if (!win) {
+        showToast('Autorise les popups pour exporter le PDF', 'error');
+        return;
+      }
+
+      win.document.open();
+      win.document.write(`<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>${escapeHtml(docTitle)}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet" />
+  <style>
+    @page { size: ${pageRule}; margin: 10mm; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { margin: 0; background: #FFFFFF; color: #1C1917; }
+  </style>
+</head>
+<body>
+  ${buildPdfDocumentHTML()}
+  <script>
+    window.onload = function() {
+      setTimeout(function() { window.focus(); window.print(); }, 450);
+    };
+  <\/script>
+</body>
+</html>`);
+      win.document.close();
+      showToast('Aperçu PDF prêt — choisis « Enregistrer en PDF » !');
     }
 
     // =========================================================================
