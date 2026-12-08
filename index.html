@@ -515,7 +515,6 @@
 
         <!-- 3D Controls -->
         <div class="absolute bottom-3 right-3 flex items-center gap-1 bg-obsidian/85 backdrop-blur-md border border-white/10 rounded-xl p-1.5 z-10">
-          <button id="btn-real-labels" onclick="toggleRealLabels3D()" class="p-2 rounded-lg hover:bg-white/10 text-gold" title="Vraies photos d'étiquettes (ON/OFF)"><i data-lucide="image" class="w-4 h-4"></i></button>
           <button id="btn-shelf-glass" onclick="toggleShelfTransparency()" class="p-2 rounded-lg hover:bg-white/10 text-zinc-200" title="Clayettes transparentes"><i data-lucide="layers" class="w-4 h-4"></i></button>
           <button onclick="zoom3D(-1.6)" class="p-2 rounded-lg hover:bg-white/10 text-zinc-200" title="Zoomer"><i data-lucide="zoom-in" class="w-4 h-4"></i></button>
           <button onclick="zoom3D(1.6)" class="p-2 rounded-lg hover:bg-white/10 text-zinc-200" title="Dézoomer"><i data-lucide="zoom-out" class="w-4 h-4"></i></button>
@@ -1792,7 +1791,6 @@
       reorgMode: false,
       reorgSnapshot: null,
       reorgSelected: null,
-      realLabels3D: true,
       shelfTransparent: false,
       fullscreen3D: false,
       focusedBottle3D: null,
@@ -2661,23 +2659,6 @@
     let threeEventsBound = false;
     let lastFrameTime3D = 0;
     let cachedWoodTexDark = null, cachedWoodTexShelf = null;
-    const labelTextureCache3D = new Map();
-
-    function getLabelCacheKey(wine) {
-      const photoSig = (state.realLabels3D && wine.photo)
-        ? `p${wine.photo.length}_${wine.photo.slice(-24)}`
-        : 'txt';
-      return `${wine.id}_${photoSig}_${wine.domaine || ''}_${wine.cuvee || ''}_${wine.millesime || ''}_${wine.couleur || ''}`;
-    }
-
-    function disposeUnusedLabelTextures(activeKeys) {
-      for (const [key, tex] of labelTextureCache3D.entries()) {
-        if (!activeKeys.has(key)) {
-          try { tex.dispose(); } catch (e) {}
-          labelTextureCache3D.delete(key);
-        }
-      }
-    }
 
     function createSafeWebGLRenderer(w, h) {
       const configs = [
@@ -2892,18 +2873,12 @@
     }
 
     function createLabelTexture(wine) {
-      const cacheKey = getLabelCacheKey(wine);
-      if (labelTextureCache3D.has(cacheKey)) {
-        return labelTextureCache3D.get(cacheKey);
-      }
-
       const size = 512;
       const c = document.createElement('canvas');
       c.width = size;
       c.height = size;
       const ctx = c.getContext('2d');
 
-      // Draw classic parchment label immediately (instant display + fallback if no photo)
       drawClassicParchmentLabel(ctx, wine, size);
 
       const tex = new THREE.CanvasTexture(c);
@@ -2912,37 +2887,6 @@
         tex.anisotropy = Math.max(1, Math.min(4, maxAniso || 1));
       }
       tex.needsUpdate = true;
-      labelTextureCache3D.set(cacheKey, tex);
-
-      // Overlay the real bottle photo asynchronously when enabled & available
-      if (state.realLabels3D && wine.photo) {
-        const src = String(wine.photo);
-        const isDataUrl = src.startsWith('data:');
-        const img = new Image();
-        if (!isDataUrl) img.crossOrigin = 'anonymous';
-        img.onload = () => {
-          try {
-            drawRealPhotoLabel(ctx, img, size);
-            tex.needsUpdate = true;
-          } catch (e) {}
-        };
-        img.onerror = () => {
-          // If an external URL fails CORS, retry via wsrv.nl proxy
-          if (!isDataUrl && !src.includes('wsrv.nl')) {
-            const proxyImg = new Image();
-            proxyImg.crossOrigin = 'anonymous';
-            proxyImg.onload = () => {
-              try {
-                drawRealPhotoLabel(ctx, proxyImg, size);
-                tex.needsUpdate = true;
-              } catch (e) {}
-            };
-            proxyImg.src = buildProxiedImageUrl(src);
-          }
-        };
-        img.src = src;
-      }
-
       return tex;
     }
 
@@ -3189,7 +3133,6 @@
       bottleEntries3D = [];
       slotHitMeshes3D = [];
       shelfMaterials3D = [];
-      const activeLabelKeys = new Set();
       const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
       const trimMat = new THREE.MeshStandardMaterial({ color: 0xC6A044, roughness: 0.3, metalness: 0.72 });
 
@@ -3222,7 +3165,6 @@
           const xPos = -((cellar.cols - 1) * spacingX) / 2 + (c - 1) * spacingX;
           const wine = getSlotOccupant(cellar.id, slot);
           if (wine) {
-            activeLabelKeys.add(getLabelCacheKey(wine));
             const mesh = buildBottleMesh(wine, slot, cellar.id);
             const shelfTopY = shelfY + 0.03;
             const bottleY = shelfTopY + (mesh.userData.effectiveRadius || 0.33);
@@ -3248,9 +3190,6 @@
           }
         }
       }
-
-      // Free GPU memory for label textures no longer displayed in this cellar
-      disposeUnusedLabelTextures(activeLabelKeys);
 
       // Compute smart camera distance & pan bounds for portrait mobile vs desktop
       const aspect = w / h;
@@ -3528,17 +3467,6 @@
     function toggleShelfTransparency() {
       state.shelfTransparent = !state.shelfTransparent;
       document.getElementById('btn-shelf-glass')?.classList.toggle('text-gold', state.shelfTransparent);
-    }
-
-    function toggleRealLabels3D() {
-      state.realLabels3D = !state.realLabels3D;
-      const btn = document.getElementById('btn-real-labels');
-      if (btn) {
-        btn.classList.toggle('text-gold', state.realLabels3D);
-        btn.classList.toggle('text-zinc-400', !state.realLabels3D);
-      }
-      initOrRebuild3D();
-      showToast(state.realLabels3D ? "Vraies photos d'étiquettes activées" : "Étiquettes parchemin classiques");
     }
 
     function toggleFullscreen3D() {
@@ -4129,7 +4057,6 @@
           const res = await saveToCloud();
           openWineModal(wineId);
           renderInventory();
-          if (state.activeTab === 'cellar3d' && state.cellarViewMode === '3d') initOrRebuild3D();
           if (res?.offline) showToast('Photo enregistrée en local (connecte-toi pour le Cloud)');
           else if (res?.ok) showToast('Photo sauvegardée dans le Cloud ✓');
         }
@@ -4293,7 +4220,6 @@
                 await saveToCloud();
                 openWineModal(w.id);
                 renderInventory();
-                if (state.activeTab === 'cellar3d' && state.cellarViewMode === '3d') initOrRebuild3D();
                 showToast('Photo collée sur la fiche !');
               }
             } else if (state.activeTab === 'scanner') {
@@ -5364,7 +5290,6 @@ Renvoie UNIQUEMENT un objet JSON valide (sans texte autour) listant les vraies U
         photoFinderState.savedCount++;
         saveRes = await saveToCloud();
         renderInventory();
-        if (state.activeTab === 'cellar3d' && state.cellarViewMode === '3d') initOrRebuild3D();
         if (state.activeModalWineId === w.id) {
           openWineModal(w.id);
         }
