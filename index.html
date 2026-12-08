@@ -2257,50 +2257,42 @@
     }
 
     /**
-     * Dynamic Aging Curve SVG calibrated on the wine's real drinking window (fenetreGarde)
-     * and the current calendar year. Falls back cleanly to phase-based positioning if no window exists.
+     * Compute mathematical model for a wine's interactive aging curve.
+     * Uses real drinking window (fenetreGarde) when available, or estimates one from vintage & phase.
      */
-    function buildEvolutionCurveSVG(w) {
+    function computeEvolutionCurveModel(w) {
       const currentYear = new Date().getFullYear();
+      const vintage = Number(w.millesime) || (currentYear - 3);
       const parsed = parseDrinkingWindow(w.fenetreGarde);
 
-      if (!parsed) {
-        const phaseX = { 'Jeunesse': 48, 'Maturité': 130, 'Apogée': 210, 'Déclin': 275 };
-        const cx = phaseX[w.phase] || 130;
-        const cy = w.phase === 'Apogée' ? 24 : w.phase === 'Maturité' ? 42 : w.phase === 'Jeunesse' ? 74 : 64;
-        return `<div class="space-y-1">
-          <div class="flex items-center justify-between text-[10px] text-zinc-500">
-            <span>Courbe indicative (lance « Portrait IA » pour caler sur la fenêtre de garde)</span>
-            <span class="text-gold font-mono">${currentYear}</span>
-          </div>
-          <svg viewBox="0 0 320 112" class="w-full h-28">
-            <defs>
-              <linearGradient id="curveGradFallback" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stop-color="#38BDF8"/>
-                <stop offset="40%" stop-color="#34D399"/>
-                <stop offset="68%" stop-color="#D4AF37"/>
-                <stop offset="100%" stop-color="#F43F5E"/>
-              </linearGradient>
-            </defs>
-            <path d="M 18 88 C 70 86, 130 22, 210 22 C 255 22, 285 68, 302 88" fill="none" stroke="url(#curveGradFallback)" stroke-width="3.5" stroke-linecap="round"/>
-            <circle cx="${cx}" cy="${cy}" r="6" fill="#D4AF37" stroke="#0A090C" stroke-width="2.5"/>
-            <text x="${cx}" y="${Math.max(12, cy - 10)}" fill="#F4F1EA" font-size="9.5" text-anchor="middle" font-weight="600">${currentYear}</text>
-            <text x="40" y="106" fill="#71717A" font-size="8.5" text-anchor="middle">Jeunesse</text>
-            <text x="124" y="106" fill="#71717A" font-size="8.5" text-anchor="middle">Maturité</text>
-            <text x="210" y="106" fill="#D4AF37" font-size="8.5" text-anchor="middle" font-weight="600">Apogée</text>
-            <text x="282" y="106" fill="#71717A" font-size="8.5" text-anchor="middle">Déclin</text>
-          </svg>
-        </div>`;
+      let startYear, endYear, isEstimated = false;
+      if (parsed) {
+        startYear = parsed.startYear;
+        endYear = parsed.endYear;
+      } else {
+        isEstimated = true;
+        if (w.phase === 'Jeunesse') {
+          startYear = Math.max(vintage + 2, currentYear + 1);
+          endYear = startYear + 6;
+        } else if (w.phase === 'Apogée') {
+          startYear = Math.max(vintage + 1, currentYear - 2);
+          endYear = currentYear + 2;
+        } else if (w.phase === 'Déclin') {
+          startYear = Math.max(vintage + 1, currentYear - 6);
+          endYear = Math.max(startYear + 1, currentYear - 1);
+        } else {
+          // Maturité (default)
+          startYear = Math.max(vintage + 1, currentYear - 1);
+          endYear = currentYear + 5;
+        }
       }
 
-      const { startYear, endYear } = parsed;
       const span = Math.max(2, endYear - startYear);
-      const vintage = Number(w.millesime) || (startYear - 2);
       const prePad = Math.max(2, Math.round(span * 0.35));
-      const postPad = Math.max(2, Math.round(span * 0.35));
+      const postPad = Math.max(3, Math.round(span * 0.45));
 
       const minYear = Math.min(vintage, startYear - prePad, currentYear - 1);
-      const maxYear = Math.max(endYear + postPad, currentYear + 1);
+      const maxYear = Math.max(endYear + postPad, currentYear + 2);
       const totalYears = Math.max(4, maxYear - minYear);
 
       const xLeft = 20;
@@ -2313,77 +2305,137 @@
         return xLeft + t * (xRight - xLeft);
       };
 
-      // Smooth asymmetric aging curve: Jeunesse -> Maturité -> Apogée plateau -> Déclin
+      const xToYear = (svgX) => {
+        const clamped = Math.max(xLeft, Math.min(xRight, svgX));
+        const t = (clamped - xLeft) / (xRight - xLeft);
+        return Math.round(minYear + t * totalYears);
+      };
+
       const peakYear = startYear + span * 0.58;
+      const peakStart = startYear + span * 0.32;
+      const declineCutoff = endYear + Math.max(2, Math.round(span * 0.3));
+
       const curveY = (yr) => {
         if (yr <= startYear) {
           const denom = Math.max(1, startYear - minYear);
           const u = Math.max(0, Math.min(1, (yr - minYear) / denom));
-          // Ease in-out from yBottom (86) to maturity entry (42)
           const ease = u * u * (3 - 2 * u);
-          return yBottom - ease * (yBottom - 42);
+          return yBottom - ease * (yBottom - 44);
         }
         if (yr <= peakYear) {
           const denom = Math.max(0.5, peakYear - startYear);
           const u = (yr - startYear) / denom;
           const ease = Math.sin((u * Math.PI) / 2);
-          return 42 - ease * (42 - yPeak);
+          return 44 - ease * (44 - yPeak);
         }
         if (yr <= endYear) {
           const denom = Math.max(0.5, endYear - peakYear);
           const u = (yr - peakYear) / denom;
           const ease = 1 - Math.cos((u * Math.PI) / 2);
-          return yPeak + ease * (36 - yPeak);
+          return yPeak + ease * (38 - yPeak);
         }
         const denom = Math.max(1, maxYear - endYear);
         const u = Math.max(0, Math.min(1, (yr - endYear) / denom));
         const ease = u * u * (3 - 2 * u);
-        return 36 + ease * (yBottom - 36);
+        return 38 + ease * (yBottom - 38);
       };
 
-      // Sample curve points for smooth polyline/path
-      const samples = 48;
+      const getYearPhaseInfo = (yr) => {
+        if (yr < startYear) {
+          const wait = startYear - yr;
+          return {
+            phase: 'Jeune',
+            detail: yr <= vintage ? 'Millésime — Trop jeune' : `Encore jeune (attendre ${wait} an${wait > 1 ? 's' : ''})`,
+            color: '#38BDF8',
+            pillClass: 'bg-sky-400/15 text-sky-300 border-sky-400/35'
+          };
+        }
+        if (yr < peakStart) {
+          return {
+            phase: 'Maturité',
+            detail: 'En maturité — Déjà agréable',
+            color: '#34D399',
+            pillClass: 'bg-emerald-400/15 text-emerald-300 border-emerald-400/35'
+          };
+        }
+        if (yr <= endYear) {
+          return {
+            phase: 'Apogée',
+            detail: 'À son apogée — Moment idéal',
+            color: '#D4AF37',
+            pillClass: 'bg-amber-400/15 text-amber-200 border-gold/50'
+          };
+        }
+        if (yr <= declineCutoff) {
+          return {
+            phase: 'Déclin',
+            detail: 'Début de déclin — À boire vite',
+            color: '#F59E0B',
+            pillClass: 'bg-orange-400/15 text-orange-300 border-orange-400/40'
+          };
+        }
+        return {
+          phase: 'Vieux',
+          detail: 'Vieux — Fenêtre dépassée',
+          color: '#F43F5E',
+          pillClass: 'bg-rose-500/15 text-rose-300 border-rose-500/40'
+        };
+      };
+
+      return {
+        currentYear, vintage, startYear, endYear, isEstimated,
+        minYear, maxYear, totalYears, xLeft, xRight, yBottom, yPeak,
+        peakYear, mapX, xToYear, curveY, getYearPhaseInfo
+      };
+    }
+
+    /**
+     * Interactive Aging Curve SVG (Viniou-style):
+     * Scrub with mouse or touch to inspect the wine's maturity phase for any year.
+     */
+    function buildEvolutionCurveSVG(w) {
+      const m = computeEvolutionCurveModel(w);
+      const samples = 56;
       const pts = [];
       for (let i = 0; i <= samples; i++) {
-        const yr = minYear + (i / samples) * totalYears;
-        pts.push({ x: mapX(yr), y: curveY(yr) });
+        const yr = m.minYear + (i / samples) * m.totalYears;
+        pts.push({ x: m.mapX(yr), y: m.curveY(yr) });
       }
       const pathD = pts.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+      const areaD = `${pathD} L ${m.xRight} ${m.yBottom} L ${m.xLeft} ${m.yBottom} Z`;
 
-      const xStart = mapX(startYear);
-      const xEnd = mapX(endYear);
-      const xPeak = mapX(peakYear);
-      const xNow = mapX(currentYear);
-      const yNow = curveY(currentYear);
+      const xStart = m.mapX(m.startYear);
+      const xEnd = m.mapX(m.endYear);
+      const xPeak = m.mapX(m.peakYear);
+      const xNow = m.mapX(m.currentYear);
+      const yNow = m.curveY(m.currentYear);
+      const nowInfo = m.getYearPhaseInfo(m.currentYear);
 
-      // Compute gradient stops aligned to the wine's real window
-      const pctStart = Math.round(((xStart - xLeft) / (xRight - xLeft)) * 100);
-      const pctPeak = Math.round(((xPeak - xLeft) / (xRight - xLeft)) * 100);
-      const pctEnd = Math.round(((xEnd - xLeft) / (xRight - xLeft)) * 100);
-
-      // Status caption based on currentYear vs window
-      let windowStatus = 'Dans sa fenêtre optimale';
-      let statusCls = 'text-amber-300';
-      if (currentYear < startYear) {
-        windowStatus = `À attendre (${startYear - currentYear} an${startYear - currentYear > 1 ? 's' : ''})`;
-        statusCls = 'text-sky-300';
-      } else if (currentYear > endYear) {
-        windowStatus = 'Fenêtre dépassée — à déguster';
-        statusCls = 'text-rose-300';
-      } else if (Math.abs(currentYear - peakYear) <= Math.max(1, span * 0.25)) {
-        windowStatus = 'À son apogée';
-        statusCls = 'text-gold';
-      }
+      const pctStart = Math.round(((xStart - m.xLeft) / (m.xRight - m.xLeft)) * 100);
+      const pctPeak = Math.round(((xPeak - m.xLeft) / (m.xRight - m.xLeft)) * 100);
+      const pctEnd = Math.round(((xEnd - m.xLeft) / (m.xRight - m.xLeft)) * 100);
 
       const gradId = `curveGrad_${String(w.id).replace(/[^a-zA-Z0-9]/g, '')}`;
-      const labelAnchor = xNow < 36 ? 'start' : xNow > 284 ? 'end' : 'middle';
+      const areaGradId = `curveArea_${String(w.id).replace(/[^a-zA-Z0-9]/g, '')}`;
+      const labelAnchor = xNow < 38 ? 'start' : xNow > 282 ? 'end' : 'middle';
 
-      return `<div class="space-y-1.5">
+      return `<div class="space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-          <span class="text-zinc-300">Fenêtre de garde : <strong class="text-gold font-mono">${startYear} – ${endYear}</strong></span>
-          <span class="${statusCls} font-medium">${windowStatus}</span>
+          <span class="text-zinc-300">
+            Fenêtre : <strong class="text-gold font-mono">${m.startYear} – ${m.endYear}</strong>
+            ${m.isEstimated ? '<span class="text-[10px] text-zinc-500 ml-1">(estimée)</span>' : ''}
+          </span>
+          <div class="flex items-center gap-1.5">
+            <span id="curve-phase-pill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-medium transition-colors ${nowInfo.pillClass}">
+              <span class="font-mono font-bold">${m.currentYear}</span>
+              <span>•</span>
+              <span>${escapeHtml(nowInfo.detail)}</span>
+            </span>
+            <button id="curve-reset-btn" type="button" class="hidden px-2 py-0.5 rounded-full bg-white/10 hover:bg-white/15 text-[10px] text-zinc-200 font-mono transition" title="Revenir à l'année en cours">↺ ${m.currentYear}</button>
+          </div>
         </div>
-        <svg viewBox="0 0 320 118" class="w-full h-28">
+
+        <svg id="evolution-curve-svg" viewBox="0 0 320 120" class="w-full h-32 cursor-ew-resize select-none" style="touch-action:none;">
           <defs>
             <linearGradient id="${gradId}" x1="0" y1="0" x2="1" y2="0">
               <stop offset="0%" stop-color="#38BDF8"/>
@@ -2392,34 +2444,135 @@
               <stop offset="${Math.min(98, Math.max(pctPeak + 5, pctEnd))}%" stop-color="#F59E0B"/>
               <stop offset="100%" stop-color="#F43F5E"/>
             </linearGradient>
+            <linearGradient id="${areaGradId}" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#D4AF37" stop-opacity="0.16"/>
+              <stop offset="100%" stop-color="#D4AF37" stop-opacity="0.0"/>
+            </linearGradient>
           </defs>
 
           <!-- Highlighted optimal drinking window band -->
-          <rect x="${xStart.toFixed(1)}" y="14" width="${Math.max(4, xEnd - xStart).toFixed(1)}" height="${(yBottom - 14).toFixed(1)}" rx="6" fill="#D4AF37" fill-opacity="0.09" stroke="#D4AF37" stroke-opacity="0.22" stroke-dasharray="3 3"/>
+          <rect x="${xStart.toFixed(1)}" y="14" width="${Math.max(4, xEnd - xStart).toFixed(1)}" height="${(m.yBottom - 14).toFixed(1)}" rx="6" fill="#D4AF37" fill-opacity="0.09" stroke="#D4AF37" stroke-opacity="0.22" stroke-dasharray="3 3"/>
+
+          <!-- Soft fill under curve -->
+          <path d="${areaD}" fill="url(#${areaGradId})"/>
 
           <!-- Baseline -->
-          <line x1="${xLeft}" y1="${yBottom}" x2="${xRight}" y2="${yBottom}" stroke="#FFFFFF" stroke-opacity="0.1" stroke-width="1"/>
+          <line x1="${m.xLeft}" y1="${m.yBottom}" x2="${m.xRight}" y2="${m.yBottom}" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="1"/>
 
           <!-- Aging curve -->
           <path d="${pathD}" fill="none" stroke="url(#${gradId})" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
 
-          <!-- Current year vertical guide & dot -->
-          <line x1="${xNow.toFixed(1)}" y1="${yNow.toFixed(1)}" x2="${xNow.toFixed(1)}" y2="${yBottom}" stroke="#D4AF37" stroke-opacity="0.45" stroke-width="1" stroke-dasharray="2 2"/>
-          <circle cx="${xNow.toFixed(1)}" cy="${yNow.toFixed(1)}" r="6" fill="#D4AF37" stroke="#0A090C" stroke-width="2.5"/>
-          <text x="${xNow.toFixed(1)}" y="${Math.max(11, yNow - 9).toFixed(1)}" fill="#F4F1EA" font-size="9.5" text-anchor="${labelAnchor}" font-weight="700">${currentYear}</text>
+          <!-- Static reference marker for today's year -->
+          <circle cx="${xNow.toFixed(1)}" cy="${yNow.toFixed(1)}" r="3.2" fill="#F4F1EA" fill-opacity="0.45"/>
+
+          <!-- Interactive scrubber -->
+          <line id="curve-scrub-line" x1="${xNow.toFixed(1)}" y1="${yNow.toFixed(1)}" x2="${xNow.toFixed(1)}" y2="${m.yBottom}" stroke="${nowInfo.color}" stroke-opacity="0.7" stroke-width="1.5" stroke-dasharray="2.5 2.5"/>
+          <circle id="curve-scrub-halo" cx="${xNow.toFixed(1)}" cy="${yNow.toFixed(1)}" r="10.5" fill="${nowInfo.color}" fill-opacity="0.22"/>
+          <circle id="curve-scrub-dot" cx="${xNow.toFixed(1)}" cy="${yNow.toFixed(1)}" r="6" fill="${nowInfo.color}" stroke="#0A090C" stroke-width="2.5"/>
+          <text id="curve-scrub-label" x="${xNow.toFixed(1)}" y="${Math.max(11, yNow - 10).toFixed(1)}" fill="#F4F1EA" font-size="10" text-anchor="${labelAnchor}" font-weight="700" font-family="monospace">${m.currentYear}</text>
 
           <!-- Year ticks on X-axis -->
-          <text x="${xLeft}" y="101" fill="#71717A" font-size="8.5" text-anchor="start" font-family="monospace">${minYear}</text>
-          <text x="${xStart.toFixed(1)}" y="101" fill="#34D399" font-size="8.5" text-anchor="middle" font-family="monospace" font-weight="600">${startYear}</text>
-          <text x="${xEnd.toFixed(1)}" y="101" fill="#F59E0B" font-size="8.5" text-anchor="middle" font-family="monospace" font-weight="600">${endYear}</text>
-          <text x="${xRight}" y="101" fill="#71717A" font-size="8.5" text-anchor="end" font-family="monospace">${maxYear}</text>
+          <text x="${m.xLeft}" y="102" fill="#71717A" font-size="8.5" text-anchor="start" font-family="monospace">${m.minYear}</text>
+          <text x="${xStart.toFixed(1)}" y="102" fill="#34D399" font-size="8.5" text-anchor="middle" font-family="monospace" font-weight="600">${m.startYear}</text>
+          <text x="${xEnd.toFixed(1)}" y="102" fill="#F59E0B" font-size="8.5" text-anchor="middle" font-family="monospace" font-weight="600">${m.endYear}</text>
+          <text x="${m.xRight}" y="102" fill="#71717A" font-size="8.5" text-anchor="end" font-family="monospace">${m.maxYear}</text>
 
           <!-- Phase caption row -->
-          <text x="${((xLeft + xStart) / 2).toFixed(1)}" y="113" fill="#71717A" font-size="7.5" text-anchor="middle">Jeunesse</text>
-          <text x="${((xStart + xEnd) / 2).toFixed(1)}" y="113" fill="#D4AF37" font-size="7.5" text-anchor="middle" font-weight="600">Fenêtre / Apogée</text>
-          <text x="${((xEnd + xRight) / 2).toFixed(1)}" y="113" fill="#71717A" font-size="7.5" text-anchor="middle">Déclin</text>
+          <text x="${((m.xLeft + xStart) / 2).toFixed(1)}" y="115" fill="#71717A" font-size="7.5" text-anchor="middle">Jeune</text>
+          <text x="${((xStart + xEnd) / 2).toFixed(1)}" y="115" fill="#D4AF37" font-size="7.5" text-anchor="middle" font-weight="600">Maturité / Apogée</text>
+          <text x="${((xEnd + m.xRight) / 2).toFixed(1)}" y="115" fill="#71717A" font-size="7.5" text-anchor="middle">Déclin / Vieux</text>
         </svg>
+
+        <p class="text-[10px] text-zinc-500 text-center">Glisse le curseur ou ton doigt sur la courbe pour voir l'état du vin année par année</p>
       </div>`;
+    }
+
+    /**
+     * Attach mouse & touch scrubbing handlers to the active wine modal's aging curve.
+     */
+    function initInteractiveEvolutionCurve(w) {
+      const svg = document.getElementById('evolution-curve-svg');
+      if (!svg) return;
+      const m = computeEvolutionCurveModel(w);
+      const line = document.getElementById('curve-scrub-line');
+      const halo = document.getElementById('curve-scrub-halo');
+      const dot = document.getElementById('curve-scrub-dot');
+      const lbl = document.getElementById('curve-scrub-label');
+      const pill = document.getElementById('curve-phase-pill');
+      const resetBtn = document.getElementById('curve-reset-btn');
+
+      const updateYear = (yr) => {
+        const clampedYr = Math.max(m.minYear, Math.min(m.maxYear, yr));
+        const x = m.mapX(clampedYr);
+        const y = m.curveY(clampedYr);
+        const info = m.getYearPhaseInfo(clampedYr);
+        const anchor = x < 38 ? 'start' : x > 282 ? 'end' : 'middle';
+
+        if (line) {
+          line.setAttribute('x1', x.toFixed(1));
+          line.setAttribute('x2', x.toFixed(1));
+          line.setAttribute('y1', y.toFixed(1));
+          line.setAttribute('stroke', info.color);
+        }
+        if (halo) {
+          halo.setAttribute('cx', x.toFixed(1));
+          halo.setAttribute('cy', y.toFixed(1));
+          halo.setAttribute('fill', info.color);
+        }
+        if (dot) {
+          dot.setAttribute('cx', x.toFixed(1));
+          dot.setAttribute('cy', y.toFixed(1));
+          dot.setAttribute('fill', info.color);
+        }
+        if (lbl) {
+          lbl.setAttribute('x', x.toFixed(1));
+          lbl.setAttribute('y', Math.max(11, y - 10).toFixed(1));
+          lbl.setAttribute('text-anchor', anchor);
+          lbl.textContent = String(clampedYr);
+        }
+        if (pill) {
+          pill.className = `inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-medium transition-colors ${info.pillClass}`;
+          pill.innerHTML = `<span class="font-mono font-bold">${clampedYr}</span><span>•</span><span>${escapeHtml(info.detail)}</span>`;
+        }
+        if (resetBtn) {
+          resetBtn.classList.toggle('hidden', clampedYr === m.currentYear);
+        }
+      };
+
+      const scrubFromClientX = (clientX) => {
+        const rect = svg.getBoundingClientRect();
+        if (!rect.width) return;
+        const svgX = ((clientX - rect.left) / rect.width) * 320;
+        updateYear(m.xToYear(svgX));
+      };
+
+      let isMouseDown = false;
+      svg.addEventListener('mousedown', (e) => {
+        isMouseDown = true;
+        scrubFromClientX(e.clientX);
+      });
+      svg.addEventListener('mousemove', (e) => {
+        scrubFromClientX(e.clientX);
+      });
+      window.addEventListener('mouseup', () => { isMouseDown = false; });
+      svg.addEventListener('mouseleave', () => {
+        if (!isMouseDown) updateYear(m.currentYear);
+      });
+
+      svg.addEventListener('touchstart', (e) => {
+        if (!e.touches.length) return;
+        e.preventDefault();
+        scrubFromClientX(e.touches[0].clientX);
+      }, { passive: false });
+      svg.addEventListener('touchmove', (e) => {
+        if (!e.touches.length) return;
+        e.preventDefault();
+        scrubFromClientX(e.touches[0].clientX);
+      }, { passive: false });
+
+      if (resetBtn) {
+        resetBtn.addEventListener('click', () => updateYear(m.currentYear));
+      }
     }
 
     function openWineModal(id) {
@@ -2534,6 +2687,7 @@
         </div>
       `;
       document.getElementById('wine-modal').classList.remove('hidden');
+      initInteractiveEvolutionCurve(w);
       lucide.createIcons();
     }
 
