@@ -1234,31 +1234,125 @@
   </div>
 
   <!-- ==================== AUTH MODAL ==================== -->
-  <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+  <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
     <div class="glass-card rounded-3xl max-w-sm w-full p-6 space-y-5 border-gold/30 relative">
       <button onclick="requestCloseModal('auth-modal')" class="absolute top-4 right-4 p-1.5 rounded-full bg-white/5 hover:bg-white/15 text-zinc-400" title="Fermer (Échap)">
         <i data-lucide="x" class="w-4 h-4"></i>
       </button>
+
+      <!-- Header -->
       <div class="text-center space-y-1.5">
         <div class="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-br from-burgundy to-obsidian border border-gold/40 flex items-center justify-center">
           <i data-lucide="wine" class="w-6 h-6 text-gold"></i>
         </div>
-        <h2 class="font-serif text-2xl font-bold text-white">BatCave</h2>
-        <p class="text-xs text-zinc-400">Synchronise ta cave sur tous tes appareils</p>
+        <h2 id="auth-modal-title" class="font-serif text-2xl font-bold text-white">BatCave</h2>
+        <p id="auth-modal-subtitle" class="text-xs text-zinc-400">Synchronise ta cave sur tous tes appareils</p>
       </div>
 
-      <div class="space-y-2.5">
-        <p id="auth-error" class="hidden text-xs text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-xl px-3 py-2"></p>
-        <input type="text" id="auth-owner-input" class="input-dark" placeholder="Ton prénom (ex: Vivien)" />
-        <input type="email" id="auth-email" class="input-dark" placeholder="Adresse e-mail" />
-        <input type="password" id="auth-password" class="input-dark" placeholder="Mot de passe (6 car. min.)" />
-        <button onclick="handleEmailAuth()" class="gold-btn w-full py-2.5 rounded-xl text-sm">Connexion / Inscription (E-mail)</button>
-        <button onclick="handleGoogleAuth()" class="w-full py-2.5 rounded-xl text-sm bg-white/10 hover:bg-white/15 border border-white/15 text-white font-medium flex items-center justify-center gap-2 transition">
-          <i data-lucide="globe" class="w-4 h-4 text-gold"></i> Continuer avec Google
-        </button>
-        <button onclick="handleQuickAccess()" class="w-full py-2 rounded-xl text-xs text-zinc-400 hover:text-white transition">
-          Continuer hors-ligne (Invité)
-        </button>
+      <!-- Global Feedback Banners -->
+      <p id="auth-error" class="hidden text-xs text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-xl px-3.5 py-2.5 leading-relaxed"></p>
+      <p id="auth-success" class="hidden text-xs text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-3.5 py-2.5 leading-relaxed"></p>
+
+      <!-- ===== VIEW A: CONNECTED ACCOUNT PROFILE ===== -->
+      <div id="auth-view-account" class="hidden space-y-4">
+        <div class="rounded-2xl bg-obsidian/70 border border-white/10 p-4 space-y-3">
+          <div class="flex items-center gap-3">
+            <div id="auth-account-avatar" class="w-11 h-11 rounded-xl bg-gold/15 border border-gold/40 text-gold font-serif font-bold text-lg flex items-center justify-center shrink-0">V</div>
+            <div class="min-w-0 flex-1">
+              <p id="auth-account-name" class="font-serif font-bold text-base text-white truncate">Vivien</p>
+              <p id="auth-account-email" class="text-xs text-zinc-400 truncate"></p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10 text-[11px]">
+            <span id="auth-account-provider" class="text-zinc-400">Compte E-mail</span>
+            <span id="auth-verified-badge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border"></span>
+          </div>
+
+          <!-- Unverified email callout -->
+          <div id="auth-unverified-box" class="hidden rounded-xl bg-amber-400/10 border border-amber-400/30 p-3 space-y-2 text-[11px]">
+            <p class="text-amber-200 leading-relaxed">Ton adresse e-mail n'est pas encore confirmée. Pense à vérifier ta boîte de réception (et tes spams).</p>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="btn-resend-verif" onclick="handleResendVerification()" class="px-3 py-1.5 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 text-amber-200 font-medium transition">
+                Renvoyer l'e-mail
+              </button>
+              <button type="button" onclick="handleRefreshVerificationStatus()" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-zinc-200 transition">
+                J'ai confirmé ↻
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <button type="button" id="btn-account-reset-pw" onclick="handleSendResetForCurrentUser()" class="w-full py-2.5 px-3.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-zinc-200 font-medium flex items-center justify-center gap-2 transition">
+            <i data-lucide="key-round" class="w-3.5 h-3.5 text-gold"></i> Réinitialiser mon mot de passe
+          </button>
+          <button type="button" id="btn-account-signout" onclick="handleSignOut()" class="w-full py-2.5 px-3.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-xs text-rose-200 font-semibold flex items-center justify-center gap-2 transition">
+            <i data-lucide="log-out" class="w-4 h-4"></i> Se déconnecter
+          </button>
+        </div>
+      </div>
+
+      <!-- ===== VIEW B: LOGIN / REGISTER / FORGOT PASSWORD ===== -->
+      <div id="auth-view-guest" class="space-y-4">
+        <!-- Mode Switcher (Connexion / Inscription) -->
+        <div id="auth-mode-tabs" class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-obsidian/85 border border-white/10 text-xs">
+          <button type="button" id="auth-tab-login" onclick="setAuthModalMode('login')" class="py-2 rounded-lg font-semibold transition">Connexion</button>
+          <button type="button" id="auth-tab-register" onclick="setAuthModalMode('register')" class="py-2 rounded-lg font-semibold transition">Inscription</button>
+        </div>
+
+        <!-- Login Form -->
+        <form id="auth-form-login" onsubmit="handleEmailLogin(event)" class="space-y-2.5">
+          <input type="email" id="auth-login-email" autocomplete="email" required class="input-dark" placeholder="Adresse e-mail" />
+          <div class="relative">
+            <input type="password" id="auth-login-password" autocomplete="current-password" required class="input-dark pr-10" placeholder="Mot de passe" />
+            <button type="button" onclick="togglePasswordVisibility('auth-login-password', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-gold" aria-label="Afficher le mot de passe">
+              <i data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <div class="flex justify-end">
+            <button type="button" onclick="setAuthModalMode('forgot')" class="text-[11px] text-gold hover:underline">Mot de passe oublié ?</button>
+          </div>
+          <button type="submit" id="btn-submit-login" class="gold-btn w-full py-2.5 rounded-xl text-sm">Se connecter</button>
+        </form>
+
+        <!-- Register Form -->
+        <form id="auth-form-register" onsubmit="handleEmailRegister(event)" class="hidden space-y-2.5">
+          <input type="text" id="auth-owner-input" autocomplete="given-name" required class="input-dark" placeholder="Ton prénom (ex: Vivien)" />
+          <input type="email" id="auth-reg-email" autocomplete="email" required class="input-dark" placeholder="Adresse e-mail" />
+          <div class="relative">
+            <input type="password" id="auth-reg-password" autocomplete="new-password" required minlength="6" class="input-dark pr-10" placeholder="Mot de passe (6 car. min.)" />
+            <button type="button" onclick="togglePasswordVisibility('auth-reg-password', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-gold" aria-label="Afficher le mot de passe">
+              <i data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <input type="password" id="auth-reg-confirm" autocomplete="new-password" required minlength="6" class="input-dark" placeholder="Confirmer le mot de passe" />
+          <p class="text-[11px] text-zinc-400 leading-snug">Un e-mail de confirmation te sera envoyé automatiquement pour valider ton compte.</p>
+          <button type="submit" id="btn-submit-register" class="gold-btn w-full py-2.5 rounded-xl text-sm">Créer mon compte</button>
+        </form>
+
+        <!-- Forgot Password Form -->
+        <form id="auth-form-forgot" onsubmit="handlePasswordReset(event)" class="hidden space-y-3">
+          <p class="text-xs text-zinc-300 leading-relaxed">Indique l'adresse e-mail de ton compte. Nous t'enverrons un lien sécurisé pour choisir un nouveau mot de passe.</p>
+          <input type="email" id="auth-forgot-email" autocomplete="email" required class="input-dark" placeholder="Adresse e-mail" />
+          <button type="submit" id="btn-submit-forgot" class="gold-btn w-full py-2.5 rounded-xl text-sm">Envoyer le lien de réinitialisation</button>
+          <button type="button" onclick="setAuthModalMode('login')" class="w-full py-1.5 text-xs text-zinc-400 hover:text-white transition">← Retour à la connexion</button>
+        </form>
+
+        <!-- Google + Offline Divider -->
+        <div id="auth-social-block" class="space-y-2.5 pt-1">
+          <div class="flex items-center gap-2 text-[11px] text-zinc-500">
+            <span class="flex-1 h-px bg-white/10"></span>
+            <span>ou</span>
+            <span class="flex-1 h-px bg-white/10"></span>
+          </div>
+          <button type="button" onclick="handleGoogleAuth()" class="w-full py-2.5 rounded-xl text-sm bg-white/10 hover:bg-white/15 border border-white/15 text-white font-medium flex items-center justify-center gap-2 transition">
+            <i data-lucide="globe" class="w-4 h-4 text-gold"></i> Continuer avec Google
+          </button>
+          <button type="button" onclick="handleQuickAccess()" class="w-full py-2 rounded-xl text-xs text-zinc-400 hover:text-white transition">
+            Continuer hors-ligne (Invité)
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -5371,14 +5465,33 @@ Réponds directement à ${state.ownerName} en français :`
     // =========================================================================
     // 12. REAL FIREBASE AUTHENTICATION & BOOTSTRAP
     // =========================================================================
-    function openAuthModal() {
-      const errEl = document.getElementById('auth-error');
-      if (errEl) errEl.classList.add('hidden');
-      document.getElementById('auth-modal').classList.remove('hidden');
+    let authModalMode = 'login'; // 'login' | 'register' | 'forgot'
+
+    function translateFirebaseAuthError(err) {
+      const code = err?.code || '';
+      const map = {
+        'auth/invalid-email': "L'adresse e-mail n'est pas valide.",
+        'auth/user-disabled': "Ce compte a été désactivé.",
+        'auth/user-not-found': "Aucun compte n'est associé à cette adresse e-mail.",
+        'auth/wrong-password': "Mot de passe incorrect. Tu peux utiliser « Mot de passe oublié ? ».",
+        'auth/invalid-credential': "E-mail ou mot de passe incorrect. Vérifie tes identifiants ou utilise « Mot de passe oublié ? ».",
+        'auth/email-already-in-use': "Cette adresse e-mail est déjà utilisée. Passe sur l'onglet « Connexion ».",
+        'auth/weak-password': "Le mot de passe doit contenir au moins 6 caractères.",
+        'auth/too-many-requests': "Trop de tentatives. Patiente quelques minutes avant de réessayer.",
+        'auth/popup-closed-by-user': "La fenêtre de connexion Google a été fermée avant la fin.",
+        'auth/popup-blocked': "La fenêtre Google a été bloquée par ton navigateur. Autorise les popups pour ce site.",
+        'auth/network-request-failed': "Problème de connexion Internet. Vérifie ton réseau."
+      };
+      return map[code] || err?.message || 'Une erreur est survenue lors de la connexion.';
     }
-    function closeAuthModal() { document.getElementById('auth-modal').classList.add('hidden'); }
+
+    function clearAuthBanners() {
+      document.getElementById('auth-error')?.classList.add('hidden');
+      document.getElementById('auth-success')?.classList.add('hidden');
+    }
 
     function showAuthError(msg) {
+      document.getElementById('auth-success')?.classList.add('hidden');
       const errEl = document.getElementById('auth-error');
       if (errEl) {
         errEl.textContent = msg;
@@ -5386,53 +5499,322 @@ Réponds directement à ${state.ownerName} en français :`
       }
     }
 
-    async function handleEmailAuth() {
-      const email = document.getElementById('auth-email').value.trim();
-      const pass = document.getElementById('auth-password').value;
-      if (!email || pass.length < 6) {
-        showAuthError("Entre un e-mail valide et un mot de passe d'au moins 6 caractères.");
+    function showAuthSuccess(msg) {
+      document.getElementById('auth-error')?.classList.add('hidden');
+      const okEl = document.getElementById('auth-success');
+      if (okEl) {
+        okEl.textContent = msg;
+        okEl.classList.remove('hidden');
+      }
+    }
+
+    function togglePasswordVisibility(inputId, btn) {
+      const inp = document.getElementById(inputId);
+      if (!inp) return;
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      if (btn) {
+        btn.innerHTML = `<i data-lucide="${show ? 'eye-off' : 'eye'}" class="w-4 h-4"></i>`;
+        lucide.createIcons();
+      }
+    }
+
+    function setAuthModalMode(mode) {
+      authModalMode = mode;
+      clearAuthBanners();
+
+      const tabs = document.getElementById('auth-mode-tabs');
+      const tabLogin = document.getElementById('auth-tab-login');
+      const tabReg = document.getElementById('auth-tab-register');
+      const formLogin = document.getElementById('auth-form-login');
+      const formReg = document.getElementById('auth-form-register');
+      const formForgot = document.getElementById('auth-form-forgot');
+      const socialBlock = document.getElementById('auth-social-block');
+      const titleEl = document.getElementById('auth-modal-title');
+      const subEl = document.getElementById('auth-modal-subtitle');
+
+      if (tabs) tabs.classList.toggle('hidden', mode === 'forgot');
+      if (formLogin) formLogin.classList.toggle('hidden', mode !== 'login');
+      if (formReg) formReg.classList.toggle('hidden', mode !== 'register');
+      if (formForgot) formForgot.classList.toggle('hidden', mode !== 'forgot');
+      if (socialBlock) socialBlock.classList.toggle('hidden', mode === 'forgot');
+
+      if (tabLogin) {
+        tabLogin.className = `py-2 rounded-lg font-semibold transition ${
+          mode === 'login' ? 'gold-btn' : 'text-zinc-400 hover:text-white'
+        }`;
+      }
+      if (tabReg) {
+        tabReg.className = `py-2 rounded-lg font-semibold transition ${
+          mode === 'register' ? 'gold-btn' : 'text-zinc-400 hover:text-white'
+        }`;
+      }
+
+      if (titleEl && subEl) {
+        if (mode === 'register') {
+          titleEl.textContent = 'Créer un compte';
+          subEl.textContent = 'Sauvegarde ta cave dans le Cloud';
+        } else if (mode === 'forgot') {
+          titleEl.textContent = 'Mot de passe oublié';
+          subEl.textContent = 'Réinitialisation sécurisée par e-mail';
+          const typed = document.getElementById('auth-login-email')?.value.trim();
+          const forgotInp = document.getElementById('auth-forgot-email');
+          if (typed && forgotInp && !forgotInp.value) forgotInp.value = typed;
+        } else {
+          titleEl.textContent = 'BatCave';
+          subEl.textContent = 'Synchronise ta cave sur tous tes appareils';
+        }
+      }
+      lucide.createIcons();
+    }
+
+    function renderConnectedAccountView() {
+      const user = state.currentUser;
+      if (!user) return;
+      const name = state.ownerName || user.displayName || 'Membre';
+      const email = user.email || '';
+      const isPasswordProvider = (user.providerData || []).some(p => p.providerId === 'password');
+      const isGoogleProvider = (user.providerData || []).some(p => p.providerId === 'google.com');
+
+      const titleEl = document.getElementById('auth-modal-title');
+      const subEl = document.getElementById('auth-modal-subtitle');
+      if (titleEl) titleEl.textContent = 'Mon Compte';
+      if (subEl) subEl.textContent = 'Connecté & synchronisé dans le Cloud';
+
+      const avatarEl = document.getElementById('auth-account-avatar');
+      const nameEl = document.getElementById('auth-account-name');
+      const emailEl = document.getElementById('auth-account-email');
+      const provEl = document.getElementById('auth-account-provider');
+      const verifBadge = document.getElementById('auth-verified-badge');
+      const unverifBox = document.getElementById('auth-unverified-box');
+      const resetPwBtn = document.getElementById('btn-account-reset-pw');
+
+      if (avatarEl) avatarEl.textContent = name.trim().charAt(0).toUpperCase() || 'B';
+      if (nameEl) nameEl.textContent = name;
+      if (emailEl) emailEl.textContent = email || 'Compte connecté';
+      if (provEl) {
+        provEl.textContent = isGoogleProvider && isPasswordProvider
+          ? 'Google + E-mail'
+          : isGoogleProvider ? 'Compte Google' : 'E-mail & mot de passe';
+      }
+
+      const verified = Boolean(user.emailVerified);
+      if (verifBadge) {
+        if (verified) {
+          verifBadge.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border bg-emerald-400/15 text-emerald-300 border-emerald-400/35';
+          verifBadge.innerHTML = `<i data-lucide="check-circle-2" class="w-3 h-3"></i> E-mail vérifié`;
+        } else {
+          verifBadge.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border bg-amber-400/15 text-amber-300 border-amber-400/35';
+          verifBadge.innerHTML = `<i data-lucide="alert-circle" class="w-3 h-3"></i> Non vérifié`;
+        }
+      }
+      if (unverifBox) unverifBox.classList.toggle('hidden', verified || !email);
+      if (resetPwBtn) resetPwBtn.classList.toggle('hidden', !isPasswordProvider || !email);
+      lucide.createIcons();
+    }
+
+    function openAuthModal(preferredMode = 'login') {
+      clearAuthBanners();
+      const accountView = document.getElementById('auth-view-account');
+      const guestView = document.getElementById('auth-view-guest');
+
+      if (state.currentUser) {
+        accountView?.classList.remove('hidden');
+        guestView?.classList.add('hidden');
+        renderConnectedAccountView();
+      } else {
+        accountView?.classList.add('hidden');
+        guestView?.classList.remove('hidden');
+        setAuthModalMode(preferredMode);
+      }
+
+      document.getElementById('auth-modal')?.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeAuthModal() {
+      document.getElementById('auth-modal')?.classList.add('hidden');
+    }
+
+    async function handleEmailLogin(event) {
+      if (event) event.preventDefault();
+      clearAuthBanners();
+      const email = document.getElementById('auth-login-email')?.value.trim() || '';
+      const pass = document.getElementById('auth-login-password')?.value || '';
+      if (!email || !pass) {
+        showAuthError("Entre ton adresse e-mail et ton mot de passe.");
         return;
       }
       if (!fbAuth) { showAuthError('Firebase Auth non chargé.'); return; }
+
+      const btn = document.getElementById('btn-submit-login');
+      if (btn) { btn.disabled = true; btn.textContent = 'Connexion...'; }
       try {
+        fbAuth.languageCode = 'fr';
         await fbAuth.signInWithEmailAndPassword(email, pass);
         showToast('Connexion réussie !');
       } catch (err) {
-        if (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential') {
+        showAuthError(translateFirebaseAuthError(err));
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Se connecter'; }
+      }
+    }
+
+    async function handleEmailRegister(event) {
+      if (event) event.preventDefault();
+      clearAuthBanners();
+      const ownerName = document.getElementById('auth-owner-input')?.value.trim() || '';
+      const email = document.getElementById('auth-reg-email')?.value.trim() || '';
+      const pass = document.getElementById('auth-reg-password')?.value || '';
+      const confirm = document.getElementById('auth-reg-confirm')?.value || '';
+
+      if (!ownerName) { showAuthError('Entre ton prénom.'); return; }
+      if (!email) { showAuthError('Entre une adresse e-mail valide.'); return; }
+      if (pass.length < 6) { showAuthError('Le mot de passe doit contenir au moins 6 caractères.'); return; }
+      if (pass !== confirm) { showAuthError('Les deux mots de passe ne correspondent pas.'); return; }
+      if (!fbAuth) { showAuthError('Firebase Auth non chargé.'); return; }
+
+      const btn = document.getElementById('btn-submit-register');
+      if (btn) { btn.disabled = true; btn.textContent = 'Création du compte...'; }
+      try {
+        fbAuth.languageCode = 'fr';
+        const cred = await fbAuth.createUserWithEmailAndPassword(email, pass);
+        state.ownerName = ownerName;
+        if (cred.user) {
+          try { await cred.user.updateProfile({ displayName: ownerName }); } catch (e) {}
           try {
-            await fbAuth.createUserWithEmailAndPassword(email, pass);
+            await cred.user.sendEmailVerification();
+            showToast(`Compte créé ! Un e-mail de confirmation a été envoyé à ${email}.`);
+          } catch (verifErr) {
+            console.warn('Verification email error:', verifErr);
             showToast('Compte créé et connecté !');
-          } catch (createErr) {
-            showAuthError(createErr.message);
           }
-        } else {
-          showAuthError(err.message);
         }
+      } catch (err) {
+        showAuthError(translateFirebaseAuthError(err));
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Créer mon compte'; }
+      }
+    }
+
+    async function handlePasswordReset(event) {
+      if (event) event.preventDefault();
+      clearAuthBanners();
+      const email = document.getElementById('auth-forgot-email')?.value.trim() || '';
+      if (!email) { showAuthError('Entre ton adresse e-mail.'); return; }
+      if (!fbAuth) { showAuthError('Firebase Auth non chargé.'); return; }
+
+      const btn = document.getElementById('btn-submit-forgot');
+      if (btn) { btn.disabled = true; btn.textContent = 'Envoi en cours...'; }
+      try {
+        fbAuth.languageCode = 'fr';
+        await fbAuth.sendPasswordResetEmail(email);
+        showAuthSuccess(`E-mail de réinitialisation envoyé à ${email} ! Vérifie ta boîte de réception (et tes spams).`);
+      } catch (err) {
+        showAuthError(translateFirebaseAuthError(err));
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Envoyer le lien de réinitialisation'; }
+      }
+    }
+
+    async function handleSendResetForCurrentUser() {
+      const email = state.currentUser?.email;
+      if (!fbAuth || !email) return;
+      clearAuthBanners();
+      try {
+        fbAuth.languageCode = 'fr';
+        await fbAuth.sendPasswordResetEmail(email);
+        showAuthSuccess(`Un lien de réinitialisation a été envoyé à ${email}.`);
+      } catch (err) {
+        showAuthError(translateFirebaseAuthError(err));
+      }
+    }
+
+    async function handleResendVerification() {
+      if (!fbAuth || !state.currentUser) return;
+      clearAuthBanners();
+      const btn = document.getElementById('btn-resend-verif');
+      if (btn) btn.disabled = true;
+      try {
+        fbAuth.languageCode = 'fr';
+        await state.currentUser.sendEmailVerification();
+        showAuthSuccess(`E-mail de confirmation renvoyé à ${state.currentUser.email} (vérifie aussi tes spams).`);
+      } catch (err) {
+        showAuthError(translateFirebaseAuthError(err));
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function handleRefreshVerificationStatus() {
+      if (!fbAuth || !state.currentUser) return;
+      clearAuthBanners();
+      try {
+        await state.currentUser.reload();
+        state.currentUser = fbAuth.currentUser;
+        renderConnectedAccountView();
+        if (state.currentUser?.emailVerified) {
+          showAuthSuccess('Parfait, ton adresse e-mail est bien vérifiée !');
+        } else {
+          showAuthError("Pas encore confirmé. Clique sur le lien reçu par e-mail puis réessaie.");
+        }
+      } catch (err) {
+        showAuthError(translateFirebaseAuthError(err));
       }
     }
 
     async function handleGoogleAuth() {
       if (!fbAuth) { showAuthError('Firebase Auth non chargé.'); return; }
+      clearAuthBanners();
       try {
+        fbAuth.languageCode = 'fr';
         const provider = new firebase.auth.GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
         await fbAuth.signInWithPopup(provider);
         showToast('Connecté avec Google !');
       } catch (err) {
-        showAuthError(err.message);
+        showAuthError(translateFirebaseAuthError(err));
       }
     }
 
     async function handleSignOut() {
-      if (fbAuth && state.currentUser) {
+      if (!fbAuth || !state.currentUser) {
+        closeAuthModal();
+        return;
+      }
+      const btn = document.getElementById('btn-account-signout');
+      if (btn) btn.disabled = true;
+      try {
         await fbAuth.signOut();
+        // Clean reset of local session & sensitive data
+        try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+        syncedCloudPhotos.clear();
+        state.currentUser = null;
         state.wines = [];
         state.tastings = [];
-        showToast('Déconnecté');
+        state.movements = [];
+        state.monthlySnapshots = {};
+        state.geminiApiKey = '';
+        state.chatHistory = [];
+        state.accountLabel = 'Mode hors-ligne';
+        state.ownerName = 'Vivien';
+
+        updateSyncBadge(false, 'Mode hors-ligne');
+        updateOwnerUI();
+        populateCellarSelects();
+        switchTab(state.activeTab);
+        openAuthModal('login');
+        showAuthSuccess('Tu as bien été déconnecté.');
+        showToast('Déconnecté avec succès');
+      } catch (err) {
+        showAuthError(translateFirebaseAuthError(err));
+      } finally {
+        if (btn) btn.disabled = false;
       }
     }
 
     function handleQuickAccess() {
-      const name = document.getElementById('auth-owner-input').value.trim();
+      const name = document.getElementById('auth-owner-input')?.value.trim();
       if (name) state.ownerName = name;
       state.accountLabel = 'Mode hors-ligne';
       updateSyncBadge(false, 'Mode hors-ligne');
@@ -5450,6 +5832,7 @@ Réponds directement à ${state.ownerName} en français :`
       lucide.createIcons();
 
       if (fbAuth) {
+        fbAuth.languageCode = 'fr';
         fbAuth.onAuthStateChanged(async (user) => {
           if (user) {
             state.currentUser = user;
@@ -5465,7 +5848,9 @@ Réponds directement à ${state.ownerName} en français :`
             updateSyncBadge(false, 'Mode hors-ligne');
             updateOwnerUI();
             switchTab(state.activeTab);
-            openAuthModal();
+            if (!isModalOpen('auth-modal')) {
+              openAuthModal('login');
+            }
           }
         });
       } else {
