@@ -1671,10 +1671,88 @@
     ];
 
     // =========================================================================
-    // 3. APPLICATION STATE & STORAGE (WITH UNLIMITED CLOUD PHOTOS)
+    // 3. APPLICATION STATE & STORAGE (WITH UNLIMITED CLOUD PHOTOS + INDEXEDDB)
     // =========================================================================
     const STORAGE_KEY = 'batcave_state_v4';
     const syncedCloudPhotos = new Map();
+
+    // Unlimited local photo cache via IndexedDB (avoids 5MB localStorage limit)
+    const PHOTO_IDB_NAME = 'batcave_photos_db';
+    const PHOTO_IDB_STORE = 'photos';
+    let photoIdbPromise = null;
+
+    function openPhotoIDB() {
+      if (photoIdbPromise) return photoIdbPromise;
+      photoIdbPromise = new Promise((resolve) => {
+        try {
+          if (!window.indexedDB) { resolve(null); return; }
+          const req = indexedDB.open(PHOTO_IDB_NAME, 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(PHOTO_IDB_STORE)) {
+              db.createObjectStore(PHOTO_IDB_STORE);
+            }
+          };
+          req.onsuccess = (e) => resolve(e.target.result);
+          req.onerror = () => resolve(null);
+        } catch (e) { resolve(null); }
+      });
+      return photoIdbPromise;
+    }
+
+    async function savePhotosToIDB(wines) {
+      const db = await openPhotoIDB();
+      if (!db) return;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(PHOTO_IDB_STORE, 'readwrite');
+          const store = tx.objectStore(PHOTO_IDB_STORE);
+          (wines || []).forEach(w => {
+            if (w && w.id && w.photo) {
+              store.put(w.photo, String(w.id));
+            }
+          });
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch (e) { resolve(); }
+      });
+    }
+
+    async function loadAllPhotosFromIDB() {
+      const db = await openPhotoIDB();
+      const map = new Map();
+      if (!db) return map;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(PHOTO_IDB_STORE, 'readonly');
+          const store = tx.objectStore(PHOTO_IDB_STORE);
+          const req = store.openCursor();
+          req.onsuccess = (e) => {
+            const cursor = e.target.result;
+            if (cursor) {
+              if (cursor.value) map.set(String(cursor.key), cursor.value);
+              cursor.continue();
+            } else {
+              resolve(map);
+            }
+          };
+          req.onerror = () => resolve(map);
+        } catch (e) { resolve(map); }
+      });
+    }
+
+    async function clearPhotosIDB() {
+      const db = await openPhotoIDB();
+      if (!db) return;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(PHOTO_IDB_STORE, 'readwrite');
+          tx.objectStore(PHOTO_IDB_STORE).clear();
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch (e) { resolve(); }
+      });
+    }
 
     const state = {
       ownerName: 'Vivien',
@@ -1834,6 +1912,7 @@
     }
 
     function saveLocal() {
+      savePhotosToIDB(state.wines);
       const payload = {
         ownerName: state.ownerName,
         avatar: state.avatar,
@@ -1849,7 +1928,7 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
       } catch (e) {
-        // Fallback if localStorage quota is exceeded by large base64 photos
+        // Fallback if localStorage quota is exceeded (photos remain safely in IndexedDB)
         try {
           const lightWines = state.wines.map(w => {
             const copy = { ...w };
@@ -1861,12 +1940,15 @@
       }
     }
 
-    // ÉTAPE 2 — Stockage illimité des photos dans users/{uid}/photos/{wineId}
+    // ÉTAPE 2 — Stockage Cloud illimité des photos dans users/{uid}/data/photo_{wineId}
+    // (1 document Firestore dédié par photo dans la collection "data" déjà autorisée -> jamais de limite 1 Mo!)
     async function syncPhotosToCloud(uid) {
-      if (!fbDb || !uid) return;
-      const photosCol = fbDb.collection('users').doc(uid).collection('photos');
+      if (!fbDb || !uid) return { ok: true, failed: 0 };
+      const dataCol = fbDb.collection('users').doc(uid).collection('data');
       const currentIds = new Set();
       const tasks = [];
+      let failed = 0;
+      let lastError = '';
 
       state.wines.forEach(w => {
         const wid = String(w.id);
@@ -1875,13 +1957,25 @@
         const lastSynced = syncedCloudPhotos.get(wid) || '';
         if (photoVal && photoVal !== lastSynced) {
           tasks.push(
-            photosCol.doc(wid).set({ data: photoVal, updatedAt: Date.now() })
-              .then(() => syncedCloudPhotos.set(wid, photoVal))
+            dataCol.doc(`photo_${wid}`).set({
+              wineId: wid,
+              data: photoVal,
+              updatedAt: Date.now()
+            }).then(() => {
+              syncedCloudPhotos.set(wid, photoVal);
+            }).catch(err => {
+              failed++;
+              lastError = err?.message || String(err);
+              console.error(`Photo cloud save failed for ${wid}:`, err);
+            })
           );
         } else if (!photoVal && lastSynced) {
           tasks.push(
-            photosCol.doc(wid).delete()
-              .then(() => syncedCloudPhotos.delete(wid))
+            dataCol.doc(`photo_${wid}`).delete().then(() => {
+              syncedCloudPhotos.delete(wid);
+            }).catch(err => {
+              console.warn(`Photo cloud delete skipped for ${wid}:`, err);
+            })
           );
         }
       });
@@ -1890,22 +1984,24 @@
       Array.from(syncedCloudPhotos.keys()).forEach(wid => {
         if (!currentIds.has(wid)) {
           tasks.push(
-            photosCol.doc(wid).delete()
-              .then(() => syncedCloudPhotos.delete(wid))
+            dataCol.doc(`photo_${wid}`).delete().then(() => {
+              syncedCloudPhotos.delete(wid);
+            }).catch(() => {})
           );
         }
       });
 
       if (tasks.length) {
-        await Promise.allSettled(tasks);
+        await Promise.all(tasks);
       }
+      return { ok: failed === 0, failed, lastError };
     }
 
     async function saveToCloud() {
       recordCurrentMonthSnapshot();
       saveLocal();
       updateKPIs();
-      if (!fbDb || !state.currentUser) return;
+      if (!fbDb || !state.currentUser) return { ok: true, offline: true };
       try {
         updateSyncBadge(true, 'Synchronisation...');
         // Strip photo blobs from main cellar doc so it NEVER hits Firestore's 1MB document limit
@@ -1935,11 +2031,20 @@
           updatedAt: Date.now()
         });
 
-        await syncPhotosToCloud(state.currentUser.uid);
-        updateSyncBadge(true, 'Synchronisé');
+        const photoRes = await syncPhotosToCloud(state.currentUser.uid);
+        if (!photoRes.ok) {
+          updateSyncBadge(false, 'Erreur sync photos');
+          showToast(`Erreur sauvegarde Cloud (${photoRes.failed} photo(s)) : ${photoRes.lastError}`, 'error');
+          return { ok: false, photoRes };
+        } else {
+          updateSyncBadge(true, 'Synchronisé');
+          return { ok: true, photoRes };
+        }
       } catch (e) {
         console.warn('Cloud save error:', e);
         updateSyncBadge(false, 'Erreur sync');
+        showToast(`Erreur sync Cloud : ${e.message || e}`, 'error');
+        return { ok: false, error: e };
       }
     }
 
@@ -1948,20 +2053,49 @@
       try {
         updateSyncBadge(true, 'Chargement...');
         const userRef = fbDb.collection('users').doc(user.uid);
-        const [doc, photosSnap] = await Promise.all([
-          userRef.collection('data').doc('cellar').get(),
-          userRef.collection('photos').get()
-        ]);
+        const dataCol = userRef.collection('data');
 
+        // 1. Load main cellar document
+        const doc = await dataCol.doc('cellar').get();
+
+        // 2. Load local IndexedDB photo cache as safety net
+        const localPhotoMap = await loadAllPhotosFromIDB();
+
+        // 3. Load cloud photos from users/{uid}/data/photo_* (and also check legacy users/{uid}/photos/*)
         syncedCloudPhotos.clear();
-        const photoMap = new Map();
-        photosSnap.forEach(pDoc => {
-          const pData = pDoc.data()?.data;
-          if (pData) {
-            photoMap.set(String(pDoc.id), pData);
-            syncedCloudPhotos.set(String(pDoc.id), pData);
-          }
-        });
+        const cloudPhotoMap = new Map();
+        let needsLegacyMigration = false;
+
+        try {
+          const dataSnap = await dataCol.get();
+          dataSnap.forEach(dDoc => {
+            if (dDoc.id.startsWith('photo_')) {
+              const wid = dDoc.id.slice(6);
+              const pData = dDoc.data()?.data;
+              if (pData) {
+                cloudPhotoMap.set(wid, pData);
+                syncedCloudPhotos.set(wid, pData);
+              }
+            }
+          });
+        } catch (e) {
+          console.warn('Data collection list skipped, will fetch individual photos:', e);
+        }
+
+        // Also check legacy users/{uid}/photos subcollection (auto-migrates to data/photo_*)
+        try {
+          const legacySnap = await userRef.collection('photos').get();
+          legacySnap.forEach(pDoc => {
+            const wid = String(pDoc.id);
+            const pData = pDoc.data()?.data;
+            if (pData && !cloudPhotoMap.has(wid)) {
+              cloudPhotoMap.set(wid, pData);
+              needsLegacyMigration = true;
+            }
+          });
+        } catch (e) {
+          // Silently ignore if Firestore rules only allow users/{uid}/data/*
+        }
 
         if (doc.exists) {
           const d = doc.data();
@@ -1975,15 +2109,31 @@
           if (d.monthlySnapshots && typeof d.monthlySnapshots === 'object') state.monthlySnapshots = d.monthlySnapshots;
           if (d.provenanceHistory) state.provenanceHistory = { ...state.provenanceHistory, ...d.provenanceHistory };
 
-          let needsPhotoMigration = false;
+          let needsPhotoSync = needsLegacyMigration;
           if (Array.isArray(d.wines)) {
+            // If collection listing was restricted, fetch individual photo_{id} docs for wines with hasPhoto
+            const missingIds = d.wines
+              .filter(w => w.hasPhoto && !cloudPhotoMap.has(String(w.id)))
+              .map(w => String(w.id));
+            if (missingIds.length) {
+              await Promise.all(missingIds.map(async (wid) => {
+                try {
+                  const pDoc = await dataCol.doc(`photo_${wid}`).get();
+                  if (pDoc.exists && pDoc.data()?.data) {
+                    cloudPhotoMap.set(wid, pDoc.data().data);
+                    syncedCloudPhotos.set(wid, pDoc.data().data);
+                  }
+                } catch (e) {}
+              }));
+            }
+
             state.wines = d.wines.map(w => {
               const wid = String(w.id);
-              const cloudPhoto = photoMap.get(wid);
-              if (w.photo && !cloudPhoto) {
-                needsPhotoMigration = true;
-              }
-              return { ...w, photo: cloudPhoto || w.photo || '' };
+              const cloudPhoto = cloudPhotoMap.get(wid);
+              const localFallback = localPhotoMap.get(wid);
+              if (w.photo && !cloudPhoto) needsPhotoSync = true;
+              if (!cloudPhoto && localFallback) needsPhotoSync = true;
+              return { ...w, photo: cloudPhoto || w.photo || localFallback || '' };
             });
           }
 
@@ -1991,8 +2141,8 @@
             state.activeCellar3D = state.cellars[0].id;
           }
           saveLocal();
-          if (needsPhotoMigration) {
-            await saveToCloud();
+          if (needsPhotoSync) {
+            await syncPhotosToCloud(user.uid);
           }
         } else {
           const inputName = document.getElementById('auth-owner-input')?.value.trim();
@@ -3848,10 +3998,11 @@
         const w = state.wines.find(x => x.id === wineId);
         if (w) {
           w.photo = thumb;
-          await saveToCloud();
+          const res = await saveToCloud();
           openWineModal(wineId);
           renderInventory();
-          showToast('Photo mise à jour !');
+          if (res?.offline) showToast('Photo enregistrée en local (connecte-toi pour le Cloud)');
+          else if (res?.ok) showToast('Photo sauvegardée dans le Cloud ✓');
         }
       };
       reader.readAsDataURL(file);
@@ -5071,10 +5222,11 @@ Renvoie UNIQUEMENT un objet JSON valide (sans texte autour) listant les vraies U
       }
 
       const w = state.wines.find(x => x.id === photoFinderState.wineId);
+      let saveRes = null;
       if (w) {
         w.photo = finalPhoto;
         photoFinderState.savedCount++;
-        await saveToCloud();
+        saveRes = await saveToCloud();
         renderInventory();
         if (state.activeModalWineId === w.id) {
           openWineModal(w.id);
@@ -5085,7 +5237,8 @@ Renvoie UNIQUEMENT un objet JSON valide (sans texte autour) listant les vraies U
         advanceBatchPhotoFinder();
       } else {
         closePhotoFinderModal();
-        showToast(`Photo enregistrée pour ${w?.domaine || 'la bouteille'} !`);
+        if (saveRes?.offline) showToast(`Photo enregistrée en local pour ${w?.domaine || 'la bouteille'}`);
+        else if (saveRes?.ok) showToast(`Photo sauvegardée dans le Cloud ✓ (${w?.domaine || 'bouteille'})`);
       }
     }
 
@@ -7483,9 +7636,9 @@ Réponds directement à ${state.ownerName} en français :`
         state.currentUser = fbAuth.currentUser;
         renderConnectedAccountView();
         if (state.currentUser?.emailVerified) {
-          showAuthSuccess('Parfait, ton adresse e-mail est bien vérifiée !');
+          showAuthSuccess('Parfait ! Ton adresse e-mail est maintenant vérifiée.');
         } else {
-          showAuthError("Pas encore confirmé. Clique sur le lien reçu par e-mail puis réessaie.");
+          showAuthError("L'adresse n'est pas encore marquée comme vérifiée. Clique d'abord sur le lien dans l'e-mail.");
         }
       } catch (err) {
         showAuthError(translateFirebaseAuthError(err));
@@ -7493,8 +7646,8 @@ Réponds directement à ${state.ownerName} en français :`
     }
 
     async function handleGoogleAuth() {
-      if (!fbAuth) { showAuthError('Firebase Auth non chargé.'); return; }
       clearAuthBanners();
+      if (!fbAuth) { showAuthError('Firebase Auth non chargé.'); return; }
       try {
         fbAuth.languageCode = 'fr';
         const provider = new firebase.auth.GoogleAuthProvider();
@@ -7507,39 +7660,41 @@ Réponds directement à ${state.ownerName} en français :`
     }
 
     async function handleSignOut() {
-      if (!fbAuth || !state.currentUser) {
-        closeAuthModal();
-        return;
-      }
+      clearAuthBanners();
       const btn = document.getElementById('btn-account-signout');
-      if (btn) btn.disabled = true;
+      if (btn) { btn.disabled = true; btn.textContent = 'Déconnexion...'; }
       try {
-        await fbAuth.signOut();
-        // Clean reset of local session & sensitive data
-        try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
-        syncedCloudPhotos.clear();
+        if (fbAuth && state.currentUser) {
+          await fbAuth.signOut();
+        }
         state.currentUser = null;
+        state.accountLabel = 'Mode hors-ligne';
         state.wines = [];
         state.tastings = [];
         state.movements = [];
         state.monthlySnapshots = {};
-        state.geminiApiKey = '';
-        state.chatHistory = [];
-        state.accountLabel = 'Mode hors-ligne';
-        state.ownerName = 'Vivien';
-        state.avatar = 'bat-gold';
-
+        syncedCloudPhotos.clear();
+        try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+        await clearPhotosIDB();
         updateSyncBadge(false, 'Mode hors-ligne');
         updateOwnerUI();
-        populateCellarSelects();
-        switchTab(state.activeTab);
+        renderInventory();
+        if (state.activeTab === 'cellar3d') {
+          renderCellarPills();
+          if (state.cellarViewMode === '3d') initOrRebuild3D();
+          else render2DRack();
+        }
         openAuthModal('login');
         showAuthSuccess('Tu as bien été déconnecté.');
         showToast('Déconnecté avec succès');
       } catch (err) {
         showAuthError(translateFirebaseAuthError(err));
       } finally {
-        if (btn) btn.disabled = false;
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = `<i data-lucide="log-out" class="w-4 h-4"></i> Se déconnecter`;
+          lucide.createIcons();
+        }
       }
     }
 
@@ -7553,8 +7708,18 @@ Réponds directement à ${state.ownerName} en français :`
       switchTab(state.activeTab);
     }
 
-    window.onload = function () {
+    window.onload = async function () {
       loadLocal();
+      try {
+        const localPhotos = await loadAllPhotosFromIDB();
+        if (localPhotos.size && Array.isArray(state.wines)) {
+          state.wines.forEach(w => {
+            if (!w.photo && localPhotos.has(String(w.id))) {
+              w.photo = localPhotos.get(String(w.id));
+            }
+          });
+        }
+      } catch (e) {}
       applyTheme(state.theme, false);
       setupModalErgonomics();
       updateOwnerUI();
