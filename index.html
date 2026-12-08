@@ -798,7 +798,7 @@
   <!-- ==================== WINE DETAIL MODAL ==================== -->
   <div id="wine-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
     <div class="glass-card rounded-3xl max-w-2xl w-full max-h-[88dvh] overflow-y-auto p-5 sm:p-6 space-y-5 relative border-gold/20">
-      <button onclick="closeWineModal()" class="absolute top-4 right-4 p-2 rounded-full bg-white/10 hover:bg-white/20 text-zinc-200">
+      <button onclick="requestCloseModal('wine-modal')" class="absolute top-4 right-4 p-2 rounded-full bg-white/10 hover:bg-white/20 text-zinc-200" title="Fermer (Échap)">
         <i data-lucide="x" class="w-4 h-4"></i>
       </button>
       <div id="wine-modal-content"></div>
@@ -807,13 +807,16 @@
 
   <!-- ==================== DRINK / TASTING MODAL ==================== -->
   <div id="drink-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="glass-card rounded-3xl max-w-md w-full p-6 space-y-4 border-gold/30">
+    <div class="glass-card rounded-3xl max-w-md w-full p-6 space-y-4 border-gold/30 relative">
+      <button onclick="requestCloseModal('drink-modal')" class="absolute top-4 right-4 p-1.5 rounded-full bg-white/5 hover:bg-white/15 text-zinc-400" title="Fermer (Échap)">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
       <h3 class="font-serif text-xl font-bold text-white">Boire une bouteille</h3>
       <p id="drink-wine-name" class="text-xs text-gold"></p>
       <div class="space-y-3">
         <div>
           <label class="block text-xs text-zinc-400 mb-1">Prélever depuis :</label>
-          <select id="drink-slot-select" class="input-dark"></select>
+          <select id="drink-slot-select" onchange="markDrinkModalDirty()" class="input-dark"></select>
         </div>
         <div>
           <label class="block text-xs text-zinc-400 mb-1">Note (/5)</label>
@@ -821,15 +824,15 @@
         </div>
         <div>
           <label class="block text-xs text-zinc-400 mb-1">Avec qui / Occasion</label>
-          <input id="drink-companions" type="text" class="input-dark" placeholder="ex: Repas en famille" />
+          <input id="drink-companions" oninput="markDrinkModalDirty()" type="text" class="input-dark" placeholder="ex: Repas en famille" />
         </div>
         <div>
           <label class="block text-xs text-zinc-400 mb-1">Commentaire de dégustation</label>
-          <textarea id="drink-comment" rows="2" class="input-dark" placeholder="Arômes, équilibre, garde..."></textarea>
+          <textarea id="drink-comment" oninput="markDrinkModalDirty()" rows="2" class="input-dark" placeholder="Arômes, équilibre, garde..."></textarea>
         </div>
       </div>
       <div class="flex justify-end gap-2 pt-2">
-        <button onclick="closeDrinkModal()" class="px-4 py-2 rounded-xl text-xs text-zinc-400 hover:text-white">Annuler</button>
+        <button onclick="requestCloseModal('drink-modal')" class="px-4 py-2 rounded-xl text-xs text-zinc-400 hover:text-white">Annuler</button>
         <button onclick="confirmDrinkBottle()" class="gold-btn px-5 py-2 rounded-xl text-xs">Valider la dégustation</button>
       </div>
     </div>
@@ -838,7 +841,7 @@
   <!-- ==================== AUTH MODAL ==================== -->
   <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
     <div class="glass-card rounded-3xl max-w-sm w-full p-6 space-y-5 border-gold/30 relative">
-      <button onclick="closeAuthModal()" class="absolute top-4 right-4 p-1.5 rounded-full bg-white/5 hover:bg-white/15 text-zinc-400">
+      <button onclick="requestCloseModal('auth-modal')" class="absolute top-4 right-4 p-1.5 rounded-full bg-white/5 hover:bg-white/15 text-zinc-400" title="Fermer (Échap)">
         <i data-lucide="x" class="w-4 h-4"></i>
       </button>
       <div class="text-center space-y-1.5">
@@ -860,6 +863,32 @@
         </button>
         <button onclick="handleQuickAccess()" class="w-full py-2 rounded-xl text-xs text-zinc-400 hover:text-white transition">
           Continuer hors-ligne (Invité)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== UNSAVED CHANGES WARNING MODAL ==================== -->
+  <div id="unsaved-modal" class="hidden fixed inset-0 z-[70] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card rounded-3xl max-w-sm w-full p-6 space-y-4 border-amber-400/40 shadow-2xl">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-400/15 border border-amber-400/30 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-300"></i>
+        </div>
+        <div>
+          <h3 class="font-serif text-lg font-bold text-white">Modifications non enregistrées</h3>
+          <p id="unsaved-modal-desc" class="text-xs text-zinc-400 mt-1">Tu as des changements en cours. Que souhaites-tu faire avant de fermer ?</p>
+        </div>
+      </div>
+      <div class="flex flex-col gap-2 pt-1">
+        <button id="unsaved-btn-save" onclick="resolveUnsavedModal('save')" class="gold-btn w-full py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5">
+          <i data-lucide="check" class="w-3.5 h-3.5"></i> Enregistrer
+        </button>
+        <button onclick="resolveUnsavedModal('discard')" class="w-full py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-xs text-rose-200 font-medium transition">
+          Fermer sans sauvegarder
+        </button>
+        <button onclick="resolveUnsavedModal('cancel')" class="w-full py-2 rounded-xl text-xs text-zinc-400 hover:text-white transition">
+          Continuer l'édition
         </button>
       </div>
     </div>
@@ -1007,6 +1036,8 @@
       activeModalWineId: null,
       activeDrinkWineId: null,
       activeDrinkRating: 4,
+      drinkModalDirty: false,
+      unsavedPendingModalId: null,
       editingCellarId: null,
       reorgMode: false,
       reorgSnapshot: null,
@@ -1287,6 +1318,108 @@
         renderSettingsCellars();
       }
       lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 4B. MODAL ERGONOMICS (BACKDROP CLICK, ESCAPE KEY & UNSAVED CHANGES GUARD)
+    // =========================================================================
+    let backdropMouseDownTarget = null;
+
+    function isModalOpen(modalId) {
+      const el = document.getElementById(modalId);
+      return Boolean(el && !el.classList.contains('hidden'));
+    }
+
+    function isModalDirty(modalId) {
+      if (modalId === 'drink-modal') {
+        return Boolean(state.drinkModalDirty);
+      }
+      return false;
+    }
+
+    function forceCloseModal(modalId) {
+      if (modalId === 'wine-modal') closeWineModal();
+      else if (modalId === 'drink-modal') closeDrinkModal();
+      else if (modalId === 'auth-modal') closeAuthModal();
+    }
+
+    function requestCloseModal(modalId) {
+      if (!isModalOpen(modalId)) return;
+      if (isModalDirty(modalId)) {
+        state.unsavedPendingModalId = modalId;
+        const desc = document.getElementById('unsaved-modal-desc');
+        if (desc) {
+          desc.textContent = modalId === 'drink-modal'
+            ? "Tu as commencé à remplir cette dégustation. Veux-tu l'enregistrer ou fermer sans sauvegarder ?"
+            : "Tu as des modifications en cours. Veux-tu enregistrer avant de fermer ?";
+        }
+        document.getElementById('unsaved-modal')?.classList.remove('hidden');
+        lucide.createIcons();
+        return;
+      }
+      forceCloseModal(modalId);
+    }
+
+    function resolveUnsavedModal(action) {
+      const targetId = state.unsavedPendingModalId;
+      state.unsavedPendingModalId = null;
+      document.getElementById('unsaved-modal')?.classList.add('hidden');
+      if (!targetId) return;
+
+      if (action === 'save') {
+        if (targetId === 'drink-modal') confirmDrinkBottle();
+      } else if (action === 'discard') {
+        if (targetId === 'drink-modal') state.drinkModalDirty = false;
+        forceCloseModal(targetId);
+      }
+    }
+
+    function setupModalErgonomics() {
+      const modalIds = ['wine-modal', 'drink-modal', 'auth-modal'];
+      modalIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('mousedown', (e) => {
+          backdropMouseDownTarget = e.target;
+        });
+        el.addEventListener('click', (e) => {
+          if (e.target === el && backdropMouseDownTarget === el) {
+            requestCloseModal(id);
+          }
+          backdropMouseDownTarget = null;
+        });
+      });
+
+      const unsavedEl = document.getElementById('unsaved-modal');
+      if (unsavedEl) {
+        unsavedEl.addEventListener('mousedown', (e) => { backdropMouseDownTarget = e.target; });
+        unsavedEl.addEventListener('click', (e) => {
+          if (e.target === unsavedEl && backdropMouseDownTarget === unsavedEl) {
+            resolveUnsavedModal('cancel');
+          }
+          backdropMouseDownTarget = null;
+        });
+      }
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        if (isModalOpen('unsaved-modal')) {
+          e.preventDefault();
+          resolveUnsavedModal('cancel');
+        } else if (isModalOpen('drink-modal')) {
+          e.preventDefault();
+          requestCloseModal('drink-modal');
+        } else if (isModalOpen('wine-modal')) {
+          e.preventDefault();
+          requestCloseModal('wine-modal');
+        } else if (isModalOpen('auth-modal')) {
+          e.preventDefault();
+          requestCloseModal('auth-modal');
+        } else if (state.fullscreen3D) {
+          e.preventDefault();
+          toggleFullscreen3D();
+        }
+      });
     }
 
     // =========================================================================
@@ -2109,27 +2242,184 @@
       }).join('');
     }
 
+    /**
+     * Parse drinking window string (e.g. "2024 - 2032", "2025–2030", "2024 à 2029")
+     * Returns { startYear, endYear } or null if unavailable.
+     */
+    function parseDrinkingWindow(str) {
+      if (!str) return null;
+      const m = String(str).match(/(\d{4})\s*(?:[-–—\/]|à|to)\s*(\d{4})/i);
+      if (!m) return null;
+      const startYear = parseInt(m[1], 10);
+      const endYear = parseInt(m[2], 10);
+      if (isNaN(startYear) || isNaN(endYear) || endYear < startYear) return null;
+      return { startYear, endYear: Math.max(endYear, startYear + 1) };
+    }
+
+    /**
+     * Dynamic Aging Curve SVG calibrated on the wine's real drinking window (fenetreGarde)
+     * and the current calendar year. Falls back cleanly to phase-based positioning if no window exists.
+     */
     function buildEvolutionCurveSVG(w) {
-      const phaseX = { 'Jeunesse': 42, 'Maturité': 125, 'Apogée': 210, 'Déclin': 275 };
-      const cx = phaseX[w.phase] || 125;
-      const cy = w.phase === 'Apogée' ? 22 : w.phase === 'Maturité' ? 42 : w.phase === 'Jeunesse' ? 76 : 64;
-      return `<svg viewBox="0 0 320 105" class="w-full h-24">
-        <defs>
-          <linearGradient id="curveGrad" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stop-color="#38BDF8"/>
-            <stop offset="40%" stop-color="#34D399"/>
-            <stop offset="68%" stop-color="#D4AF37"/>
-            <stop offset="100%" stop-color="#F43F5E"/>
-          </linearGradient>
-        </defs>
-        <path d="M 15 88 C 70 86, 130 20, 210 20 C 255 20, 285 68, 305 88" fill="none" stroke="url(#curveGrad)" stroke-width="3.5" stroke-linecap="round"/>
-        <circle cx="${cx}" cy="${cy}" r="6" fill="#D4AF37" stroke="#0A090C" stroke-width="2.5"/>
-        <text x="${cx}" y="${Math.max(12, cy - 10)}" fill="#F4F1EA" font-size="9" text-anchor="middle" font-weight="600">2026</text>
-        <text x="36" y="101" fill="#71717A" font-size="8.5" text-anchor="middle">Jeunesse</text>
-        <text x="122" y="101" fill="#71717A" font-size="8.5" text-anchor="middle">Maturité</text>
-        <text x="210" y="101" fill="#D4AF37" font-size="8.5" text-anchor="middle" font-weight="600">Apogée</text>
-        <text x="282" y="101" fill="#71717A" font-size="8.5" text-anchor="middle">Déclin</text>
-      </svg>`;
+      const currentYear = new Date().getFullYear();
+      const parsed = parseDrinkingWindow(w.fenetreGarde);
+
+      if (!parsed) {
+        const phaseX = { 'Jeunesse': 48, 'Maturité': 130, 'Apogée': 210, 'Déclin': 275 };
+        const cx = phaseX[w.phase] || 130;
+        const cy = w.phase === 'Apogée' ? 24 : w.phase === 'Maturité' ? 42 : w.phase === 'Jeunesse' ? 74 : 64;
+        return `<div class="space-y-1">
+          <div class="flex items-center justify-between text-[10px] text-zinc-500">
+            <span>Courbe indicative (lance « Portrait IA » pour caler sur la fenêtre de garde)</span>
+            <span class="text-gold font-mono">${currentYear}</span>
+          </div>
+          <svg viewBox="0 0 320 112" class="w-full h-28">
+            <defs>
+              <linearGradient id="curveGradFallback" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#38BDF8"/>
+                <stop offset="40%" stop-color="#34D399"/>
+                <stop offset="68%" stop-color="#D4AF37"/>
+                <stop offset="100%" stop-color="#F43F5E"/>
+              </linearGradient>
+            </defs>
+            <path d="M 18 88 C 70 86, 130 22, 210 22 C 255 22, 285 68, 302 88" fill="none" stroke="url(#curveGradFallback)" stroke-width="3.5" stroke-linecap="round"/>
+            <circle cx="${cx}" cy="${cy}" r="6" fill="#D4AF37" stroke="#0A090C" stroke-width="2.5"/>
+            <text x="${cx}" y="${Math.max(12, cy - 10)}" fill="#F4F1EA" font-size="9.5" text-anchor="middle" font-weight="600">${currentYear}</text>
+            <text x="40" y="106" fill="#71717A" font-size="8.5" text-anchor="middle">Jeunesse</text>
+            <text x="124" y="106" fill="#71717A" font-size="8.5" text-anchor="middle">Maturité</text>
+            <text x="210" y="106" fill="#D4AF37" font-size="8.5" text-anchor="middle" font-weight="600">Apogée</text>
+            <text x="282" y="106" fill="#71717A" font-size="8.5" text-anchor="middle">Déclin</text>
+          </svg>
+        </div>`;
+      }
+
+      const { startYear, endYear } = parsed;
+      const span = Math.max(2, endYear - startYear);
+      const vintage = Number(w.millesime) || (startYear - 2);
+      const prePad = Math.max(2, Math.round(span * 0.35));
+      const postPad = Math.max(2, Math.round(span * 0.35));
+
+      const minYear = Math.min(vintage, startYear - prePad, currentYear - 1);
+      const maxYear = Math.max(endYear + postPad, currentYear + 1);
+      const totalYears = Math.max(4, maxYear - minYear);
+
+      const xLeft = 20;
+      const xRight = 300;
+      const yBottom = 86;
+      const yPeak = 20;
+
+      const mapX = (yr) => {
+        const t = Math.max(0, Math.min(1, (yr - minYear) / totalYears));
+        return xLeft + t * (xRight - xLeft);
+      };
+
+      // Smooth asymmetric aging curve: Jeunesse -> Maturité -> Apogée plateau -> Déclin
+      const peakYear = startYear + span * 0.58;
+      const curveY = (yr) => {
+        if (yr <= startYear) {
+          const denom = Math.max(1, startYear - minYear);
+          const u = Math.max(0, Math.min(1, (yr - minYear) / denom));
+          // Ease in-out from yBottom (86) to maturity entry (42)
+          const ease = u * u * (3 - 2 * u);
+          return yBottom - ease * (yBottom - 42);
+        }
+        if (yr <= peakYear) {
+          const denom = Math.max(0.5, peakYear - startYear);
+          const u = (yr - startYear) / denom;
+          const ease = Math.sin((u * Math.PI) / 2);
+          return 42 - ease * (42 - yPeak);
+        }
+        if (yr <= endYear) {
+          const denom = Math.max(0.5, endYear - peakYear);
+          const u = (yr - peakYear) / denom;
+          const ease = 1 - Math.cos((u * Math.PI) / 2);
+          return yPeak + ease * (36 - yPeak);
+        }
+        const denom = Math.max(1, maxYear - endYear);
+        const u = Math.max(0, Math.min(1, (yr - endYear) / denom));
+        const ease = u * u * (3 - 2 * u);
+        return 36 + ease * (yBottom - 36);
+      };
+
+      // Sample curve points for smooth polyline/path
+      const samples = 48;
+      const pts = [];
+      for (let i = 0; i <= samples; i++) {
+        const yr = minYear + (i / samples) * totalYears;
+        pts.push({ x: mapX(yr), y: curveY(yr) });
+      }
+      const pathD = pts.map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+
+      const xStart = mapX(startYear);
+      const xEnd = mapX(endYear);
+      const xPeak = mapX(peakYear);
+      const xNow = mapX(currentYear);
+      const yNow = curveY(currentYear);
+
+      // Compute gradient stops aligned to the wine's real window
+      const pctStart = Math.round(((xStart - xLeft) / (xRight - xLeft)) * 100);
+      const pctPeak = Math.round(((xPeak - xLeft) / (xRight - xLeft)) * 100);
+      const pctEnd = Math.round(((xEnd - xLeft) / (xRight - xLeft)) * 100);
+
+      // Status caption based on currentYear vs window
+      let windowStatus = 'Dans sa fenêtre optimale';
+      let statusCls = 'text-amber-300';
+      if (currentYear < startYear) {
+        windowStatus = `À attendre (${startYear - currentYear} an${startYear - currentYear > 1 ? 's' : ''})`;
+        statusCls = 'text-sky-300';
+      } else if (currentYear > endYear) {
+        windowStatus = 'Fenêtre dépassée — à déguster';
+        statusCls = 'text-rose-300';
+      } else if (Math.abs(currentYear - peakYear) <= Math.max(1, span * 0.25)) {
+        windowStatus = 'À son apogée';
+        statusCls = 'text-gold';
+      }
+
+      const gradId = `curveGrad_${String(w.id).replace(/[^a-zA-Z0-9]/g, '')}`;
+      const labelAnchor = xNow < 36 ? 'start' : xNow > 284 ? 'end' : 'middle';
+
+      return `<div class="space-y-1.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <span class="text-zinc-300">Fenêtre de garde : <strong class="text-gold font-mono">${startYear} – ${endYear}</strong></span>
+          <span class="${statusCls} font-medium">${windowStatus}</span>
+        </div>
+        <svg viewBox="0 0 320 118" class="w-full h-28">
+          <defs>
+            <linearGradient id="${gradId}" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#38BDF8"/>
+              <stop offset="${Math.max(5, pctStart)}%" stop-color="#34D399"/>
+              <stop offset="${Math.min(95, Math.max(pctStart + 5, pctPeak))}%" stop-color="#D4AF37"/>
+              <stop offset="${Math.min(98, Math.max(pctPeak + 5, pctEnd))}%" stop-color="#F59E0B"/>
+              <stop offset="100%" stop-color="#F43F5E"/>
+            </linearGradient>
+          </defs>
+
+          <!-- Highlighted optimal drinking window band -->
+          <rect x="${xStart.toFixed(1)}" y="14" width="${Math.max(4, xEnd - xStart).toFixed(1)}" height="${(yBottom - 14).toFixed(1)}" rx="6" fill="#D4AF37" fill-opacity="0.09" stroke="#D4AF37" stroke-opacity="0.22" stroke-dasharray="3 3"/>
+
+          <!-- Baseline -->
+          <line x1="${xLeft}" y1="${yBottom}" x2="${xRight}" y2="${yBottom}" stroke="#FFFFFF" stroke-opacity="0.1" stroke-width="1"/>
+
+          <!-- Aging curve -->
+          <path d="${pathD}" fill="none" stroke="url(#${gradId})" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+          <!-- Current year vertical guide & dot -->
+          <line x1="${xNow.toFixed(1)}" y1="${yNow.toFixed(1)}" x2="${xNow.toFixed(1)}" y2="${yBottom}" stroke="#D4AF37" stroke-opacity="0.45" stroke-width="1" stroke-dasharray="2 2"/>
+          <circle cx="${xNow.toFixed(1)}" cy="${yNow.toFixed(1)}" r="6" fill="#D4AF37" stroke="#0A090C" stroke-width="2.5"/>
+          <text x="${xNow.toFixed(1)}" y="${Math.max(11, yNow - 9).toFixed(1)}" fill="#F4F1EA" font-size="9.5" text-anchor="${labelAnchor}" font-weight="700">${currentYear}</text>
+
+          <!-- Year ticks on X-axis -->
+          <text x="${xLeft}" y="101" fill="#71717A" font-size="8.5" text-anchor="start" font-family="monospace">${minYear}</text>
+          <text x="${xStart.toFixed(1)}" y="101" fill="#34D399" font-size="8.5" text-anchor="middle" font-family="monospace" font-weight="600">${startYear}</text>
+          <text x="${xEnd.toFixed(1)}" y="101" fill="#F59E0B" font-size="8.5" text-anchor="middle" font-family="monospace" font-weight="600">${endYear}</text>
+          <text x="${xRight}" y="101" fill="#71717A" font-size="8.5" text-anchor="end" font-family="monospace">${maxYear}</text>
+
+          <!-- Phase caption row -->
+          <text x="${((xLeft + xStart) / 2).toFixed(1)}" y="113" fill="#71717A" font-size="7.5" text-anchor="middle">Jeunesse</text>
+          <text x="${((xStart + xEnd) / 2).toFixed(1)}" y="113" fill="#D4AF37" font-size="7.5" text-anchor="middle" font-weight="600">Fenêtre / Apogée</text>
+          <text x="${((xEnd + xRight) / 2).toFixed(1)}" y="113" fill="#71717A" font-size="7.5" text-anchor="middle">Déclin</text>
+        </svg>
+      </div>`;
     }
 
     function openWineModal(id) {
@@ -2154,12 +2444,19 @@
               ${w.aiUpdatedAt ? `<span class="text-[10px] text-zinc-500">Màj ${escapeHtml(w.aiUpdatedAt)}</span>` : ''}
             </div>
             <p class="text-xs text-zinc-200 leading-relaxed">${escapeHtml(w.aiDescription)}</p>
+            ${Array.isArray(w.aiAromas) && w.aiAromas.length ? `<div class="space-y-1">
+              <p class="text-[10px] uppercase tracking-wider text-zinc-400">Notes & Arômes</p>
+              <div class="flex flex-wrap gap-1.5">${w.aiAromas.map(a => `<span class="px-2 py-0.5 rounded-full bg-burgundy/25 border border-burgundy/40 text-[11px] text-rose-100">${escapeHtml(a)}</span>`).join('')}</div>
+            </div>` : ''}
             <div class="grid grid-cols-3 gap-2 text-center pt-1">
               <div class="rounded-xl bg-white/5 p-2"><p class="text-[10px] text-zinc-400">Garde</p><p class="text-xs text-white font-medium mt-0.5">${escapeHtml(w.fenetreGarde || '—')}</p></div>
               <div class="rounded-xl bg-white/5 p-2"><p class="text-[10px] text-zinc-400">Service</p><p class="text-xs text-white font-medium mt-0.5">${escapeHtml(w.serviceTemp || '—')}</p></div>
               <div class="rounded-xl bg-white/5 p-2"><p class="text-[10px] text-zinc-400">Carafage</p><p class="text-xs text-white font-medium mt-0.5">${escapeHtml(w.carafage || '—')}</p></div>
             </div>
-            ${Array.isArray(w.aiPairings) && w.aiPairings.length ? `<div class="flex flex-wrap gap-1.5 pt-1">${w.aiPairings.map(p => `<span class="px-2.5 py-1 rounded-full bg-gold/10 border border-gold/25 text-[11px] text-amber-200">${escapeHtml(p)}</span>`).join('')}</div>` : ''}
+            ${Array.isArray(w.aiPairings) && w.aiPairings.length ? `<div class="space-y-1 pt-0.5">
+              <p class="text-[10px] uppercase tracking-wider text-zinc-400">Accords mets-vins</p>
+              <div class="flex flex-wrap gap-1.5">${w.aiPairings.map(p => `<span class="px-2.5 py-1 rounded-full bg-gold/10 border border-gold/25 text-[11px] text-amber-200">${escapeHtml(p)}</span>`).join('')}</div>
+            </div>` : ''}
           </div>`
         : '';
 
@@ -2200,6 +2497,7 @@
             <p class="text-[10px] uppercase text-gold">Valeur estimée</p>
             <p class="text-lg font-serif font-bold text-gold mt-0.5">${Number(w.valeurEstimee || 0).toFixed(2)} <span class="text-[10px]">CHF</span></p>
             <p class="text-[10px] ${diff >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${diff >= 0 ? '+' : ''}${diff.toFixed(2)} CHF ${trendIcon}</p>
+            ${w.priceUpdatedAt ? `<p class="text-[9px] text-zinc-500 mt-0.5">Cote ${escapeHtml(w.priceUpdatedAt)}</p>` : ''}
           </div>
         </div>
 
@@ -2209,7 +2507,7 @@
         </div>
 
         <div class="rounded-2xl bg-obsidian/60 border border-white/10 p-3.5">
-          <p class="text-[11px] uppercase tracking-wider text-zinc-400 mb-1">Courbe de vieillissement</p>
+          <p class="text-[11px] uppercase tracking-wider text-zinc-400 mb-1.5">Courbe de vieillissement</p>
           ${buildEvolutionCurveSVG(w)}
         </div>
 
@@ -2221,7 +2519,12 @@
 
         <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-white/10">
           <button onclick="openDrinkModal('${w.id}')" class="gold-btn px-4 py-2 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="wine" class="w-3.5 h-3.5"></i> Boire 1 bouteille</button>
-          <button onclick="aiEnrichWine('${w.id}')" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs text-gold flex items-center gap-1.5"><i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Compléter / Cote IA</button>
+          <button id="btn-ai-price-web" onclick="aiUpdatePriceWeb('${w.id}')" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-xs text-emerald-200 flex items-center gap-1.5 transition" title="Actualise uniquement la cote marché réelle en CHF sans toucher au texte">
+            <i data-lucide="globe" class="w-3.5 h-3.5 text-emerald-300"></i> Màj Prix (Web)
+          </button>
+          <button id="btn-ai-portrait" onclick="aiUpdatePortrait('${w.id}')" class="px-3.5 py-2 rounded-xl bg-gold/15 hover:bg-gold/25 border border-gold/30 text-xs text-gold flex items-center gap-1.5 transition" title="Génère ou met à jour le portrait œnologique, les arômes, la garde et les accords sans modifier le prix">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Portrait IA
+          </button>
           <button onclick="aiGeneratePairings('${w.id}')" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs text-white flex items-center gap-1.5"><i data-lucide="utensils" class="w-3.5 h-3.5 text-gold"></i> Accords</button>
           <button onclick="searchGoogleImageForWine('${w.id}')" class="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-zinc-300">Trouver photo</button>
           <div class="ml-auto flex items-center gap-2">
@@ -2610,6 +2913,7 @@
       if (d.valeurEstimee) document.getElementById('f-valeur').value = d.valeurEstimee;
       state.pendingAiMeta = {
         aiDescription: d.aiDescription || '',
+        aiAromas: Array.isArray(d.aiAromas) ? d.aiAromas : [],
         fenetreGarde: d.fenetreGarde || '',
         serviceTemp: d.serviceTemp || '',
         carafage: d.carafage || '',
@@ -2627,10 +2931,11 @@
       statusTxt.textContent = "Analyse de l'étiquette par Gemini Vision...";
       try {
         const base64 = dataUrl.split(',')[1];
+        const currentYear = new Date().getFullYear();
         const raw = await callGeminiAPI([
           {
-            text: `Identifie cette bouteille de vin avec précision (année actuelle : 2026) et renvoie UNIQUEMENT un objet JSON valide avec ces clés exactes :
-{"domaine":"","cuvee":"","appellation":"","region":"","pays":"FR/CH/IT/ES...","millesime":2022,"couleur":"Rouge|Blanc|Rosé|Effervescent","phase":"Jeunesse|Maturité|Apogée|Déclin","alcool":"13.5%","cepages":"","valeurEstimee":25,"priceTrend":"Hausse|Stable|Baisse","fenetreGarde":"2024 - 2032","serviceTemp":"16-18°C","carafage":"30 min","aiDescription":"Portrait œnologique élégant en 2-3 phrases (robe, nez, bouche, style du domaine).","aiPairings":["Plat 1","Plat 2","Plat 3"]}`
+            text: `Identifie cette bouteille de vin avec précision (année actuelle : ${currentYear}) et renvoie UNIQUEMENT un objet JSON valide avec ces clés exactes :
+{"domaine":"","cuvee":"","appellation":"","region":"","pays":"FR/CH/IT/ES...","millesime":2022,"couleur":"Rouge|Blanc|Rosé|Effervescent","phase":"Jeunesse|Maturité|Apogée|Déclin","alcool":"13.5%","cepages":"","valeurEstimee":25,"priceTrend":"Hausse|Stable|Baisse","fenetreGarde":"2024 - 2032","serviceTemp":"16-18°C","carafage":"30 min","aiDescription":"Portrait œnologique élégant en 2-3 phrases (robe, nez, bouche, style du domaine).","aiAromas":["Cassis","Épices","Cèdre"],"aiPairings":["Plat 1","Plat 2","Plat 3"]}`
           },
           { inlineData: { mimeType: 'image/jpeg', data: base64 } }
         ], true);
@@ -2658,10 +2963,11 @@
       status.classList.remove('hidden');
       statusTxt.textContent = `Recherche Web & fiche IA pour "${q}"...`;
       try {
+        const currentYear = new Date().getFullYear();
         const raw = await callGeminiAPI([{
-          text: `Identifie ce vin avec précision (année actuelle : 2026) et estime son PRIX RÉEL moyen en boutique/en ligne (type Vivino / Wine-Searcher / caviste, en CHF, jamais de prix restaurant) : "${q}".
+          text: `Identifie ce vin avec précision (année actuelle : ${currentYear}) et estime son PRIX RÉEL moyen en boutique/en ligne (type Vivino / Wine-Searcher / caviste, en CHF, jamais de prix restaurant) : "${q}".
 Renvoie UNIQUEMENT un objet JSON valide (sans texte autour) :
-{"domaine":"","cuvee":"","appellation":"","region":"","pays":"FR/CH/IT/ES...","millesime":2022,"couleur":"Rouge|Blanc|Rosé|Effervescent","phase":"Jeunesse|Maturité|Apogée|Déclin","alcool":"13.5%","cepages":"","valeurEstimee":25,"priceTrend":"Hausse|Stable|Baisse","fenetreGarde":"2024 - 2032","serviceTemp":"16-18°C","carafage":"30 min","aiDescription":"Portrait œnologique élégant en 2-3 phrases.","aiPairings":["Plat 1","Plat 2","Plat 3"]}`
+{"domaine":"","cuvee":"","appellation":"","region":"","pays":"FR/CH/IT/ES...","millesime":2022,"couleur":"Rouge|Blanc|Rosé|Effervescent","phase":"Jeunesse|Maturité|Apogée|Déclin","alcool":"13.5%","cepages":"","valeurEstimee":25,"priceTrend":"Hausse|Stable|Baisse","fenetreGarde":"2024 - 2032","serviceTemp":"16-18°C","carafage":"30 min","aiDescription":"Portrait œnologique élégant en 2-3 phrases.","aiAromas":["Cassis","Épices","Cèdre"],"aiPairings":["Plat 1","Plat 2","Plat 3"]}`
         }], true, true);
         const parsed = parseJsonFromGemini(raw);
         fillFormFromAIResult(parsed);
@@ -2682,6 +2988,7 @@ Renvoie UNIQUEMENT un objet JSON valide (sans texte autour) :
       if (['Jeunesse', 'Maturité', 'Apogée', 'Déclin'].includes(data.phase)) w.phase = data.phase;
       if (data.priceTrend) w.priceTrend = data.priceTrend;
       if (data.aiDescription) w.aiDescription = data.aiDescription;
+      if (Array.isArray(data.aiAromas) && data.aiAromas.length) w.aiAromas = data.aiAromas.slice(0, 6);
       if (data.fenetreGarde) w.fenetreGarde = data.fenetreGarde;
       if (data.serviceTemp) w.serviceTemp = data.serviceTemp;
       if (data.carafage) w.carafage = data.carafage;
@@ -2690,32 +2997,105 @@ Renvoie UNIQUEMENT un objet JSON valide (sans texte autour) :
       w.aiUpdatedAt = new Date().toLocaleDateString('fr-CH');
     }
 
-    async function aiEnrichWine(wineId) {
+    /**
+     * ÉTAPE 1 — Bouton 1 : Màj Prix (Web) uniquement.
+     * Actualise la cote marché réelle (valeurEstimee & priceTrend) via recherche Web en CHF
+     * sans jamais toucher au portrait œnologique, arômes, garde ou accords.
+     */
+    async function aiUpdatePriceWeb(wineId) {
       const w = state.wines.find(x => x.id === wineId);
       if (!w) return;
       const out = document.getElementById('modal-ai-output');
+      const btn = document.getElementById('btn-ai-price-web');
+      if (btn) btn.disabled = true;
       if (out) {
         out.classList.remove('hidden');
-        out.innerHTML = `<span class="text-gold">Recherche Web de la cote réelle & analyse œnologique 2026...</span>`;
+        out.innerHTML = `<span class="text-emerald-300">Recherche Web de la cote marché réelle en CHF (caviste / Vivino)...</span>`;
       }
       try {
+        const currentYear = new Date().getFullYear();
         const refHint = Number(w.prixAchat) > 0 ? ` | Prix d'achat connu: ${w.prixAchat} CHF` : '';
         const raw = await callGeminiAPI([{
-          text: `Tu es un sommelier expert. Recherche le PRIX RÉEL moyen en boutique/en ligne (type Vivino, Wine-Searcher, Viniou, caviste standard — JAMAIS de prix restaurant, JAMAIS de surcote spéculative) en CHF pour l'année 2026 pour ce vin :
-${w.domaine} ${w.cuvee || ''} | ${w.appellation || ''} (${w.region || ''}, ${w.pays || ''}) | Millésime ${w.millesime} | Robe: ${w.couleur} | Contenance: ${w.contenance || '75 cl'} | Cépages: ${w.cepages || 'inconnus'}${refHint}.
-Sois conservateur et réaliste sur le prix (ex: un vin de coopérative ou IGP simple vaut 6-12 CHF, pas 20 CHF).
+          text: `Tu es un expert en cotation des vins (année actuelle : ${currentYear}).
+Recherche sur le Web le PRIX RÉEL moyen actuel en boutique/en ligne (caviste, Vivino, Wine-Searcher, Viniou — JAMAIS de prix restaurant, JAMAIS de surcote spéculative) en CHF pour cette bouteille précise :
+${w.domaine} ${w.cuvee || ''} | ${w.appellation || ''} (${w.region || ''}, ${w.pays || ''}) | Millésime ${w.millesime} | Robe: ${w.couleur} | Contenance: ${w.contenance || '75 cl'}${refHint}.
+Sois conservateur et réaliste sur le prix (ex: un IGP ou Côtes-du-Rhône de base vaut 6–14 CHF).
 Renvoie UNIQUEMENT un objet JSON valide (sans texte autour) :
-{"valeurEstimee": 25, "priceTrend": "Hausse|Stable|Baisse", "phase": "Jeunesse|Maturité|Apogée|Déclin", "fenetreGarde": "2024 - 2032", "serviceTemp": "16-18°C", "carafage": "30 min", "aiDescription": "Description œnologique vivante et précise en 2-3 phrases (arômes, structure en bouche, profil du millésime).", "aiPairings": ["Plat 1", "Plat 2", "Plat 3"]}`
+{"valeurEstimee": 25.0, "priceTrend": "Hausse|Stable|Baisse"}`
         }], true, true);
+
         const parsed = parseJsonFromGemini(raw);
-        applyAiEnrichmentToWine(w, parsed, true);
+        const newPrice = Number(parsed.valeurEstimee);
+        if (!newPrice || newPrice <= 0 || isNaN(newPrice)) {
+          throw new Error('Cote marché non exploitable');
+        }
+
+        // Strict isolation: update ONLY market price & trend, never touch text fields
+        w.valeurEstimee = Math.round(newPrice * 100) / 100;
+        if (['Hausse', 'Stable', 'Baisse'].includes(parsed.priceTrend)) {
+          w.priceTrend = parsed.priceTrend;
+        }
+        w.priceUpdatedAt = new Date().toLocaleDateString('fr-CH');
+
         await saveToCloud();
         if (state.activeModalWineId === w.id) openWineModal(w.id);
         renderInventory();
-        showToast(`Fiche & cote Web mises à jour pour ${w.domaine} !`);
+        showToast(`Cote Web mise à jour : ${w.valeurEstimee.toFixed(2)} CHF`);
       } catch (e) {
-        if (out) out.textContent = `Erreur IA : ${e.message}`;
-        showToast(`Erreur IA : ${e.message}`, 'error');
+        if (out) out.textContent = `Erreur Màj Prix : ${e.message}`;
+        showToast(`Erreur Màj Prix : ${e.message}`, 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    /**
+     * ÉTAPE 1 — Bouton 2 : Portrait IA uniquement.
+     * Génère/met à jour description œnologique, arômes, température de service, carafage,
+     * fenêtre de garde, phase et accords SANS JAMAIS modifier le prix ni la tendance.
+     */
+    async function aiUpdatePortrait(wineId) {
+      const w = state.wines.find(x => x.id === wineId);
+      if (!w) return;
+      const out = document.getElementById('modal-ai-output');
+      const btn = document.getElementById('btn-ai-portrait');
+      if (btn) btn.disabled = true;
+      if (out) {
+        out.classList.remove('hidden');
+        out.innerHTML = `<span class="text-gold">Rédaction du portrait œnologique, arômes, garde et accords...</span>`;
+      }
+      try {
+        const currentYear = new Date().getFullYear();
+        const raw = await callGeminiAPI([{
+          text: `Tu es un sommelier œnologue expert (année actuelle : ${currentYear}).
+Rédige le portrait œnologique complet de ce vin (ne donne aucun prix) :
+${w.domaine} ${w.cuvee || ''} | ${w.appellation || ''} (${w.region || ''}, ${w.pays || ''}) | Millésime ${w.millesime} | Robe: ${w.couleur} | Contenance: ${w.contenance || '75 cl'} | Cépages: ${w.cepages || 'inconnus'}.
+Renvoie UNIQUEMENT un objet JSON valide (sans texte autour) :
+{"phase": "Jeunesse|Maturité|Apogée|Déclin", "fenetreGarde": "2024 - 2032", "serviceTemp": "16-18°C", "carafage": "30 min", "aiDescription": "Description œnologique vivante et précise en 2-3 phrases (robe, profil aromatique, structure en bouche, caractère du millésime).", "aiAromas": ["Arôme 1", "Arôme 2", "Arôme 3", "Arôme 4"], "aiPairings": ["Plat 1", "Plat 2", "Plat 3"], "cepages": ""}`
+        }], true, false);
+
+        const parsed = parseJsonFromGemini(raw);
+
+        // Strict isolation: NEVER touch valeurEstimee or priceTrend
+        if (['Jeunesse', 'Maturité', 'Apogée', 'Déclin'].includes(parsed.phase)) w.phase = parsed.phase;
+        if (parsed.aiDescription) w.aiDescription = parsed.aiDescription;
+        if (Array.isArray(parsed.aiAromas) && parsed.aiAromas.length) w.aiAromas = parsed.aiAromas.slice(0, 6);
+        if (parsed.fenetreGarde) w.fenetreGarde = parsed.fenetreGarde;
+        if (parsed.serviceTemp) w.serviceTemp = parsed.serviceTemp;
+        if (parsed.carafage) w.carafage = parsed.carafage;
+        if (Array.isArray(parsed.aiPairings) && parsed.aiPairings.length) w.aiPairings = parsed.aiPairings.slice(0, 4);
+        if (!w.cepages && parsed.cepages) w.cepages = parsed.cepages;
+        w.aiUpdatedAt = new Date().toLocaleDateString('fr-CH');
+
+        await saveToCloud();
+        if (state.activeModalWineId === w.id) openWineModal(w.id);
+        renderInventory();
+        showToast(`Portrait IA mis à jour pour ${w.domaine} (prix inchangé) !`);
+      } catch (e) {
+        if (out) out.textContent = `Erreur Portrait IA : ${e.message}`;
+        showToast(`Erreur Portrait IA : ${e.message}`, 'error');
+      } finally {
+        if (btn) btn.disabled = false;
       }
     }
 
@@ -2772,6 +3152,7 @@ Renvoie UNIQUEMENT un objet JSON valide (sans texte autour) :
 
       const batchSize = 5;
       let done = 0;
+      const currentYear = new Date().getFullYear();
 
       try {
         for (let i = 0; i < targets.length; i += batchSize) {
@@ -2784,11 +3165,11 @@ Renvoie UNIQUEMENT un objet JSON valide (sans texte autour) :
           ).join('\n');
 
           const raw = await callGeminiAPI([{
-            text: `Tu es un sommelier expert (année actuelle : 2026).
-Pour CHAQUE vin de la liste ci-dessous, renvoie sa fiche œnologique complète, sa phase de vieillissement actuelle en 2026 et sa valeur RÉELLE moyenne en boutique/en ligne (type Vivino / Wine-Searcher / Viniou, en CHF).
+            text: `Tu es un sommelier expert (année actuelle : ${currentYear}).
+Pour CHAQUE vin de la liste ci-dessous, renvoie sa fiche œnologique complète, sa phase de vieillissement actuelle en ${currentYear} et sa valeur RÉELLE moyenne en boutique/en ligne (type Vivino / Wine-Searcher / Viniou, en CHF).
 RÈGLE PRIX STRICTE : Sois réaliste et conservateur. JAMAIS de prix restaurant ni de surcote suisse artificielle. Respecte le positionnement du vin (un IGP ou Côtes-du-Rhône de base reste entre 6 et 14 CHF).
 Réponds UNIQUEMENT avec un objet JSON valide (sans texte autour) de la forme :
-{"results": [{"id": "ID_EXACT", "valeurEstimee": 25, "priceTrend": "Hausse|Stable|Baisse", "phase": "Jeunesse|Maturité|Apogée|Déclin", "fenetreGarde": "2024 - 2031", "serviceTemp": "16-18°C", "carafage": "30 min", "aiDescription": "Portrait œnologique précis en 2 phrases.", "aiPairings": ["Plat 1", "Plat 2", "Plat 3"]}]}
+{"results": [{"id": "ID_EXACT", "valeurEstimee": 25, "priceTrend": "Hausse|Stable|Baisse", "phase": "Jeunesse|Maturité|Apogée|Déclin", "fenetreGarde": "2024 - 2031", "serviceTemp": "16-18°C", "carafage": "30 min", "aiDescription": "Portrait œnologique précis en 2 phrases.", "aiAromas": ["Arôme 1", "Arôme 2", "Arôme 3"], "aiPairings": ["Plat 1", "Plat 2", "Plat 3"]}]}
 
 LISTE DES VINS :
 ${listText}`
@@ -2831,7 +3212,7 @@ ${listText}`
     }
 
     async function aiEstimatePrice(wineId) {
-      return aiEnrichWine(wineId);
+      return aiUpdatePriceWeb(wineId);
     }
 
     async function aiGeneratePairings(wineId) {
@@ -2977,11 +3358,16 @@ Réponds directement à ${state.ownerName} en français :`
     }
 
     // DRINK / TASTING MODAL
+    function markDrinkModalDirty() {
+      state.drinkModalDirty = true;
+    }
+
     function openDrinkModal(wineId) {
       const w = state.wines.find(x => x.id === wineId);
       if (!w) return;
       state.activeDrinkWineId = wineId;
       state.activeDrinkRating = 4;
+      state.drinkModalDirty = false;
       document.getElementById('drink-wine-name').textContent = `${w.domaine} ${w.cuvee || ''} ${w.millesime}`;
       document.getElementById('drink-companions').value = '';
       document.getElementById('drink-comment').value = '';
@@ -2997,16 +3383,18 @@ Réponds directement à ${state.ownerName} en français :`
       sel.innerHTML = opts.join('');
       renderDrinkStars();
       document.getElementById('drink-modal').classList.remove('hidden');
+      lucide.createIcons();
     }
 
     function closeDrinkModal() {
+      state.drinkModalDirty = false;
       document.getElementById('drink-modal').classList.add('hidden');
     }
 
     function renderDrinkStars() {
       const box = document.getElementById('drink-stars');
       box.innerHTML = [1, 2, 3, 4, 5].map(n =>
-        `<button type="button" onclick="state.activeDrinkRating=${n}; renderDrinkStars();" class="text-xl ${n <= state.activeDrinkRating ? 'text-gold' : 'text-zinc-600'}">★</button>`
+        `<button type="button" onclick="state.activeDrinkRating=${n}; markDrinkModalDirty(); renderDrinkStars();" class="text-xl ${n <= state.activeDrinkRating ? 'text-gold' : 'text-zinc-600'}">★</button>`
       ).join('');
     }
 
@@ -3037,6 +3425,7 @@ Réponds directement à ${state.ownerName} en français :`
         state.wines = state.wines.filter(x => x.id !== w.id);
       }
 
+      state.drinkModalDirty = false;
       closeDrinkModal();
       closeWineModal();
       saveToCloud();
@@ -3359,6 +3748,7 @@ Réponds directement à ${state.ownerName} en français :`
 
     window.onload = function () {
       loadLocal();
+      setupModalErgonomics();
       updateOwnerUI();
       populateCellarSelects();
       lucide.createIcons();
