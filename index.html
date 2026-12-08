@@ -695,6 +695,42 @@
         </div>
       </div>
 
+      <!-- Global AI Cellar Sync -->
+      <div class="glass-card rounded-2xl p-5 space-y-3.5 border-gold/25">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h3 class="font-serif text-lg font-semibold text-white flex items-center gap-2">
+              <i data-lucide="sparkles" class="w-4 h-4 text-gold"></i> Synchronisation IA de toute la cave
+            </h3>
+            <p class="text-xs text-zinc-400 mt-1">
+              Actualise automatiquement toutes tes bouteilles : cote du marché suisse en CHF, tendance, phase de vieillissement, fenêtre de garde, description œnologique, service et accords mets-vins.
+            </p>
+          </div>
+        </div>
+
+        <div id="ai-sync-progress-wrap" class="hidden space-y-2 pt-1">
+          <div class="flex items-center justify-between text-xs">
+            <span id="ai-sync-status" class="text-gold font-medium">Préparation...</span>
+            <span id="ai-sync-pct" class="text-zinc-400 font-mono">0%</span>
+          </div>
+          <div class="h-2 rounded-full bg-white/10 overflow-hidden">
+            <div id="ai-sync-bar" class="h-full rounded-full bg-gradient-to-r from-burgundy via-gold to-amber-300 transition-all duration-300" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <button id="btn-sync-ai-missing" onclick="syncEntireCellarWithAI(false)" class="gold-btn px-4 py-2.5 rounded-xl text-xs flex items-center gap-1.5">
+            <i data-lucide="wand-2" class="w-3.5 h-3.5"></i> Compléter les fiches sans IA
+          </button>
+          <button id="btn-sync-ai-all" onclick="syncEntireCellarWithAI(true)" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-xs text-white flex items-center gap-1.5 transition">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-gold"></i> Tout réactualiser (prix + fiches)
+          </button>
+          <button id="btn-sync-ai-stop" onclick="stopCellarAISync()" class="hidden px-4 py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-xs text-rose-300 font-medium">
+            Arrêter
+          </button>
+        </div>
+      </div>
+
       <!-- Custom Cellars Manager -->
       <div class="glass-card rounded-2xl p-5 space-y-4">
         <h3 class="font-serif text-lg font-semibold text-white flex items-center gap-2">
@@ -975,10 +1011,65 @@
       activeModalWineId: null,
       activeDrinkWineId: null,
       activeDrinkRating: 4,
-      chatHistory: []
+      chatHistory: [],
+      pendingAiMeta: null,
+      aiSyncRunning: false,
+      aiSyncAbort: false
     };
 
     const LOCAL_KEY = 'batcave_local_v4';
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg, type = 'info') {
+      const toast = document.getElementById('toast');
+      const txt = document.getElementById('toast-text');
+      if (!toast || !txt) return;
+      txt.textContent = msg;
+      toast.className = `fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-xl bg-cellar border text-xs shadow-2xl flex items-center gap-2 max-w-[90vw] text-center ${
+        type === 'error' ? 'border-rose-500/50 text-rose-200' : 'border-gold/40 text-white'
+      }`;
+      toast.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => toast.classList.add('hidden'), 3200);
+    }
+
+    function updateSyncBadge(online, label) {
+      const dot = document.getElementById('sync-dot');
+      const dotMob = document.getElementById('sync-dot-mobile');
+      const lbl = document.getElementById('sync-label');
+      const cls = `w-2 h-2 rounded-full shrink-0 ${online ? 'bg-emerald-400' : 'bg-amber-400'}`;
+      if (dot) dot.className = cls;
+      if (dotMob) dotMob.className = cls;
+      if (lbl) lbl.textContent = label || (online ? 'Synchronisé' : 'Mode hors-ligne');
+    }
+
+    function updateOwnerUI() {
+      const sub = `de ${state.ownerName || 'Vivien'}`;
+      const elDesk = document.getElementById('sidebar-owner-subtitle');
+      const elMob = document.getElementById('mobile-owner-subtitle');
+      const elSet = document.getElementById('settings-owner-name');
+      const elKey = document.getElementById('settings-gemini-key');
+      const elAcc = document.getElementById('settings-account-info');
+      const elBtn = document.getElementById('sidebar-account-btn');
+      const btnOut = document.getElementById('btn-signout');
+
+      if (elDesk) elDesk.textContent = sub;
+      if (elMob) elMob.textContent = sub;
+      if (elSet) elSet.value = state.ownerName || '';
+      if (elKey && state.geminiApiKey) elKey.value = state.geminiApiKey;
+      if (elAcc) elAcc.textContent = state.accountLabel || 'Mode hors-ligne';
+      if (elBtn) elBtn.textContent = state.currentUser ? state.accountLabel : 'Connexion';
+      if (btnOut) btnOut.classList.toggle('hidden', !state.currentUser);
+      updateKPIs();
+    }
 
     function saveLocal() {
       try {
@@ -991,7 +1082,7 @@
           provenanceMemory: state.provenanceMemory
         }));
       } catch (e) {
-        console.warn('LocalStorage quota warning:', e);
+        console.warn('Local save error:', e);
       }
     }
 
@@ -1005,237 +1096,252 @@
         if (Array.isArray(d.cellars) && d.cellars.length) state.cellars = d.cellars;
         if (Array.isArray(d.wines)) state.wines = d.wines;
         if (Array.isArray(d.tastings)) state.tastings = d.tastings;
-        if (d.provenanceMemory) state.provenanceMemory = d.provenanceMemory;
+        if (d.provenanceMemory) state.provenanceMemory = { ...state.provenanceMemory, ...d.provenanceMemory };
       } catch (e) {
-        console.warn('LocalStorage parse warning:', e);
-      }
-    }
-
-    function updateSyncBadge(online, text) {
-      const dot = document.getElementById('sync-dot');
-      const dotM = document.getElementById('sync-dot-mobile');
-      const lbl = document.getElementById('sync-label');
-      const cls = online ? 'w-2 h-2 rounded-full bg-emerald-400 shrink-0' : 'w-2 h-2 rounded-full bg-amber-400 shrink-0';
-      if (dot) dot.className = cls;
-      if (dotM) dotM.className = cls;
-      if (lbl) lbl.textContent = text;
-    }
-
-    async function saveToCloud() {
-      saveLocal();
-      updateKPIs();
-      if (fbDb && state.currentUser) {
-        try {
-          updateSyncBadge(true, 'Synchronisation...');
-          await fbDb.collection('users').doc(state.currentUser.uid).collection('data').doc('cellar').set({
-            ownerName: state.ownerName,
-            geminiApiKey: state.geminiApiKey,
-            cellars: state.cellars,
-            wines: state.wines,
-            tastings: state.tastings,
-            provenanceMemory: state.provenanceMemory,
-            updatedAt: Date.now()
-          });
-          updateSyncBadge(true, 'Synchronisé');
-        } catch (e) {
-          console.error('Firestore save error:', e);
-          updateSyncBadge(false, 'Erreur sync Cloud');
-        }
+        console.warn('Local load error:', e);
       }
     }
 
     async function loadFromCloud(user) {
       if (!fbDb || !user) return;
       try {
-        updateSyncBadge(true, 'Chargement Cloud...');
-        const doc = await fbDb.collection('users').doc(user.uid).collection('data').doc('cellar').get();
-        if (doc.exists) {
-          const d = doc.data();
+        updateSyncBadge(true, 'Chargement...');
+        const snap = await fbDb.collection('users').doc(user.uid).collection('data').doc('cellar').get();
+        if (snap.exists) {
+          const d = snap.data();
           if (d.ownerName) state.ownerName = d.ownerName;
           if (d.geminiApiKey) state.geminiApiKey = d.geminiApiKey;
           if (Array.isArray(d.cellars) && d.cellars.length) state.cellars = d.cellars;
           if (Array.isArray(d.wines)) state.wines = d.wines;
           if (Array.isArray(d.tastings)) state.tastings = d.tastings;
-          if (d.provenanceMemory) state.provenanceMemory = d.provenanceMemory;
-          if (!state.cellars.some(c => c.id === state.activeCellar3D)) {
-            state.activeCellar3D = state.cellars[0]?.id || 'Rouge';
-          }
+          if (d.provenanceMemory) state.provenanceMemory = { ...state.provenanceMemory, ...d.provenanceMemory };
           saveLocal();
         } else {
-          const typedName = document.getElementById('auth-owner-input')?.value.trim();
-          if (typedName) state.ownerName = typedName;
+          const nameInput = document.getElementById('auth-owner-input')?.value.trim();
+          if (nameInput) state.ownerName = nameInput;
           else if (user.displayName) state.ownerName = user.displayName.split(' ')[0];
           await saveToCloud();
         }
         updateSyncBadge(true, 'Synchronisé');
       } catch (e) {
         console.error('Firestore load error:', e);
-        updateSyncBadge(false, 'Mode local');
+        updateSyncBadge(false, 'Erreur synchro');
+      }
+    }
+
+    async function saveToCloud() {
+      saveLocal();
+      updateKPIs();
+      if (!fbDb || !state.currentUser) return;
+      try {
+        updateSyncBadge(true, 'Synchro...');
+        await fbDb.collection('users').doc(state.currentUser.uid).collection('data').doc('cellar').set({
+          ownerName: state.ownerName,
+          geminiApiKey: state.geminiApiKey,
+          cellars: state.cellars,
+          wines: state.wines,
+          tastings: state.tastings,
+          provenanceMemory: state.provenanceMemory,
+          updatedAt: Date.now()
+        }, { merge: true });
+        updateSyncBadge(true, 'Synchronisé');
+      } catch (e) {
+        console.error('Firestore save error:', e);
+        updateSyncBadge(false, 'Erreur synchro');
       }
     }
 
     // =========================================================================
-    // 4. CORE HELPERS & KPI CALCULATIONS
+    // 4. HELPERS (Wine quantities, colors, badges, slots, KPIs)
     // =========================================================================
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+    function getColorDot(couleur) {
+      if (couleur === 'Blanc') return '#E7D188';
+      if (couleur === 'Rosé') return '#E58A9B';
+      if (couleur === 'Effervescent') return '#F6E2A8';
+      return '#9E2042';
     }
 
-    let toastTimer = null;
-    function showToast(msg, type = 'info') {
-      const el = document.getElementById('toast');
-      const txt = document.getElementById('toast-text');
-      if (!el || !txt) return;
-      txt.textContent = msg;
-      el.classList.remove('hidden', 'border-gold/40', 'border-rose-500/60');
-      el.classList.add(type === 'error' ? 'border-rose-500/60' : 'border-gold/40');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    function getPhaseBadgeClass(phase) {
+      if (phase === 'Apogée') return 'bg-gold/15 border-gold/50 text-gold';
+      if (phase === 'Jeunesse') return 'bg-sky-500/15 border-sky-400/40 text-sky-300';
+      if (phase === 'Déclin') return 'bg-rose-500/15 border-rose-400/40 text-rose-300';
+      return 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300';
     }
 
     function getWinePlacedCount(w) {
-      return (w.placements || []).reduce((acc, p) => acc + (p.slots ? p.slots.length : 0), 0);
+      return (w.placements || []).reduce((sum, p) => sum + (p.slots?.length || 0), 0);
     }
 
     function getWineTotalQty(w) {
-      const placed = getWinePlacedCount(w);
-      return Math.max(Number(w.quantite) || 0, placed);
+      return Math.max(Number(w.quantite) || 0, getWinePlacedCount(w));
     }
 
     function getWineUnplacedCount(w) {
       return Math.max(0, getWineTotalQty(w) - getWinePlacedCount(w));
     }
 
-    function getColorDot(color) {
-      const c = String(color || '').toLowerCase();
-      if (c.includes('blanc')) return '#F3E5AB';
-      if (c.includes('ros')) return '#F4A6B8';
-      if (c.includes('effer') || c.includes('champ') || c.includes('bulle')) return '#E6C65C';
-      return '#9E1B32';
+    function getSlotMapForCellar(cellarId) {
+      const map = {};
+      state.wines.forEach(w => {
+        (w.placements || []).forEach(p => {
+          if (p.cellar === cellarId) {
+            (p.slots || []).forEach(slot => { map[slot] = w; });
+          }
+        });
+      });
+      return map;
     }
 
-    function getPhaseBadgeClass(phase) {
-      const p = String(phase || '').toLowerCase();
-      if (p.includes('apog')) return 'bg-gold/20 text-gold border-gold/40';
-      if (p.includes('matur')) return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
-      if (p.includes('jeun')) return 'bg-sky-500/15 text-sky-300 border-sky-500/30';
-      return 'bg-rose-500/15 text-rose-300 border-rose-500/30';
+    function removeSlotFromWine(w, cellarId, slot) {
+      if (!w || !w.placements) return;
+      w.placements.forEach(p => {
+        if (p.cellar === cellarId) p.slots = (p.slots || []).filter(s => s !== slot);
+      });
+      w.placements = w.placements.filter(p => p.slots && p.slots.length > 0);
     }
 
-    function updateOwnerUI() {
-      const sub = `de ${state.ownerName || 'Vivien'}`;
-      const el1 = document.getElementById('sidebar-owner-subtitle');
-      const el2 = document.getElementById('mobile-owner-subtitle');
-      const el3 = document.getElementById('settings-owner-name');
-      const el4 = document.getElementById('settings-account-info');
-      const el5 = document.getElementById('sidebar-account-btn');
-      const el6 = document.getElementById('settings-gemini-key');
-      const signOutBtn = document.getElementById('btn-signout');
-
-      if (el1) el1.textContent = sub;
-      if (el2) el2.textContent = sub;
-      if (el3) el3.value = state.ownerName || '';
-      if (el4) el4.textContent = state.accountLabel;
-      if (el5) el5.textContent = state.currentUser ? (state.currentUser.email || state.ownerName) : 'Connexion';
-      if (el6 && state.geminiApiKey) el6.value = state.geminiApiKey;
-      if (signOutBtn) signOutBtn.classList.toggle('hidden', !state.currentUser);
+    function addSlotToWine(w, cellarId, slot) {
+      if (!w) return;
+      if (!w.placements) w.placements = [];
+      let entry = w.placements.find(p => p.cellar === cellarId);
+      if (!entry) {
+        entry = { cellar: cellarId, slots: [] };
+        w.placements.push(entry);
+      }
+      if (!entry.slots.includes(slot)) entry.slots.push(slot);
     }
 
     function updateKPIs() {
-      let totalBottles = 0;
-      let totalValue = 0;
-      let totalCost = 0;
-      let apogeeCount = 0;
-      let unplacedTotal = 0;
-
+      let totalBottles = 0, totalValue = 0, totalCost = 0, totalApogee = 0, totalUnplaced = 0;
       state.wines.forEach(w => {
-        const qty = getWineTotalQty(w);
-        totalBottles += qty;
-        totalValue += (Number(w.valeurEstimee) || 0) * qty;
-        totalCost += (Number(w.prixAchat) || 0) * qty;
-        if (String(w.phase || '').toLowerCase().includes('apog')) apogeeCount += qty;
-        unplacedTotal += getWineUnplacedCount(w);
+        const q = getWineTotalQty(w);
+        totalBottles += q;
+        totalValue += (Number(w.valeurEstimee) || 0) * q;
+        totalCost += (Number(w.prixAchat) || 0) * q;
+        if (w.phase === 'Apogée') totalApogee += q;
+        totalUnplaced += getWineUnplacedCount(w);
       });
 
-      document.getElementById('kpi-bottles').textContent = totalBottles;
-      document.getElementById('kpi-refs').textContent = `${state.wines.length} réf.`;
-      document.getElementById('kpi-value').textContent = Math.round(totalValue);
-      document.getElementById('kpi-cost').textContent = `${Math.round(totalCost)} CHF`;
-      document.getElementById('kpi-apogee').textContent = apogeeCount;
+      const elBtl = document.getElementById('kpi-bottles');
+      const elRef = document.getElementById('kpi-refs');
+      const elVal = document.getElementById('kpi-value');
+      const elCost = document.getElementById('kpi-cost');
+      const elGain = document.getElementById('kpi-gain');
+      const elApo = document.getElementById('kpi-apogee');
 
-      const gainEl = document.getElementById('kpi-gain');
-      if (totalCost > 0) {
-        const pct = Math.round(((totalValue - totalCost) / totalCost) * 100);
-        gainEl.textContent = `${pct >= 0 ? '+' : ''}${pct}%`;
-        gainEl.className = `text-[11px] md:text-xs font-medium ${pct >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
-      } else {
-        gainEl.textContent = totalValue > 0 ? `+${Math.round(totalValue)} CHF` : '—';
-        gainEl.className = 'text-[11px] md:text-xs font-medium text-emerald-400';
+      if (elBtl) elBtl.textContent = totalBottles;
+      if (elRef) elRef.textContent = `${state.wines.length} réf.`;
+      if (elVal) elVal.textContent = Math.round(totalValue).toLocaleString('fr-CH');
+      if (elCost) elCost.textContent = `${Math.round(totalCost).toLocaleString('fr-CH')} CHF`;
+      if (elGain) {
+        const pct = totalCost > 0 ? Math.round(((totalValue - totalCost) / totalCost) * 100) : 0;
+        elGain.textContent = `${pct >= 0 ? '+' : ''}${pct}%`;
+        elGain.className = `text-[11px] md:text-xs font-medium ${pct >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
       }
+      if (elApo) elApo.textContent = totalApogee;
 
-      const banner = document.getElementById('unplaced-banner');
-      if (banner) {
-        banner.classList.toggle('hidden', unplacedTotal === 0);
-        document.getElementById('unplaced-count').textContent = unplacedTotal;
+      const unpBanner = document.getElementById('unplaced-banner');
+      const unpCount = document.getElementById('unplaced-count');
+      if (unpBanner && unpCount) {
+        unpCount.textContent = totalUnplaced;
+        unpBanner.classList.toggle('hidden', totalUnplaced === 0);
       }
     }
 
+    // =========================================================================
+    // 5. NAVIGATION & CELLAR CONTROLS
+    // =========================================================================
     function populateCellarSelects() {
       const invSel = document.getElementById('inv-cellar');
       if (invSel) {
         const cur = invSel.value;
-        invSel.innerHTML = `<option value="">Caves</option>` +
-          state.cellars.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('');
+        invSel.innerHTML = `<option value="">Caves</option>` + state.cellars.map(c =>
+          `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`
+        ).join('');
         invSel.value = cur;
       }
     }
 
-    // =========================================================================
-    // 5. NAVIGATION
-    // =========================================================================
-    function switchTab(tabId) {
-      if (state.isFullscreen3D && tabId !== 'cellar3d') toggleFullscreen3D();
-      state.activeTab = tabId;
+    function switchTab(tab) {
+      if (state.isFullscreen3D && tab !== 'cellar3d') toggleFullscreen3D();
+      state.activeTab = tab;
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
-      const activePanel = document.getElementById(`tab-${tabId}`);
-      if (activePanel) activePanel.classList.remove('hidden');
+      const panel = document.getElementById(`tab-${tab}`);
+      if (panel) panel.classList.remove('hidden');
 
       document.querySelectorAll('.nav-btn').forEach(btn => {
-        const active = btn.dataset.tab === tabId;
+        const active = btn.dataset.tab === tab;
         btn.className = `nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition ${
           active ? 'bg-gold/15 text-gold border border-gold/30' : 'text-zinc-400 hover:text-white hover:bg-white/5'
         }`;
       });
+
       document.querySelectorAll('.mob-nav-btn').forEach(btn => {
-        const active = btn.dataset.tab === tabId;
-        btn.className = `mob-nav-btn flex flex-col items-center gap-1 py-1 text-[10px] font-medium ${active ? 'text-gold' : 'text-zinc-400'}`;
+        const active = btn.dataset.tab === tab;
+        btn.className = `mob-nav-btn flex flex-col items-center gap-1 py-1 text-[10px] font-medium transition ${
+          active ? 'text-gold' : 'text-zinc-400'
+        }`;
       });
 
-      window.scrollTo({ top: 0, behavior: 'instant' });
-      updateKPIs();
-
-      if (tabId === 'cellar3d') {
+      if (tab === 'cellar3d') {
+        if (!state.cellars.some(c => c.id === state.activeCellar3D) && state.cellars.length) {
+          state.activeCellar3D = state.cellars[0].id;
+        }
         renderCellarPills();
-        setCellarViewMode(state.cellarViewMode);
-      } else if (tabId === 'inventory') {
+        setCellarViewMode(state.cellarViewMode, true);
+      } else if (tab === 'inventory') {
         populateCellarSelects();
         renderInventory();
-      } else if (tabId === 'scanner') {
+      } else if (tab === 'scanner') {
         renderFormPlacementPicker();
         renderProvenanceSuggestions();
-      } else if (tabId === 'tastings') {
+        updateFormPriceDiff();
+      } else if (tab === 'tastings') {
         renderTastings();
-      } else if (tabId === 'stats') {
+      } else if (tab === 'stats') {
         renderStats();
-      } else if (tabId === 'settings') {
-        updateOwnerUI();
+      } else if (tab === 'settings') {
         renderSettingsCellars();
+        updateOwnerUI();
       }
       lucide.createIcons();
+    }
+
+    function renderCellarPills() {
+      const box = document.getElementById('cellar-pills');
+      if (!box) return;
+      box.innerHTML = state.cellars.map(c => {
+        const count = Object.keys(getSlotMapForCellar(c.id)).length;
+        const active = c.id === state.activeCellar3D;
+        return `<button onclick="selectActiveCellar('${c.id.replace(/'/g, "\\'")}')" class="shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-medium border transition ${
+          active ? 'bg-gold text-obsidian border-gold shadow-lg' : 'bg-cellar text-zinc-300 border-white/10 hover:border-white/25'
+        }">${escapeHtml(c.name)} <span class="${active ? 'text-obsidian/70' : 'text-zinc-500'} ml-1">(${count})</span></button>`;
+      }).join('');
+    }
+
+    function selectActiveCellar(cellarId) {
+      state.activeCellar3D = cellarId;
+      renderCellarPills();
+      if (state.cellarViewMode === '3d') initOrRebuild3D();
+      else render2DRack();
+      if (state.reorgMode) renderReorgUI();
+    }
+
+    function setCellarViewMode(mode, skipSave = false) {
+      state.cellarViewMode = mode;
+      const b3d = document.getElementById('btn-mode-3d');
+      const b2d = document.getElementById('btn-mode-2d');
+      const w3d = document.getElementById('view-3d-wrapper');
+      const w2d = document.getElementById('view-2d-wrapper');
+      if (b3d) b3d.className = `px-3 py-1 rounded-lg font-medium transition ${mode === '3d' ? 'bg-gold text-obsidian' : 'text-zinc-400 hover:text-white'}`;
+      if (b2d) b2d.className = `px-3 py-1 rounded-lg font-medium transition ${mode === '2d' ? 'bg-gold text-obsidian' : 'text-zinc-400 hover:text-white'}`;
+      if (w3d) w3d.classList.toggle('hidden', mode !== '3d');
+      if (w2d) w2d.classList.toggle('hidden', mode !== '2d');
+      if (mode === '3d') {
+        setTimeout(() => initOrRebuild3D(), 30);
+      } else {
+        render2DRack();
+      }
     }
 
     function openQuickAddForCellar() {
@@ -1249,246 +1355,190 @@
       switchTab('inventory');
     }
 
+    function toggleUnplacedFilter() {
+      state.filterUnplacedOnly = !state.filterUnplacedOnly;
+      renderInventory();
+    }
+
     // =========================================================================
-    // 6. CELLAR PILLS, 2D RACK & REORGANIZE MODE
+    // 6. REORGANIZE MODE & 2D RACK
     // =========================================================================
-    function getSlotMapForCellar(cellarId) {
-      const map = {};
-      state.wines.forEach(w => {
-        (w.placements || []).forEach(p => {
-          if (p.cellar === cellarId) {
-            (p.slots || []).forEach(s => {
-              map[s.toUpperCase()] = w;
-            });
-          }
-        });
-      });
-      return map;
-    }
-
-    function renderCellarPills() {
-      const box = document.getElementById('cellar-pills');
-      if (!box) return;
-      if (!state.cellars.some(c => c.id === state.activeCellar3D) && state.cellars.length) {
-        state.activeCellar3D = state.cellars[0].id;
-      }
-      box.innerHTML = state.cellars.map(c => {
-        const count = Object.keys(getSlotMapForCellar(c.id)).length;
-        const active = c.id === state.activeCellar3D;
-        return `<button onclick="selectCellar3D('${c.id.replace(/'/g, "\\'")}')" class="shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition ${
-          active ? 'gold-btn shadow-lg' : 'bg-cellar border border-white/10 text-zinc-300 hover:border-gold/40'
-        }">${escapeHtml(c.name)} <span class="opacity-75 ml-1">(${count})</span></button>`;
-      }).join('');
-    }
-
-    function selectCellar3D(id) {
-      state.activeCellar3D = id;
-      renderCellarPills();
-      if (state.cellarViewMode === '3d') {
-        initOrRebuild3D();
-      } else {
-        render2DRack();
-      }
-      if (state.reorgMode) renderReorgBar();
-    }
-
-    function setCellarViewMode(mode) {
-      state.cellarViewMode = mode;
-      const w3d = document.getElementById('view-3d-wrapper');
-      const w2d = document.getElementById('view-2d-wrapper');
-      const b3d = document.getElementById('btn-mode-3d');
-      const b2d = document.getElementById('btn-mode-2d');
-
-      if (mode === '3d') {
-        w3d.classList.remove('hidden');
-        w2d.classList.add('hidden');
-        b3d.className = 'px-3 py-1 rounded-lg font-medium transition bg-gold text-obsidian';
-        b2d.className = 'px-3 py-1 rounded-lg font-medium transition text-zinc-400 hover:text-white';
-        setTimeout(() => initOrRebuild3D(), 30);
-      } else {
-        w3d.classList.add('hidden');
-        w2d.classList.remove('hidden');
-        b2d.className = 'px-3 py-1 rounded-lg font-medium transition bg-gold text-obsidian';
-        b3d.className = 'px-3 py-1 rounded-lg font-medium transition text-zinc-400 hover:text-white';
-        render2DRack();
-      }
-    }
-
     function toggleReorgMode() {
       if (state.reorgMode) {
         cancelReorgMode();
-      } else {
-        state.reorgMode = true;
-        state.reorgBackupWines = JSON.parse(JSON.stringify(state.wines));
-        state.reorgSelected = null;
-        document.getElementById('reorg-bar').classList.remove('hidden');
-        const btn = document.getElementById('btn-reorg-toggle');
-        btn.classList.add('border-gold', 'bg-gold/15', 'text-gold');
-        renderReorgBar();
-        if (state.cellarViewMode === '2d') render2DRack();
-        else initOrRebuild3D();
+        return;
       }
+      state.reorgMode = true;
+      state.reorgBackupWines = JSON.parse(JSON.stringify(state.wines));
+      state.reorgSelected = null;
+      document.getElementById('reorg-bar')?.classList.remove('hidden');
+      const btn = document.getElementById('btn-reorg-toggle');
+      if (btn) btn.classList.add('border-gold', 'text-gold', 'bg-gold/10');
+      renderReorgUI();
+      if (state.cellarViewMode === '3d') initOrRebuild3D();
+      else render2DRack();
     }
 
     function cancelReorgMode() {
-      if (state.reorgBackupWines) state.wines = state.reorgBackupWines;
+      if (state.reorgBackupWines) {
+        state.wines = state.reorgBackupWines;
+      }
       state.reorgMode = false;
       state.reorgBackupWines = null;
       state.reorgSelected = null;
-      document.getElementById('reorg-bar').classList.add('hidden');
+      document.getElementById('reorg-bar')?.classList.add('hidden');
       const btn = document.getElementById('btn-reorg-toggle');
-      btn.classList.remove('border-gold', 'bg-gold/15', 'text-gold');
+      if (btn) btn.classList.remove('border-gold', 'text-gold', 'bg-gold/10');
       renderCellarPills();
-      if (state.cellarViewMode === '2d') render2DRack();
-      else initOrRebuild3D();
-      showToast('Modifications annulées');
+      if (state.cellarViewMode === '3d') initOrRebuild3D();
+      else render2DRack();
+      showToast('Réorganisation annulée');
     }
 
     function saveReorgMode() {
       state.reorgMode = false;
       state.reorgBackupWines = null;
       state.reorgSelected = null;
-      document.getElementById('reorg-bar').classList.add('hidden');
+      document.getElementById('reorg-bar')?.classList.add('hidden');
       const btn = document.getElementById('btn-reorg-toggle');
-      btn.classList.remove('border-gold', 'bg-gold/15', 'text-gold');
+      if (btn) btn.classList.remove('border-gold', 'text-gold', 'bg-gold/10');
       saveToCloud();
       renderCellarPills();
-      if (state.cellarViewMode === '2d') render2DRack();
-      else initOrRebuild3D();
+      if (state.cellarViewMode === '3d') initOrRebuild3D();
+      else render2DRack();
       showToast('Nouvelle organisation enregistrée !');
     }
 
-    function renderReorgBar() {
-      const txt = document.getElementById('reorg-status-text');
+    function renderReorgUI() {
+      const statusEl = document.getElementById('reorg-status-text');
+      const strip = document.getElementById('reorg-unplaced-strip');
+      const chips = document.getElementById('reorg-unplaced-chips');
+      if (!statusEl) return;
+
       if (state.reorgSelected) {
         const w = state.wines.find(x => x.id === state.reorgSelected.wineId);
-        const src = state.reorgSelected.cellar ? `${state.reorgSelected.cellar} • ${state.reorgSelected.slot}` : 'Non rangée';
-        txt.innerHTML = `<strong class="text-gold">En main :</strong> ${escapeHtml(w?.domaine || '')} ${w?.millesime || ''} (${escapeHtml(src)}) — clique sur une case de destination (même dans une autre cave !).`;
+        const fromTxt = state.reorgSelected.unplaced
+          ? 'Non rangée'
+          : `${state.reorgSelected.cellar} • ${state.reorgSelected.slot}`;
+        statusEl.innerHTML = `<strong class="text-gold">En main :</strong> ${escapeHtml(w?.domaine || '')} ${w?.millesime || ''} (${escapeHtml(fromTxt)}) — clique sur une case destination (même dans une autre cave).`;
       } else {
-        txt.innerHTML = `<strong class="text-gold">Mode Réorganisation :</strong> clique sur une bouteille puis sur une case vide (ou une autre bouteille pour les échanger).`;
+        statusEl.innerHTML = `<strong class="text-gold">Mode Réorganisation :</strong> clique sur une bouteille puis sur une case vide (ou une autre bouteille pour les échanger).`;
       }
 
-      const unplacedStrip = document.getElementById('reorg-unplaced-strip');
-      const chips = document.getElementById('reorg-unplaced-chips');
-      const unplaced = state.wines.filter(w => getWineUnplacedCount(w) > 0);
-      if (unplaced.length) {
-        unplacedStrip.classList.remove('hidden');
-        chips.innerHTML = unplaced.map(w => {
-          const isSel = state.reorgSelected && !state.reorgSelected.cellar && state.reorgSelected.wineId === w.id;
-          return `<button onclick="selectUnplacedForReorg('${w.id}')" class="px-2.5 py-1 rounded-lg text-[11px] border transition ${
-            isSel ? 'bg-gold text-obsidian border-gold font-semibold' : 'bg-obsidian/80 text-zinc-200 border-white/15 hover:border-gold/50'
+      const unplacedWines = state.wines.filter(w => getWineUnplacedCount(w) > 0);
+      if (strip && chips) {
+        strip.classList.toggle('hidden', !unplacedWines.length);
+        chips.innerHTML = unplacedWines.map(w => {
+          const active = state.reorgSelected?.unplaced && state.reorgSelected.wineId === w.id;
+          return `<button onclick="selectReorgUnplaced('${w.id}')" class="px-2.5 py-1 rounded-lg text-[11px] border transition ${
+            active ? 'bg-gold text-obsidian border-gold font-semibold' : 'bg-obsidian/80 border-white/15 text-zinc-200 hover:border-gold/50'
           }">${escapeHtml(w.domaine)} ${w.millesime} (${getWineUnplacedCount(w)})</button>`;
         }).join('');
-      } else {
-        unplacedStrip.classList.add('hidden');
       }
     }
 
-    function selectUnplacedForReorg(wineId) {
-      state.reorgSelected = { cellar: null, slot: null, wineId };
-      renderReorgBar();
+    function selectReorgUnplaced(wineId) {
+      if (state.reorgSelected?.unplaced && state.reorgSelected.wineId === wineId) {
+        state.reorgSelected = null;
+      } else {
+        state.reorgSelected = { wineId, unplaced: true };
+      }
+      renderReorgUI();
       if (state.cellarViewMode === '2d') render2DRack();
     }
 
-    function removeSlotFromWine(wine, cellarId, slot) {
-      if (!wine || !wine.placements) return;
-      const p = wine.placements.find(x => x.cellar === cellarId);
-      if (!p) return;
-      p.slots = p.slots.filter(s => s.toUpperCase() !== slot.toUpperCase());
-      wine.placements = wine.placements.filter(x => x.slots.length > 0);
-    }
-
-    function addSlotToWine(wine, cellarId, slot) {
-      if (!wine.placements) wine.placements = [];
-      let p = wine.placements.find(x => x.cellar === cellarId);
-      if (!p) {
-        p = { cellar: cellarId, slots: [] };
-        wine.placements.push(p);
-      }
-      if (!p.slots.includes(slot)) p.slots.push(slot);
-    }
-
-    function handleReorgSlotAction(targetCellar, targetSlot) {
-      const slotMap = getSlotMapForCellar(targetCellar);
-      const targetWine = slotMap[targetSlot] || null;
+    function handleReorgSlotClick(cellarId, slotCode) {
+      const slotMap = getSlotMapForCellar(cellarId);
+      const occupant = slotMap[slotCode] || null;
 
       if (!state.reorgSelected) {
-        if (!targetWine) {
-          showToast('Sélectionne d’abord une bouteille à déplacer', 'error');
-          return;
-        }
-        state.reorgSelected = { cellar: targetCellar, slot: targetSlot, wineId: targetWine.id };
-      } else {
-        const src = state.reorgSelected;
-        const srcWine = state.wines.find(w => w.id === src.wineId);
-        if (src.cellar === targetCellar && src.slot === targetSlot) {
-          state.reorgSelected = null;
-        } else if (srcWine) {
-          if (src.cellar && src.slot) removeSlotFromWine(srcWine, src.cellar, src.slot);
-          if (targetWine) {
-            removeSlotFromWine(targetWine, targetCellar, targetSlot);
-            if (src.cellar && src.slot) addSlotToWine(targetWine, src.cellar, src.slot);
-          }
-          addSlotToWine(srcWine, targetCellar, targetSlot);
-          state.reorgSelected = null;
-          showToast(targetWine ? 'Bouteilles échangées' : `Déplacée en ${targetCellar} • ${targetSlot}`);
-        }
+        if (!occupant) return;
+        state.reorgSelected = { wineId: occupant.id, cellar: cellarId, slot: slotCode, unplaced: false };
+        renderReorgUI();
+        if (state.cellarViewMode === '3d') initOrRebuild3D();
+        else render2DRack();
+        return;
       }
 
-      renderReorgBar();
+      const src = state.reorgSelected;
+      if (!src.unplaced && src.cellar === cellarId && src.slot === slotCode) {
+        state.reorgSelected = null;
+        renderReorgUI();
+        if (state.cellarViewMode === '3d') initOrRebuild3D();
+        else render2DRack();
+        return;
+      }
+
+      const srcWine = state.wines.find(w => w.id === src.wineId);
+      if (!srcWine) { state.reorgSelected = null; return; }
+
+      if (src.unplaced) {
+        if (occupant) {
+          removeSlotFromWine(occupant, cellarId, slotCode);
+        }
+        addSlotToWine(srcWine, cellarId, slotCode);
+      } else {
+        removeSlotFromWine(srcWine, src.cellar, src.slot);
+        if (occupant) {
+          removeSlotFromWine(occupant, cellarId, slotCode);
+          addSlotToWine(occupant, src.cellar, src.slot);
+        }
+        addSlotToWine(srcWine, cellarId, slotCode);
+      }
+
+      state.reorgSelected = null;
+      renderReorgUI();
       renderCellarPills();
-      if (state.cellarViewMode === '2d') render2DRack();
-      else initOrRebuild3D();
+      if (state.cellarViewMode === '3d') initOrRebuild3D();
+      else render2DRack();
     }
 
     function render2DRack() {
-      const cellar = state.cellars.find(c => c.id === state.activeCellar3D) || state.cellars[0];
       const grid = document.getElementById('rack-2d-grid');
-      if (!cellar || !grid) return;
-
+      if (!grid) return;
+      const cellar = state.cellars.find(c => c.id === state.activeCellar3D) || state.cellars[0];
+      if (!cellar) return;
       const slotMap = getSlotMapForCellar(cellar.id);
+
       let html = '';
       for (let r = 0; r < cellar.rows; r++) {
         const rowLetter = String.fromCharCode(65 + r);
-        html += `<div class="flex items-stretch gap-2">
-          <div class="w-5 shrink-0 flex items-center justify-center text-xs font-mono text-zinc-500">${rowLetter}</div>
-          <div class="flex-1 grid gap-1.5 sm:gap-2" style="grid-template-columns: repeat(${cellar.cols}, minmax(0, 1fr));">`;
-
+        html += `<div class="flex items-center gap-2">
+          <span class="w-5 text-xs font-mono text-zinc-500 text-center shrink-0">${rowLetter}</span>
+          <div class="flex-1 grid gap-2" style="grid-template-columns: repeat(${cellar.cols}, minmax(92px, 1fr));">`;
         for (let c = 1; c <= cellar.cols; c++) {
           const code = `${rowLetter}${c}`;
-          const wine = slotMap[code];
-          const isSelected = state.reorgMode && state.reorgSelected && state.reorgSelected.cellar === cellar.id && state.reorgSelected.slot === code;
+          const w = slotMap[code];
+          const isSelected = state.reorgMode && state.reorgSelected && !state.reorgSelected.unplaced
+            && state.reorgSelected.cellar === cellar.id && state.reorgSelected.slot === code;
 
-          if (wine) {
-            const isApogee = String(wine.phase || '').toLowerCase().includes('apog');
-            const borderCls = isSelected
-              ? 'border-gold ring-2 ring-gold/60 bg-gold/15'
-              : (isApogee ? 'border-gold/70 bg-obsidian/90' : 'border-white/10 bg-obsidian/70 hover:border-gold/40');
+          if (w) {
+            const isApogee = w.phase === 'Apogée';
             html += `<div
-              draggable="${state.reorgMode}"
-              ondragstart="onRackDragStart(event, '${cellar.id.replace(/'/g, "\\'")}', '${code}', '${wine.id}')"
-              ondragover="if(state.reorgMode) event.preventDefault()"
-              ondrop="onRackDrop(event, '${cellar.id.replace(/'/g, "\\'")}', '${code}')"
-              onclick="${state.reorgMode ? `handleReorgSlotAction('${cellar.id.replace(/'/g, "\\'")}', '${code}')` : `openWineModal('${wine.id}')`}"
-              class="cursor-pointer rounded-xl p-2 border transition min-h-[68px] flex flex-col justify-between ${borderCls}">
-              <div class="flex items-center justify-between gap-1">
+              draggable="${state.reorgMode ? 'true' : 'false'}"
+              ondragstart="if(state.reorgMode){ state.reorgSelected={wineId:'${w.id}',cellar:'${cellar.id.replace(/'/g, "\\'")}',slot:'${code}',unplaced:false}; }"
+              ondragover="if(state.reorgMode) event.preventDefault();"
+              ondrop="if(state.reorgMode){ event.preventDefault(); handleReorgSlotClick('${cellar.id.replace(/'/g, "\\'")}', '${code}'); }"
+              onclick="${state.reorgMode ? `handleReorgSlotClick('${cellar.id.replace(/'/g, "\\'")}', '${code}')` : `openWineModal('${w.id}')`}"
+              class="rounded-xl p-2.5 border cursor-pointer transition select-none ${
+                isSelected ? 'bg-gold/25 border-gold ring-2 ring-gold/60' :
+                isApogee ? 'bg-obsidian/80 border-gold/60 hover:border-gold' : 'bg-obsidian/70 border-white/10 hover:border-white/30'
+              }">
+              <div class="flex items-center justify-between gap-1 mb-1">
                 <span class="text-[10px] font-mono text-zinc-400">${code}</span>
-                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${getColorDot(wine.couleur)}"></span>
+                <span class="w-2.5 h-2.5 rounded-full" style="background:${getColorDot(w.couleur)}"></span>
               </div>
-              <div class="mt-1">
-                <p class="text-[11px] sm:text-xs font-semibold text-white truncate">${escapeHtml(wine.domaine)}</p>
-                <p class="text-[10px] sm:text-[11px] text-gold">${wine.millesime}</p>
-              </div>
+              <p class="text-xs font-semibold text-white truncate">${escapeHtml(w.domaine)}</p>
+              <p class="text-[11px] text-gold font-mono">${w.millesime}</p>
             </div>`;
           } else {
-            const emptyCls = state.reorgMode
-              ? 'border-dashed border-gold/40 hover:bg-gold/10 cursor-pointer text-gold/70'
-              : 'border-dashed border-white/10 text-zinc-600';
             html += `<div
-              ondragover="if(state.reorgMode) event.preventDefault()"
-              ondrop="onRackDrop(event, '${cellar.id.replace(/'/g, "\\'")}', '${code}')"
-              onclick="${state.reorgMode ? `handleReorgSlotAction('${cellar.id.replace(/'/g, "\\'")}', '${code}')` : ''}"
-              class="rounded-xl p-2 border min-h-[68px] flex items-center justify-center text-xs font-mono transition ${emptyCls}">${code}</div>`;
+              ondragover="if(state.reorgMode) event.preventDefault();"
+              ondrop="if(state.reorgMode){ event.preventDefault(); handleReorgSlotClick('${cellar.id.replace(/'/g, "\\'")}', '${code}'); }"
+              onclick="${state.reorgMode ? `handleReorgSlotClick('${cellar.id.replace(/'/g, "\\'")}', '${code}')` : ''}"
+              class="rounded-xl p-2.5 border border-dashed min-h-[68px] flex items-center justify-center text-[11px] font-mono transition ${
+                state.reorgMode ? 'border-gold/40 bg-gold/5 text-gold/70 hover:bg-gold/15 cursor-pointer' : 'border-white/10 bg-white/[0.02] text-zinc-600'
+              }">${code}</div>`;
           }
         }
         html += `</div></div>`;
@@ -1496,629 +1546,608 @@
       grid.innerHTML = html;
     }
 
-    function onRackDragStart(e, cellarId, slot, wineId) {
-      if (!state.reorgMode) return;
-      state.reorgSelected = { cellar: cellarId, slot, wineId };
-      e.dataTransfer.effectAllowed = 'move';
-    }
-
-    function onRackDrop(e, targetCellar, targetSlot) {
-      e.preventDefault();
-      if (!state.reorgMode || !state.reorgSelected) return;
-      handleReorgSlotAction(targetCellar, targetSlot);
-    }
-
     // =========================================================================
-    // 7. REALISTIC 3D CELLAR VIEWER (Native Android Pinch/Pan/Orbit + Desktop)
+    // 7. THREE.JS REALISTIC 3D CELLAR (Multi-Touch Android + Slide-Out + Glass Shelves)
     // =========================================================================
-    let threeScene, threeCamera, threeRenderer, threeRackGroup;
-    let threeBottles = [];
-    let threeShelves = [];
-    let threeEmptySlots = [];
-    let hoveredBottleGroup = null;
-    let threeAnimId = null;
+    let threeCtx = {
+      scene: null, camera: null, renderer: null,
+      rackGroup: null, bottles: [], shelves: [], emptySlotMeshes: [],
+      animId: null, initialized: false,
+      targetRotY: 0, targetRotX: 0.08, curRotY: 0, curRotX: 0.08,
+      targetZoom: 11, curZoom: 11,
+      targetPanX: 0, targetPanY: 0, curPanX: 0, curPanY: 0,
+      hoveredBottle: null, focusedBottle: null,
+      pointerDown: false, moved: false, lastX: 0, lastY: 0,
+      pinchDist: 0, pinchMidX: 0, pinchMidY: 0
+    };
 
-    // Smooth camera & touch state
-    let rotY = 0.06, rotX = 0.14, targetRotY = 0.06, targetRotX = 0.14;
-    let camDist = 9, targetCamDist = 9, baseCamDist = 9;
-    let panX = 0, panY = 0, targetPanX = 0, targetPanY = 0;
-    let maxPanX = 2.5, maxPanY = 2.5;
-    let threeEventsBound = false;
-
-    const activePointers = new Map();
-    let isDragging3D = false, dragMoved3D = false, prevX = 0, prevY = 0;
-    let lastPinchDist = 0, lastPinchMidX = 0, lastPinchMidY = 0;
-
-    function createCapsuleTexture(year, color) {
+    function createCapsuleTexture(year, couleur, isApogee) {
       const c = document.createElement('canvas');
       c.width = 128; c.height = 128;
       const ctx = c.getContext('2d');
-      const col = String(color || '').toLowerCase();
-      let bg = '#6E1423';
-      if (col.includes('blanc')) bg = '#C8A951';
-      else if (col.includes('ros')) bg = '#B75D69';
-      else if (col.includes('effer')) bg = '#D4AF37';
-
+      const bg = couleur === 'Blanc' ? '#B99A3B' : couleur === 'Rosé' ? '#B85C72' : couleur === 'Effervescent' ? '#C9A84C' : '#7D1733';
       ctx.fillStyle = bg;
       ctx.beginPath();
       ctx.arc(64, 64, 62, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
-      ctx.lineWidth = 4;
-      ctx.stroke();
+      if (isApogee) {
+        ctx.strokeStyle = '#F3D26B';
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.arc(64, 64, 56, 0, Math.PI * 2);
+        ctx.stroke();
+      } else {
+        ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(64, 64, 58, 0, Math.PI * 2);
+        ctx.stroke();
+      }
 
-      const yy = String(year || '22').slice(-2);
-      ctx.fillStyle = col.includes('blanc') || col.includes('effer') ? '#1A1412' : '#F8F4EC';
-      ctx.font = 'bold 54px Inter, sans-serif';
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 46px Inter, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(yy, 64, 67);
-
+      ctx.fillText(String(year || '').slice(-2), 64, 66);
       const tex = new THREE.CanvasTexture(c);
       tex.needsUpdate = true;
       return tex;
     }
 
-    function createCurvedLabelTexture(wine) {
+    function createLabelTexture(wine) {
       const c = document.createElement('canvas');
       c.width = 512; c.height = 256;
       const ctx = c.getContext('2d');
-
-      ctx.fillStyle = '#F5EEDC';
+      ctx.fillStyle = '#F4ECD8';
       ctx.fillRect(0, 0, 512, 256);
-
-      ctx.strokeStyle = '#B8973A';
+      ctx.strokeStyle = '#B89130';
       ctx.lineWidth = 8;
-      ctx.strokeRect(12, 12, 488, 232);
+      ctx.strokeRect(14, 14, 484, 228);
 
-      ctx.fillStyle = '#2B1B17';
+      ctx.fillStyle = '#1E1719';
       ctx.font = 'bold 34px Georgia, serif';
       ctx.textAlign = 'center';
-      const title = (wine.domaine || 'Domaine').slice(0, 26);
-      ctx.fillText(title, 256, 86);
+      const title = (wine.domaine || '').slice(0, 22);
+      ctx.fillText(title, 256, 98);
 
-      if (wine.cuvee) {
-        ctx.fillStyle = '#6E1423';
-        ctx.font = 'italic 24px Georgia, serif';
-        ctx.fillText(wine.cuvee.slice(0, 30), 256, 128);
-      }
+      ctx.fillStyle = '#6E1E32';
+      ctx.font = 'italic 24px Georgia, serif';
+      ctx.fillText((wine.cuvee || wine.appellation || '').slice(0, 28), 256, 142);
 
-      ctx.fillStyle = '#5B4B44';
-      ctx.font = '20px Inter, sans-serif';
-      ctx.fillText((wine.appellation || wine.region || '').slice(0, 32), 256, 170);
-
-      ctx.fillStyle = '#8B1E3F';
-      ctx.font = 'bold 30px Georgia, serif';
-      ctx.fillText(String(wine.millesime || ''), 256, 214);
+      ctx.fillStyle = '#9C7820';
+      ctx.font = 'bold 42px Georgia, serif';
+      ctx.fillText(String(wine.millesime || ''), 256, 202);
 
       const tex = new THREE.CanvasTexture(c);
       tex.needsUpdate = true;
       return tex;
     }
 
-    function buildBottleMesh(wine, slotCode, isSelected) {
+    function buildSculptedBottleMesh(wine, cellarId, slotCode, isReorgSel) {
       const group = new THREE.Group();
-      const col = String(wine.couleur || '').toLowerCase();
+      const glassColor = wine.couleur === 'Blanc' ? 0x4E6E2E : wine.couleur === 'Rosé' ? 0x8F4D5C : 0x1A3D1C;
 
+      // Sculpted LatheGeometry profile (lying along Y then rotated to Z)
       const pts = [
         new THREE.Vector2(0.0, 0.0),
-        new THREE.Vector2(0.24, 0.0),
-        new THREE.Vector2(0.25, 0.06),
-        new THREE.Vector2(0.25, 0.92),
-        new THREE.Vector2(0.22, 1.10),
-        new THREE.Vector2(0.11, 1.28),
-        new THREE.Vector2(0.095, 1.64),
-        new THREE.Vector2(0.108, 1.68),
-        new THREE.Vector2(0.095, 1.72)
+        new THREE.Vector2(0.32, 0.0),
+        new THREE.Vector2(0.34, 0.06),
+        new THREE.Vector2(0.34, 1.35),
+        new THREE.Vector2(0.31, 1.58),
+        new THREE.Vector2(0.16, 1.84),
+        new THREE.Vector2(0.13, 2.28),
+        new THREE.Vector2(0.145, 2.34),
+        new THREE.Vector2(0.13, 2.40),
+        new THREE.Vector2(0.0, 2.40)
       ];
-      const latheGeo = new THREE.LatheGeometry(pts, 24);
-      let glassHex = 0x16381C;
-      if (col.includes('blanc')) glassHex = 0x3D5A2A;
-      else if (col.includes('ros')) glassHex = 0x7A4B52;
-      else if (col.includes('effer')) glassHex = 0x1F4423;
-
-      const glassMat = new THREE.MeshStandardMaterial({
-        color: glassHex,
-        roughness: 0.18,
-        metalness: 0.12
+      const latheGeo = new THREE.LatheGeometry(pts, 20);
+      const glassMat = new THREE.MeshPhysicalMaterial({
+        color: glassColor,
+        roughness: 0.16,
+        metalness: 0.05,
+        clearcoat: 0.9,
+        clearcoatRoughness: 0.1,
+        emissive: isReorgSel ? 0x553C00 : 0x000000
       });
-      const bottleBody = new THREE.Mesh(latheGeo, glassMat);
-      bottleBody.rotation.x = Math.PI / 2;
-      bottleBody.position.z = -0.88;
-      group.add(bottleBody);
+      const bodyMesh = new THREE.Mesh(latheGeo, glassMat);
+      bodyMesh.rotation.x = Math.PI / 2;
+      bodyMesh.position.z = -1.2;
+      group.add(bodyMesh);
 
-      const labelGeo = new THREE.CylinderGeometry(0.256, 0.256, 0.56, 24, 1, true, -Math.PI * 0.42, Math.PI * 0.84);
+      // Curved parchment label on top of the bottle body
+      const labelGeo = new THREE.CylinderGeometry(0.347, 0.347, 0.85, 20, 1, true, -Math.PI * 0.36, Math.PI * 0.72);
       const labelMat = new THREE.MeshStandardMaterial({
-        map: createCurvedLabelTexture(wine),
+        map: createLabelTexture(wine),
         roughness: 0.65,
         metalness: 0.05
       });
       const labelMesh = new THREE.Mesh(labelGeo, labelMat);
       labelMesh.rotation.x = Math.PI / 2;
       labelMesh.rotation.y = Math.PI;
-      labelMesh.position.z = -0.36;
+      labelMesh.position.z = -0.52;
       group.add(labelMesh);
 
-      const capGeo = new THREE.CircleGeometry(0.105, 24);
-      const capMat = new THREE.MeshBasicMaterial({ map: createCapsuleTexture(wine.millesime, wine.couleur) });
+      // Capsule cap facing the viewer with 2-digit vintage
+      const capGeo = new THREE.CircleGeometry(0.145, 24);
+      const capMat = new THREE.MeshBasicMaterial({
+        map: createCapsuleTexture(wine.millesime, wine.couleur, wine.phase === 'Apogée')
+      });
       const capMesh = new THREE.Mesh(capGeo, capMat);
-      capMesh.position.z = 0.845;
+      capMesh.position.z = 1.21;
       group.add(capMesh);
 
-      const isApogee = String(wine.phase || '').toLowerCase().includes('apog');
-      if (isApogee || isSelected) {
-        const ringGeo = new THREE.TorusGeometry(0.132, isSelected ? 0.022 : 0.015, 12, 32);
-        const ringMat = new THREE.MeshBasicMaterial({ color: isSelected ? 0x34D399 : 0xD4AF37 });
-        const ring = new THREE.Mesh(ringGeo, ringMat);
-        ring.position.z = 0.84;
-        group.add(ring);
-      }
-
-      group.userData = { wine, slot: slotCode, baseZ: 0 };
+      group.userData = {
+        wineId: wine.id,
+        wine,
+        cellarId,
+        slotCode,
+        baseZ: 0,
+        targetZ: 0
+      };
       return group;
-    }
-
-    function show3DHUD(bottleGroup) {
-      const hud = document.getElementById('three-hud-hover');
-      if (!hud) return;
-      if (!bottleGroup || !bottleGroup.userData?.wine) {
-        hud.classList.add('hidden');
-        return;
-      }
-      const w = bottleGroup.userData.wine;
-      document.getElementById('hud-title').textContent = `${w.domaine} ${w.millesime}`;
-      document.getElementById('hud-sub').textContent = `Case ${bottleGroup.userData.slot} • ${w.phase} • ${w.valeurEstimee || 0} CHF`;
-      hud.classList.remove('hidden');
-    }
-
-    function openFocusedBottleModal() {
-      if (hoveredBottleGroup?.userData?.wine) {
-        openWineModal(hoveredBottleGroup.userData.wine.id);
-      }
-    }
-
-    function toggleFullscreen3D() {
-      const wrap = document.getElementById('view-3d-wrapper');
-      const btn = document.getElementById('btn-fullscreen-3d');
-      state.isFullscreen3D = !state.isFullscreen3D;
-      wrap.classList.toggle('view-3d-fullscreen', state.isFullscreen3D);
-      if (btn) {
-        btn.innerHTML = state.isFullscreen3D
-          ? '<i data-lucide="minimize-2" class="w-4 h-4 text-gold"></i>'
-          : '<i data-lucide="maximize-2" class="w-4 h-4"></i>';
-        lucide.createIcons();
-      }
-      setTimeout(() => onResize3D(), 60);
     }
 
     function initOrRebuild3D() {
       const container = document.getElementById('three-container');
       if (!container || typeof THREE === 'undefined') return;
-      const width = container.clientWidth || 360;
-      const height = container.clientHeight || 400;
-
-      if (!threeRenderer) {
-        threeScene = new THREE.Scene();
-        threeCamera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
-        threeRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-        threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        threeRenderer.setSize(width, height);
-        container.innerHTML = '';
-        container.appendChild(threeRenderer.domElement);
-
-        const amb = new THREE.AmbientLight(0xFFF6EA, 0.88);
-        threeScene.add(amb);
-        const key = new THREE.DirectionalLight(0xFFE8C2, 1.0);
-        key.position.set(5, 9, 10);
-        threeScene.add(key);
-        const fill = new THREE.PointLight(0xD4AF37, 0.65, 25);
-        fill.position.set(-5, 4, 8);
-        threeScene.add(fill);
-
-        if (!threeEventsBound) {
-          bind3DEvents(threeRenderer.domElement);
-          window.addEventListener('resize', onResize3D);
-          threeEventsBound = true;
-        }
-      } else {
-        threeCamera.aspect = width / height;
-        threeCamera.updateProjectionMatrix();
-        threeRenderer.setSize(width, height);
-      }
-
-      if (threeRackGroup) threeScene.remove(threeRackGroup);
-      threeRackGroup = new THREE.Group();
-      threeBottles = [];
-      threeShelves = [];
-      threeEmptySlots = [];
-      hoveredBottleGroup = null;
-      show3DHUD(null);
-
       const cellar = state.cellars.find(c => c.id === state.activeCellar3D) || state.cellars[0];
       if (!cellar) return;
 
-      const cols = cellar.cols;
-      const rows = cellar.rows;
-      const colSp = 0.72;
-      const rowSp = 0.78;
-      const rackW = cols * colSp + 0.55;
-      const rackH = rows * rowSp + 0.55;
-      const rackD = 1.95;
+      const w = container.clientWidth || 360;
+      const h = container.clientHeight || 420;
 
-      maxPanX = rackW * 0.45;
-      maxPanY = rackH * 0.48;
+      if (!threeCtx.initialized) {
+        threeCtx.scene = new THREE.Scene();
+        threeCtx.camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 100);
+        threeCtx.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        threeCtx.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        threeCtx.renderer.setSize(w, h);
+        container.innerHTML = '';
+        container.appendChild(threeCtx.renderer.domElement);
 
-      const woodMat = new THREE.MeshStandardMaterial({ color: 0x261B17, roughness: 0.78, metalness: 0.08 });
-      const backMat = new THREE.MeshStandardMaterial({ color: 0x161012, roughness: 0.9 });
-      const edgeMat = new THREE.MeshStandardMaterial({ color: 0xC8A962, roughness: 0.35, metalness: 0.7 });
+        // Lighting
+        threeCtx.scene.add(new THREE.AmbientLight(0xffffff, 0.72));
+        const keyLight = new THREE.DirectionalLight(0xFFF2D6, 0.95);
+        keyLight.position.set(5, 9, 10);
+        threeCtx.scene.add(keyLight);
+        const rimLight = new THREE.DirectionalLight(0xD4AF37, 0.35);
+        rimLight.position.set(-6, 4, 4);
+        threeCtx.scene.add(rimLight);
 
-      const back = new THREE.Mesh(new THREE.BoxGeometry(rackW, rackH, 0.08), backMat);
-      back.position.set(0, 0, -rackD / 2);
-      threeRackGroup.add(back);
+        attach3DInteractions(threeCtx.renderer.domElement);
+        window.addEventListener('resize', resize3D);
+        threeCtx.initialized = true;
+        animate3D();
+      } else {
+        resize3D();
+      }
 
-      const sideL = new THREE.Mesh(new THREE.BoxGeometry(0.14, rackH, rackD), woodMat);
-      sideL.position.set(-rackW / 2 + 0.07, 0, 0);
-      threeRackGroup.add(sideL);
+      // Clear previous rack
+      if (threeCtx.rackGroup) {
+        threeCtx.scene.remove(threeCtx.rackGroup);
+      }
+      threeCtx.rackGroup = new THREE.Group();
+      threeCtx.bottles = [];
+      threeCtx.shelves = [];
+      threeCtx.emptySlotMeshes = [];
+      threeCtx.hoveredBottle = null;
+      threeCtx.focusedBottle = null;
+      hide3DHud();
 
-      const sideR = new THREE.Mesh(new THREE.BoxGeometry(0.14, rackH, rackD), woodMat);
-      sideR.position.set(rackW / 2 - 0.07, 0, 0);
-      threeRackGroup.add(sideR);
+      const colW = 1.05;
+      const rowH = 1.02;
+      const depth = 2.75;
+      const innerW = cellar.cols * colW + 0.4;
+      const innerH = cellar.rows * rowH + 0.55;
+      const wallT = 0.22;
 
-      const topBar = new THREE.Mesh(new THREE.BoxGeometry(rackW, 0.16, rackD), woodMat);
-      topBar.position.set(0, rackH / 2 - 0.08, 0);
-      threeRackGroup.add(topBar);
+      const woodMat = new THREE.MeshStandardMaterial({ color: 0x35251C, roughness: 0.78, metalness: 0.08 });
+      const backMat = new THREE.MeshStandardMaterial({ color: 0x1E1512, roughness: 0.9 });
+      const trimMat = new THREE.MeshStandardMaterial({ color: 0xBFA054, roughness: 0.35, metalness: 0.65 });
 
-      const botBar = new THREE.Mesh(new THREE.BoxGeometry(rackW, 0.22, rackD + 0.06), woodMat);
-      botBar.position.set(0, -rackH / 2 + 0.11, 0.03);
-      threeRackGroup.add(botBar);
+      // Cabinet frame (left, right, top, base, back)
+      const sideGeo = new THREE.BoxGeometry(wallT, innerH + wallT * 2, depth);
+      const leftWall = new THREE.Mesh(sideGeo, woodMat);
+      leftWall.position.set(-innerW / 2 - wallT / 2, 0, 0);
+      threeCtx.rackGroup.add(leftWall);
 
-      const led = new THREE.Mesh(
-        new THREE.BoxGeometry(rackW - 0.4, 0.03, 0.06),
-        new THREE.MeshBasicMaterial({ color: 0xFFF3D1 })
+      const rightWall = new THREE.Mesh(sideGeo, woodMat);
+      rightWall.position.set(innerW / 2 + wallT / 2, 0, 0);
+      threeCtx.rackGroup.add(rightWall);
+
+      const topGeo = new THREE.BoxGeometry(innerW + wallT * 2, wallT, depth);
+      const topPanel = new THREE.Mesh(topGeo, woodMat);
+      topPanel.position.set(0, innerH / 2 + wallT / 2, 0);
+      threeCtx.rackGroup.add(topPanel);
+
+      const baseGeo = new THREE.BoxGeometry(innerW + wallT * 2, wallT * 1.6, depth);
+      const basePanel = new THREE.Mesh(baseGeo, woodMat);
+      basePanel.position.set(0, -innerH / 2 - wallT * 0.8, 0);
+      threeCtx.rackGroup.add(basePanel);
+
+      const backPanel = new THREE.Mesh(new THREE.BoxGeometry(innerW, innerH, 0.1), backMat);
+      backPanel.position.set(0, 0, -depth / 2 + 0.05);
+      threeCtx.rackGroup.add(backPanel);
+
+      // Top LED bar
+      const ledBar = new THREE.Mesh(
+        new THREE.BoxGeometry(innerW - 0.3, 0.05, 0.08),
+        new THREE.MeshBasicMaterial({ color: 0xFFF4D2 })
       );
-      led.position.set(0, rackH / 2 - 0.17, rackD / 2 - 0.18);
-      threeRackGroup.add(led);
+      ledBar.position.set(0, innerH / 2 - 0.06, depth / 2 - 0.35);
+      threeCtx.rackGroup.add(ledBar);
 
       const slotMap = getSlotMapForCellar(cellar.id);
 
-      for (let r = 0; r < rows; r++) {
+      // Shelves & Bottles
+      for (let r = 0; r < cellar.rows; r++) {
         const rowLetter = String.fromCharCode(65 + r);
-        const yShelf = (rackH / 2) - 0.42 - (r + 1) * rowSp + 0.22;
+        const shelfY = innerH / 2 - 0.35 - (r + 1) * rowH + 0.12;
 
         const shelfMat = new THREE.MeshStandardMaterial({
-          color: 0x3B2B22,
-          roughness: 0.72,
+          color: 0x4A3528,
+          roughness: 0.65,
+          metalness: 0.1,
           transparent: true,
           opacity: 1
         });
-        const shelf = new THREE.Mesh(new THREE.BoxGeometry(rackW - 0.28, 0.055, rackD - 0.12), shelfMat);
-        shelf.position.set(0, yShelf, 0.02);
-        threeRackGroup.add(shelf);
-        threeShelves.push(shelf);
+        const shelf = new THREE.Mesh(new THREE.BoxGeometry(innerW, 0.07, depth - 0.15), shelfMat);
+        shelf.position.set(0, shelfY, 0.04);
+        threeCtx.rackGroup.add(shelf);
+        threeCtx.shelves.push(shelf);
 
-        const trim = new THREE.Mesh(new THREE.BoxGeometry(rackW - 0.28, 0.058, 0.025), edgeMat);
-        trim.position.set(0, yShelf, rackD / 2 - 0.03);
-        threeRackGroup.add(trim);
+        const trim = new THREE.Mesh(new THREE.BoxGeometry(innerW, 0.075, 0.04), trimMat);
+        trim.position.set(0, shelfY, depth / 2 - 0.03);
+        threeCtx.rackGroup.add(trim);
 
-        for (let c = 0; c < cols; c++) {
-          const code = `${rowLetter}${c + 1}`;
-          const xPos = -((cols - 1) * colSp) / 2 + c * colSp;
-          const yBottle = yShelf + 0.28;
+        for (let c = 1; c <= cellar.cols; c++) {
+          const code = `${rowLetter}${c}`;
+          const posX = -innerW / 2 + 0.2 + (c - 0.5) * colW;
+          const posY = shelfY + 0.38;
           const wine = slotMap[code];
 
           if (wine) {
-            const isSel = state.reorgMode && state.reorgSelected && state.reorgSelected.cellar === cellar.id && state.reorgSelected.slot === code;
-            const bGroup = buildBottleMesh(wine, code, isSel);
-            bGroup.position.set(xPos, yBottle, 0);
-            bGroup.userData.baseZ = 0;
-            threeRackGroup.add(bGroup);
-            threeBottles.push(bGroup);
+            const isSel = state.reorgMode && state.reorgSelected && !state.reorgSelected.unplaced
+              && state.reorgSelected.cellar === cellar.id && state.reorgSelected.slot === code;
+            const bGroup = buildSculptedBottleMesh(wine, cellar.id, code, isSel);
+            bGroup.position.set(posX, posY, 0.08);
+            bGroup.userData.baseZ = 0.08;
+            bGroup.userData.targetZ = isSel ? 0.85 : 0.08;
+            threeCtx.rackGroup.add(bGroup);
+            threeCtx.bottles.push(bGroup);
           } else if (state.reorgMode) {
-            const padGeo = new THREE.RingGeometry(0.11, 0.16, 20);
-            const padMat = new THREE.MeshBasicMaterial({ color: 0xD4AF37, transparent: true, opacity: 0.45, side: THREE.DoubleSide });
-            const pad = new THREE.Mesh(padGeo, padMat);
-            pad.position.set(xPos, yBottle, 0.72);
-            pad.userData = { emptySlot: code };
-            threeRackGroup.add(pad);
-            threeEmptySlots.push(pad);
+            const emptyHit = new THREE.Mesh(
+              new THREE.BoxGeometry(0.7, 0.65, 0.4),
+              new THREE.MeshBasicMaterial({ color: 0xD4AF37, transparent: true, opacity: 0.16, wireframe: false })
+            );
+            emptyHit.position.set(posX, posY, 0.95);
+            emptyHit.userData = { isEmptySlot: true, cellarId: cellar.id, slotCode: code };
+            threeCtx.rackGroup.add(emptyHit);
+            threeCtx.emptySlotMeshes.push(emptyHit);
           }
         }
       }
 
-      threeScene.add(threeRackGroup);
+      threeCtx.scene.add(threeCtx.rackGroup);
 
-      // Fit rack cleanly on BOTH portrait Android and wide desktop screens
-      const aspect = width / height;
-      const fovRad = THREE.MathUtils.degToRad(threeCamera.fov);
-      const distV = (rackH * 0.62) / Math.tan(fovRad / 2);
-      const distH = (rackW * 0.62) / (Math.tan(fovRad / 2) * Math.max(0.45, aspect));
-      baseCamDist = Math.max(distV, distH) + 1.6;
+      // Fit camera nicely for both portrait mobile and widescreen desktop
+      const aspect = w / h;
+      const fitH = (innerH + 1.6) / (2 * Math.tan((42 * Math.PI) / 360));
+      const fitW = (innerW + 1.4) / (2 * Math.tan((42 * Math.PI) / 360) * aspect);
+      const idealZoom = Math.max(fitH, fitW, 5.8);
+      threeCtx.targetZoom = idealZoom;
+      threeCtx.curZoom = idealZoom;
+      threeCtx.targetRotY = 0;
+      threeCtx.targetRotX = 0.07;
+      threeCtx.targetPanX = 0;
+      threeCtx.targetPanY = 0;
+    }
 
-      targetCamDist = camDist = baseCamDist;
-      targetPanX = panX = 0;
-      targetPanY = panY = 0;
-      targetRotY = rotY = 0.06;
-      targetRotX = rotX = 0.14;
-
-      if (!threeAnimId) animate3D();
+    function resize3D() {
+      const container = document.getElementById('three-container');
+      if (!container || !threeCtx.renderer || !threeCtx.camera) return;
+      const w = container.clientWidth || 360;
+      const h = container.clientHeight || 420;
+      threeCtx.camera.aspect = w / h;
+      threeCtx.camera.updateProjectionMatrix();
+      threeCtx.renderer.setSize(w, h);
     }
 
     function zoom3D(delta) {
-      targetCamDist = Math.max(2.8, Math.min(26, targetCamDist + delta));
+      threeCtx.targetZoom = Math.max(3.4, Math.min(20, threeCtx.targetZoom + delta));
     }
 
     function resetCamera3D() {
-      targetRotY = 0.06;
-      targetRotX = 0.14;
-      targetCamDist = baseCamDist;
-      targetPanX = 0;
-      targetPanY = 0;
-      hoveredBottleGroup = null;
-      show3DHUD(null);
+      threeCtx.focusedBottle = null;
+      hide3DHud();
+      initOrRebuild3D();
     }
 
     function toggleShelfTransparency() {
       state.forceTransparentShelves = !state.forceTransparentShelves;
       const btn = document.getElementById('btn-shelf-glass');
       if (btn) btn.classList.toggle('text-gold', state.forceTransparentShelves);
-      showToast(state.forceTransparentShelves ? 'Clayettes transparentes activées' : 'Clayettes automatiques au zoom');
     }
 
-    function animate3D() {
-      threeAnimId = requestAnimationFrame(animate3D);
-      if (!threeRenderer || !threeScene || !threeCamera || !threeRackGroup) return;
-
-      // Smooth damped camera & rack motion
-      rotY += (targetRotY - rotY) * 0.16;
-      rotX += (targetRotX - rotX) * 0.16;
-      camDist += (targetCamDist - camDist) * 0.16;
-      panX += (targetPanX - panX) * 0.16;
-      panY += (targetPanY - panY) * 0.16;
-
-      threeCamera.position.set(panX, panY, camDist);
-      threeCamera.lookAt(panX, panY, 0);
-      threeRackGroup.rotation.y = rotY;
-      threeRackGroup.rotation.x = rotX;
-
-      // Smooth drawer pull-out on hovered/tapped bottle
-      threeBottles.forEach(b => {
-        const targetZ = (b === hoveredBottleGroup) ? 0.92 : (b.userData.baseZ || 0);
-        b.position.z += (targetZ - b.position.z) * 0.16;
-      });
-
-      // Smooth glass transparency on shelves when zoomed in or forced
-      const autoGlass = camDist < baseCamDist * 0.84;
-      const targetOpacity = (state.forceTransparentShelves || autoGlass) ? 0.16 : 1.0;
-      threeShelves.forEach(s => {
-        s.material.opacity += (targetOpacity - s.material.opacity) * 0.14;
-      });
-
-      threeRenderer.render(threeScene, threeCamera);
+    function toggleFullscreen3D() {
+      const wrap = document.getElementById('view-3d-wrapper');
+      if (!wrap) return;
+      state.isFullscreen3D = !state.isFullscreen3D;
+      wrap.classList.toggle('view-3d-fullscreen', state.isFullscreen3D);
+      const btn = document.getElementById('btn-fullscreen-3d');
+      if (btn) {
+        btn.innerHTML = `<i data-lucide="${state.isFullscreen3D ? 'minimize-2' : 'maximize-2'}" class="w-4 h-4"></i>`;
+        lucide.createIcons();
+      }
+      setTimeout(() => resize3D(), 60);
     }
 
-    function getHit3D(clientX, clientY) {
-      if (!threeRenderer || !threeCamera) return null;
-      const rect = threeRenderer.domElement.getBoundingClientRect();
+    function show3DHud(bGroup) {
+      const hud = document.getElementById('three-hud-hover');
+      const t = document.getElementById('hud-title');
+      const s = document.getElementById('hud-sub');
+      if (!hud || !bGroup) return;
+      const w = bGroup.userData.wine;
+      t.textContent = `${w.domaine} ${w.millesime}`;
+      s.textContent = `Case ${bGroup.userData.slotCode} • ${w.phase} • ${(Number(w.valeurEstimee) || 0).toFixed(2)} CHF`;
+      hud.classList.remove('hidden');
+    }
+
+    function hide3DHud() {
+      document.getElementById('three-hud-hover')?.classList.add('hidden');
+    }
+
+    function openFocusedBottleModal() {
+      const b = threeCtx.focusedBottle || threeCtx.hoveredBottle;
+      if (b?.userData?.wineId) openWineModal(b.userData.wineId);
+    }
+
+    function focusBottleIn3D(cellarId, slotCode, wineId) {
+      closeWineModal();
+      state.activeCellar3D = cellarId;
+      state.cellarViewMode = '3d';
+      state.forceTransparentShelves = true;
+      switchTab('cellar3d');
+      setTimeout(() => {
+        const match = threeCtx.bottles.find(b => b.userData.slotCode === slotCode || b.userData.wineId === wineId);
+        if (match) {
+          threeCtx.focusedBottle = match;
+          threeCtx.targetZoom = 5.4;
+          threeCtx.targetRotX = 0.28;
+          threeCtx.targetPanX = -match.position.x * 0.65;
+          threeCtx.targetPanY = -match.position.y * 0.65;
+          show3DHud(match);
+        }
+      }, 150);
+    }
+
+    function raycast3D(clientX, clientY, includeEmpty = false) {
+      if (!threeCtx.renderer || !threeCtx.camera) return null;
+      const rect = threeCtx.renderer.domElement.getBoundingClientRect();
       const mouse = new THREE.Vector2(
         ((clientX - rect.left) / rect.width) * 2 - 1,
         -((clientY - rect.top) / rect.height) * 2 + 1
       );
       const raycaster = new THREE.Raycaster();
-      raycaster.setFromCamera(mouse, threeCamera);
+      raycaster.setFromCamera(mouse, threeCtx.camera);
 
-      const bottleHits = raycaster.intersectObjects(threeBottles, true);
-      if (bottleHits.length) {
-        let obj = bottleHits[0].object;
-        while (obj && !obj.userData?.wine) obj = obj.parent;
-        if (obj && obj.userData?.wine) return { type: 'bottle', group: obj, data: obj.userData };
-      }
+      const targets = includeEmpty
+        ? [...threeCtx.bottles, ...threeCtx.emptySlotMeshes]
+        : threeCtx.bottles;
+      const hits = raycaster.intersectObjects(targets, true);
+      if (!hits.length) return null;
 
-      if (state.reorgMode && threeEmptySlots.length) {
-        const emptyHits = raycaster.intersectObjects(threeEmptySlots, false);
-        if (emptyHits.length) {
-          return { type: 'empty', slot: emptyHits[0].object.userData.emptySlot };
-        }
+      let obj = hits[0].object;
+      while (obj && !obj.userData?.wineId && !obj.userData?.isEmptySlot) {
+        obj = obj.parent;
       }
-      return null;
+      return obj || null;
     }
 
-    function bind3DEvents(dom) {
-      // Prevent browser scroll/zoom gestures inside 3D canvas
-      dom.addEventListener('touchstart', e => { e.preventDefault(); }, { passive: false });
-      dom.addEventListener('touchmove', e => { e.preventDefault(); }, { passive: false });
+    function attach3DInteractions(dom) {
+      // Mouse desktop
+      dom.addEventListener('mousedown', (e) => {
+        threeCtx.pointerDown = true;
+        threeCtx.moved = false;
+        threeCtx.lastX = e.clientX;
+        threeCtx.lastY = e.clientY;
+      });
 
-      dom.addEventListener('pointerdown', e => {
-        e.preventDefault();
-        dom.setPointerCapture?.(e.pointerId);
-        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType });
-
-        if (activePointers.size === 1) {
-          isDragging3D = true;
-          dragMoved3D = false;
-          prevX = e.clientX;
-          prevY = e.clientY;
-        } else if (activePointers.size === 2) {
-          dragMoved3D = true;
-          const pts = Array.from(activePointers.values());
-          lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
-          lastPinchMidX = (pts[0].x + pts[1].x) / 2;
-          lastPinchMidY = (pts[0].y + pts[1].y) / 2;
+      window.addEventListener('mousemove', (e) => {
+        if (threeCtx.pointerDown) {
+          const dx = e.clientX - threeCtx.lastX;
+          const dy = e.clientY - threeCtx.lastY;
+          if (Math.abs(dx) > 3 || Math.abs(dy) > 3) threeCtx.moved = true;
+          threeCtx.targetRotY = Math.max(-0.85, Math.min(0.85, threeCtx.targetRotY + dx * 0.006));
+          threeCtx.targetRotX = Math.max(-0.25, Math.min(0.65, threeCtx.targetRotX + dy * 0.006));
+          threeCtx.lastX = e.clientX;
+          threeCtx.lastY = e.clientY;
+        } else if (state.activeTab === 'cellar3d' && state.cellarViewMode === '3d') {
+          const hit = raycast3D(e.clientX, e.clientY, false);
+          threeCtx.hoveredBottle = hit?.userData?.wineId ? hit : null;
+          if (threeCtx.hoveredBottle) show3DHud(threeCtx.hoveredBottle);
+          else if (!threeCtx.focusedBottle) hide3DHud();
         }
       });
 
-      dom.addEventListener('pointermove', e => {
-        if (activePointers.has(e.pointerId)) {
-          activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY, type: e.pointerType });
-
-          if (activePointers.size === 2) {
-            // 2-finger pinch zoom + pan
-            const pts = Array.from(activePointers.values());
-            const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
-            const midX = (pts[0].x + pts[1].x) / 2;
-            const midY = (pts[0].y + pts[1].y) / 2;
-
-            if (lastPinchDist > 0) {
-              const deltaDist = (lastPinchDist - dist) * 0.025;
-              targetCamDist = Math.max(2.8, Math.min(26, targetCamDist + deltaDist));
-            }
-            const panScale = camDist * 0.0018;
-            targetPanX = Math.max(-maxPanX, Math.min(maxPanX, targetPanX - (midX - lastPinchMidX) * panScale));
-            targetPanY = Math.max(-maxPanY, Math.min(maxPanY, targetPanY + (midY - lastPinchMidY) * panScale));
-
-            lastPinchDist = dist;
-            lastPinchMidX = midX;
-            lastPinchMidY = midY;
-            dragMoved3D = true;
-            return;
-          }
-
-          if (activePointers.size === 1 && isDragging3D) {
-            const dx = e.clientX - prevX;
-            const dy = e.clientY - prevY;
-            if (Math.abs(dx) > 4 || Math.abs(dy) > 4) dragMoved3D = true;
-            targetRotY = Math.max(-0.85, Math.min(0.85, targetRotY + dx * 0.007));
-            targetRotX = Math.max(-0.45, Math.min(0.68, targetRotX + dy * 0.007));
-            prevX = e.clientX;
-            prevY = e.clientY;
-            return;
-          }
-        }
-
-        // Desktop mouse hover
-        if (e.pointerType === 'mouse' && !isDragging3D) {
-          const hit = getHit3D(e.clientX, e.clientY);
-          if (hit && hit.type === 'bottle') {
-            hoveredBottleGroup = hit.group;
-            show3DHUD(hit.group);
-            dom.style.cursor = 'pointer';
-          } else {
-            hoveredBottleGroup = null;
-            show3DHUD(null);
-            dom.style.cursor = hit && hit.type === 'empty' ? 'pointer' : 'grab';
-          }
+      window.addEventListener('mouseup', (e) => {
+        if (!threeCtx.pointerDown) return;
+        threeCtx.pointerDown = false;
+        if (!threeCtx.moved && e.target === dom) {
+          handle3DTap(e.clientX, e.clientY, false);
         }
       });
 
-      const endPointer = (e) => {
-        const wasSingleTap = !dragMoved3D && activePointers.size === 1;
-        const pType = e.pointerType;
-        activePointers.delete(e.pointerId);
-        if (activePointers.size < 2) lastPinchDist = 0;
-        if (activePointers.size === 0) isDragging3D = false;
-
-        if (wasSingleTap) {
-          const hit = getHit3D(e.clientX, e.clientY);
-          if (!hit) {
-            hoveredBottleGroup = null;
-            show3DHUD(null);
-            return;
-          }
-          if (state.reorgMode) {
-            if (hit.type === 'bottle') handleReorgSlotAction(state.activeCellar3D, hit.data.slot);
-            else if (hit.type === 'empty') handleReorgSlotAction(state.activeCellar3D, hit.slot);
-            return;
-          }
-          if (hit.type === 'bottle' && hit.data.wine) {
-            // On touch: 1st tap pulls bottle out & shows HUD; 2nd tap opens modal
-            if (pType === 'touch') {
-              if (hoveredBottleGroup === hit.group) {
-                openWineModal(hit.data.wine.id);
-              } else {
-                hoveredBottleGroup = hit.group;
-                show3DHUD(hit.group);
-              }
-            } else {
-              openWineModal(hit.data.wine.id);
-            }
-          }
-        }
-      };
-
-      dom.addEventListener('pointerup', endPointer);
-      dom.addEventListener('pointercancel', endPointer);
-
-      dom.addEventListener('wheel', e => {
+      dom.addEventListener('wheel', (e) => {
         e.preventDefault();
         zoom3D(e.deltaY * 0.006);
       }, { passive: false });
-    }
 
-    function focusBottleIn3D(cellarId, slotCode, wineId) {
-      state.activeCellar3D = cellarId;
-      state.cellarViewMode = '3d';
-      switchTab('cellar3d');
-      setTimeout(() => {
-        const target = threeBottles.find(b => b.userData.slot === String(slotCode || '').toUpperCase() && b.userData.wine?.id === wineId)
-          || threeBottles.find(b => b.userData.wine?.id === wineId);
-        if (target) {
-          hoveredBottleGroup = target;
-          targetCamDist = Math.max(4.4, baseCamDist * 0.72);
-          targetRotX = 0.22;
-          targetPanX = Math.max(-maxPanX, Math.min(maxPanX, target.position.x * 0.6));
-          targetPanY = Math.max(-maxPanY, Math.min(maxPanY, target.position.y * 0.6));
-          show3DHUD(target);
-          showToast(`${target.userData.wine.domaine} localisé : ${cellarId} • Case ${target.userData.slot}`);
+      // Touch mobile (1 finger rotate, 2 fingers pinch-to-zoom + pan)
+      dom.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        threeCtx.moved = false;
+        if (e.touches.length === 1) {
+          threeCtx.pointerDown = true;
+          threeCtx.lastX = e.touches[0].clientX;
+          threeCtx.lastY = e.touches[0].clientY;
+        } else if (e.touches.length === 2) {
+          threeCtx.pointerDown = false;
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          threeCtx.pinchDist = Math.hypot(dx, dy);
+          threeCtx.pinchMidX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+          threeCtx.pinchMidY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
         }
-      }, 150);
+      }, { passive: false });
+
+      dom.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        if (e.touches.length === 1 && threeCtx.pointerDown) {
+          const dx = e.touches[0].clientX - threeCtx.lastX;
+          const dy = e.touches[0].clientY - threeCtx.lastY;
+          if (Math.abs(dx) > 4 || Math.abs(dy) > 4) threeCtx.moved = true;
+          threeCtx.targetRotY = Math.max(-0.85, Math.min(0.85, threeCtx.targetRotY + dx * 0.008));
+          threeCtx.targetRotX = Math.max(-0.25, Math.min(0.65, threeCtx.targetRotX + dy * 0.008));
+          threeCtx.lastX = e.touches[0].clientX;
+          threeCtx.lastY = e.touches[0].clientY;
+        } else if (e.touches.length === 2) {
+          threeCtx.moved = true;
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const dist = Math.hypot(dx, dy);
+          const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+          const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+          if (threeCtx.pinchDist > 0) {
+            zoom3D((threeCtx.pinchDist - dist) * 0.032);
+          }
+          threeCtx.targetPanX = Math.max(-3.5, Math.min(3.5, threeCtx.targetPanX + (midX - threeCtx.pinchMidX) * 0.012));
+          threeCtx.targetPanY = Math.max(-3.5, Math.min(3.5, threeCtx.targetPanY - (midY - threeCtx.pinchMidY) * 0.012));
+          threeCtx.pinchDist = dist;
+          threeCtx.pinchMidX = midX;
+          threeCtx.pinchMidY = midY;
+        }
+      }, { passive: false });
+
+      dom.addEventListener('touchend', (e) => {
+        if (!threeCtx.moved && e.changedTouches.length === 1) {
+          handle3DTap(e.changedTouches[0].clientX, e.changedTouches[0].clientY, true);
+        }
+        if (e.touches.length < 2) threeCtx.pinchDist = 0;
+        if (e.touches.length === 0) threeCtx.pointerDown = false;
+      });
     }
 
-    function onResize3D() {
-      const container = document.getElementById('three-container');
-      if (!container || !threeRenderer || !threeCamera) return;
-      const w = container.clientWidth;
-      const h = container.clientHeight;
-      if (w > 0 && h > 0) {
-        threeCamera.aspect = w / h;
-        threeCamera.updateProjectionMatrix();
-        threeRenderer.setSize(w, h);
+    function handle3DTap(x, y, isTouch) {
+      const hit = raycast3D(x, y, state.reorgMode);
+      if (!hit) {
+        threeCtx.focusedBottle = null;
+        hide3DHud();
+        return;
+      }
+
+      if (state.reorgMode) {
+        handleReorgSlotClick(hit.userData.cellarId, hit.userData.slotCode);
+        return;
+      }
+
+      if (isTouch) {
+        if (threeCtx.focusedBottle === hit) {
+          openWineModal(hit.userData.wineId);
+        } else {
+          threeCtx.focusedBottle = hit;
+          show3DHud(hit);
+        }
+      } else {
+        openWineModal(hit.userData.wineId);
       }
     }
 
-    // =========================================================================
-    // 8. INVENTORY & WINE DETAIL MODAL
-    // =========================================================================
-    function toggleUnplacedFilter() {
-      state.filterUnplacedOnly = !state.filterUnplacedOnly;
-      const btn = document.getElementById('btn-filter-unplaced');
-      if (btn) btn.className = `px-2.5 py-1.5 rounded-lg border transition ${
-        state.filterUnplacedOnly ? 'border-amber-400 bg-amber-500/15 text-amber-300' : 'border-white/10 text-zinc-400 hover:text-white'
-      }`;
-      renderInventory();
+    function animate3D() {
+      threeCtx.animId = requestAnimationFrame(animate3D);
+      if (!threeCtx.renderer || !threeCtx.scene || !threeCtx.camera) return;
+
+      threeCtx.curRotY += (threeCtx.targetRotY - threeCtx.curRotY) * 0.12;
+      threeCtx.curRotX += (threeCtx.targetRotX - threeCtx.curRotX) * 0.12;
+      threeCtx.curZoom += (threeCtx.targetZoom - threeCtx.curZoom) * 0.12;
+      threeCtx.curPanX += (threeCtx.targetPanX - threeCtx.curPanX) * 0.12;
+      threeCtx.curPanY += (threeCtx.targetPanY - threeCtx.curPanY) * 0.12;
+
+      if (threeCtx.rackGroup) {
+        threeCtx.rackGroup.rotation.y = threeCtx.curRotY;
+        threeCtx.rackGroup.rotation.x = threeCtx.curRotX;
+        threeCtx.rackGroup.position.x = threeCtx.curPanX;
+        threeCtx.rackGroup.position.y = threeCtx.curPanY;
+      }
+      threeCtx.camera.position.set(0, 0.25, threeCtx.curZoom);
+      threeCtx.camera.lookAt(0, 0, 0);
+
+      // Smooth drawer slide-out on hovered/focused bottle
+      const activeB = threeCtx.focusedBottle || threeCtx.hoveredBottle;
+      threeCtx.bottles.forEach(b => {
+        const isSel = state.reorgMode && state.reorgSelected && !state.reorgSelected.unplaced
+          && state.reorgSelected.cellar === b.userData.cellarId && state.reorgSelected.slot === b.userData.slotCode;
+        const targetZ = (b === activeB || isSel) ? b.userData.baseZ + 0.95 : b.userData.baseZ;
+        b.position.z += (targetZ - b.position.z) * 0.16;
+      });
+
+      // Auto-transparent shelves when zoomed in close (or toggled manually)
+      const targetOpacity = (state.forceTransparentShelves || threeCtx.curZoom < 7.2) ? 0.22 : 1.0;
+      threeCtx.shelves.forEach(s => {
+        s.material.opacity += (targetOpacity - s.material.opacity) * 0.12;
+      });
+
+      threeCtx.renderer.render(threeCtx.scene, threeCtx.camera);
     }
 
+    // =========================================================================
+    // 8. INVENTORY, AGING CURVE & WINE DETAIL MODAL
+    // =========================================================================
     function renderInventory() {
-      const q = (document.getElementById('inv-search')?.value || '').toLowerCase();
+      const grid = document.getElementById('inventory-grid');
+      if (!grid) return;
+
+      const q = (document.getElementById('inv-search')?.value || '').toLowerCase().trim();
       const col = document.getElementById('inv-color')?.value || '';
-      const phase = document.getElementById('inv-phase')?.value || '';
-      const cellar = document.getElementById('inv-cellar')?.value || '';
+      const ph = document.getElementById('inv-phase')?.value || '';
+      const cel = document.getElementById('inv-cellar')?.value || '';
       const prov = document.getElementById('inv-provenance')?.value || '';
       const sort = document.getElementById('inv-sort')?.value || 'value-desc';
 
+      const btnUnp = document.getElementById('btn-filter-unplaced');
+      if (btnUnp) {
+        btnUnp.className = `px-2.5 py-1.5 rounded-lg border text-xs transition ${
+          state.filterUnplacedOnly ? 'border-amber-400 bg-amber-500/15 text-amber-300' : 'border-white/10 text-zinc-400 hover:text-white'
+        }`;
+      }
+
       let list = state.wines.filter(w => {
+        if (col && w.couleur !== col) return false;
+        if (ph && w.phase !== ph) return false;
+        if (prov && w.provenanceType !== prov) return false;
+        if (state.filterUnplacedOnly && getWineUnplacedCount(w) === 0) return false;
+        if (cel && !(w.placements || []).some(p => p.cellar === cel)) return false;
         if (q) {
           const hay = `${w.domaine} ${w.cuvee || ''} ${w.appellation || ''} ${w.region || ''} ${w.cepages || ''} ${w.millesime} ${w.provenanceDetail || ''}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
-        if (col && w.couleur !== col) return false;
-        if (phase && w.phase !== phase) return false;
-        if (cellar && !(w.placements || []).some(p => p.cellar === cellar)) return false;
-        if (prov && w.provenanceType !== prov) return false;
-        if (state.filterUnplacedOnly && getWineUnplacedCount(w) === 0) return false;
         return true;
       });
 
       list.sort((a, b) => {
-        if (sort === 'value-desc') return (Number(b.valeurEstimee) || 0) - (Number(a.valeurEstimee) || 0);
-        if (sort === 'vintage-asc') return (Number(a.millesime) || 0) - (Number(b.millesime) || 0);
-        if (sort === 'vintage-desc') return (Number(b.millesime) || 0) - (Number(a.millesime) || 0);
-        return String(a.domaine || '').localeCompare(String(b.domaine || ''));
+        if (sort === 'vintage-asc') return (a.millesime || 0) - (b.millesime || 0);
+        if (sort === 'vintage-desc') return (b.millesime || 0) - (a.millesime || 0);
+        if (sort === 'name-asc') return (a.domaine || '').localeCompare(b.domaine || '');
+        return (Number(b.valeurEstimee) || 0) - (Number(a.valeurEstimee) || 0);
       });
 
       const countLbl = document.getElementById('inv-count-label');
-      if (countLbl) countLbl.textContent = `${list.length} référence(s)`;
+      if (countLbl) {
+        const btlSum = list.reduce((s, w) => s + getWineTotalQty(w), 0);
+        countLbl.textContent = `${list.length} réf. (${btlSum} btl)`;
+      }
 
-      const grid = document.getElementById('inventory-grid');
       if (!list.length) {
         grid.innerHTML = `<div class="col-span-full glass-card rounded-2xl p-10 text-center text-zinc-400 text-sm">Aucune bouteille ne correspond à ces filtres.</div>`;
         return;
@@ -2126,70 +2155,64 @@
 
       grid.innerHTML = list.map(w => {
         const qty = getWineTotalQty(w);
-        const locHtml = (w.placements && w.placements.length)
-          ? w.placements.map(p => `<span class="px-2 py-0.5 rounded-md bg-white/5 border border-white/10 text-[10px] font-mono text-zinc-300">${escapeHtml(p.cellar)} : ${escapeHtml(p.slots.join(', '))}</span>`).join(' ')
-          : `<span class="px-2 py-0.5 rounded-md bg-amber-500/15 text-[10px] text-amber-300">Non rangée</span>`;
+        const val = Number(w.valeurEstimee) || 0;
+        const locChips = (w.placements || []).map(p =>
+          `<span class="px-2 py-0.5 rounded-md bg-white/5 border border-white/10 text-[10px] text-zinc-300 font-mono">${escapeHtml(p.cellar)}: ${escapeHtml(p.slots.join(', '))}</span>`
+        ).join('');
+        const unp = getWineUnplacedCount(w);
+        const unpChip = unp > 0 ? `<span class="px-2 py-0.5 rounded-md bg-amber-500/15 text-[10px] text-amber-300">${unp} non rangée(s)</span>` : '';
 
         const thumb = w.photo
-          ? `<img src="${w.photo}" alt="${escapeHtml(w.domaine)}" class="w-16 h-24 object-cover rounded-xl border border-white/10 shrink-0" />`
-          : `<div class="w-16 h-24 rounded-xl bg-gradient-to-b from-[#23191D] to-[#120E10] border border-gold/25 p-1.5 flex flex-col items-center justify-between text-center shrink-0">
+          ? `<img src="${w.photo}" class="w-14 h-20 object-cover rounded-xl border border-white/10 shrink-0" />`
+          : `<div class="w-14 h-20 rounded-xl bg-gradient-to-b from-[#23191D] to-[#120E10] border border-gold/25 flex flex-col items-center justify-between p-1.5 text-center shrink-0">
               <span class="w-2.5 h-2.5 rounded-full" style="background:${getColorDot(w.couleur)}"></span>
-              <span class="font-serif text-[9px] leading-tight text-zinc-200 line-clamp-3">${escapeHtml(w.domaine)}</span>
+              <span class="text-[9px] font-serif text-zinc-300 leading-tight line-clamp-2">${escapeHtml(w.domaine)}</span>
               <span class="text-[10px] font-bold text-gold">${w.millesime}</span>
             </div>`;
 
-        return `<div onclick="openWineModal('${w.id}')" class="glass-card rounded-2xl p-3.5 sm:p-4 hover:border-gold/40 active:scale-[0.99] transition cursor-pointer flex gap-3.5">
+        return `<div onclick="openWineModal('${w.id}')" class="glass-card rounded-2xl p-3.5 hover:border-gold/40 cursor-pointer transition flex gap-3.5 items-start">
           ${thumb}
-          <div class="flex-1 min-w-0 flex flex-col justify-between">
-            <div>
-              <div class="flex items-start justify-between gap-2">
-                <h3 class="font-serif font-bold text-sm text-white leading-snug truncate">${escapeHtml(w.domaine)}</h3>
-                <span class="text-xs font-bold text-gold shrink-0">${w.millesime}</span>
-              </div>
-              ${w.cuvee ? `<p class="text-xs text-zinc-300 truncate">${escapeHtml(w.cuvee)}</p>` : ''}
-              <p class="text-[11px] text-zinc-400 truncate mt-0.5">${escapeHtml(w.appellation || w.region || '')}</p>
+          <div class="flex-1 min-w-0 space-y-1.5">
+            <div class="flex items-start justify-between gap-2">
+              <h3 class="font-serif font-bold text-sm text-white leading-snug truncate">${escapeHtml(w.domaine)}</h3>
+              <span class="text-xs font-bold text-gold shrink-0">${w.millesime}</span>
             </div>
-            <div class="mt-2.5 space-y-2">
-              <div class="flex flex-wrap gap-1">${locHtml}</div>
-              <div class="flex items-center justify-between pt-1 border-t border-white/5 text-xs">
-                <span class="px-2 py-0.5 rounded-full border text-[10px] ${getPhaseBadgeClass(w.phase)}">${escapeHtml(w.phase)}</span>
-                <div class="text-right">
-                  <span class="font-semibold text-white">${qty} btl</span>
-                  <span class="text-gold ml-2 font-medium">${Number(w.valeurEstimee || 0).toFixed(0)} CHF</span>
-                </div>
-              </div>
+            ${w.cuvee ? `<p class="text-xs text-zinc-300 truncate">${escapeHtml(w.cuvee)}</p>` : ''}
+            <p class="text-[11px] text-zinc-400 truncate">${escapeHtml(w.appellation || w.region || '')}</p>
+            <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+              <span class="px-2 py-0.5 rounded-full border text-[10px] ${getPhaseBadgeClass(w.phase)}">${escapeHtml(w.phase)}</span>
+              <span class="text-[11px] text-white font-semibold">${qty} btl</span>
+              <span class="text-[11px] text-gold ml-auto">${val.toFixed(2)} CHF</span>
             </div>
+            <div class="flex flex-wrap gap-1 pt-0.5">${locChips}${unpChip}</div>
           </div>
         </div>`;
       }).join('');
     }
 
-    function buildAgingCurveSVG(phase, vintage) {
-      const p = String(phase || '').toLowerCase();
-      let markerX = 165;
-      if (p.includes('jeun')) markerX = 65;
-      else if (p.includes('matur')) markerX = 155;
-      else if (p.includes('apog')) markerX = 240;
-      else if (p.includes('décl') || p.includes('decl')) markerX = 335;
-
-      return `<svg viewBox="0 0 400 105" class="w-full h-24">
+    function buildAgingCurveSVG(phase, millesime) {
+      const posMap = { 'Jeunesse': 20, 'Maturité': 45, 'Apogée': 68, 'Déclin': 88 };
+      const cx = posMap[phase] || 50;
+      const cyMap = { 'Jeunesse': 56, 'Maturité': 30, 'Apogée': 16, 'Déclin': 48 };
+      const cy = cyMap[phase] || 30;
+      return `<svg viewBox="0 0 100 72" class="w-full h-24 overflow-visible">
         <defs>
-          <linearGradient id="curveFill" x1="0" x2="1" y1="0" y2="0">
-            <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.25"/>
-            <stop offset="40%" stop-color="#34D399" stop-opacity="0.28"/>
-            <stop offset="65%" stop-color="#D4AF37" stop-opacity="0.40"/>
-            <stop offset="100%" stop-color="#FB7185" stop-opacity="0.22"/>
+          <linearGradient id="curveGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.35"/>
+            <stop offset="45%" stop-color="#34D399" stop-opacity="0.35"/>
+            <stop offset="70%" stop-color="#D4AF37" stop-opacity="0.45"/>
+            <stop offset="100%" stop-color="#FB7185" stop-opacity="0.35"/>
           </linearGradient>
         </defs>
-        <path d="M 15 85 C 85 85, 135 20, 240 20 C 310 20, 345 78, 385 85 L 385 85 L 15 85 Z" fill="url(#curveFill)" />
-        <path d="M 15 85 C 85 85, 135 20, 240 20 C 310 20, 345 78, 385 85" fill="none" stroke="#D4AF37" stroke-width="2.5" />
-        <line x1="${markerX}" y1="12" x2="${markerX}" y2="88" stroke="#FFFFFF" stroke-dasharray="3 3" stroke-width="1.5"/>
-        <circle cx="${markerX}" cy="${p.includes('apog') ? 20 : p.includes('matur') ? 38 : p.includes('jeun') ? 72 : 66}" r="5" fill="#D4AF37" stroke="#0A090C" stroke-width="2"/>
-        <text x="${markerX}" y="10" text-anchor="middle" fill="#D4AF37" font-size="10" font-weight="bold">2026</text>
-        <text x="55" y="100" text-anchor="middle" fill="#9CA3AF" font-size="9">Jeunesse</text>
-        <text x="155" y="100" text-anchor="middle" fill="#9CA3AF" font-size="9">Maturité</text>
-        <text x="245" y="100" text-anchor="middle" fill="#D4AF37" font-size="9" font-weight="bold">Apogée</text>
-        <text x="345" y="100" text-anchor="middle" fill="#9CA3AF" font-size="9">Déclin</text>
+        <path d="M 4 64 C 24 62, 46 14, 68 14 C 82 14, 90 42, 96 64 L 96 66 L 4 66 Z" fill="url(#curveGrad)"/>
+        <path d="M 4 64 C 24 62, 46 14, 68 14 C 82 14, 90 42, 96 64" fill="none" stroke="#D4AF37" stroke-width="1.6"/>
+        <line x1="${cx}" y1="${cy}" x2="${cx}" y2="66" stroke="#D4AF37" stroke-dasharray="2 2" stroke-width="0.9"/>
+        <circle cx="${cx}" cy="${cy}" r="3.4" fill="#D4AF37" stroke="#0A090C" stroke-width="1.2"/>
+        <text x="${cx}" y="${Math.max(9, cy - 6)}" text-anchor="middle" fill="#F4F1EA" font-size="5.5" font-weight="bold">2026</text>
+        <text x="12" y="71" fill="#9CA3AF" font-size="4.5">Jeunesse</text>
+        <text x="41" y="71" fill="#9CA3AF" font-size="4.5">Maturité</text>
+        <text x="64" y="71" fill="#D4AF37" font-size="4.5">Apogée</text>
+        <text x="86" y="71" fill="#9CA3AF" font-size="4.5">Déclin</text>
       </svg>`;
     }
 
@@ -2197,17 +2220,22 @@
       const w = state.wines.find(x => x.id === wineId);
       if (!w) return;
       state.activeModalWineId = wineId;
-      const qty = getWineTotalQty(w);
-      const achat = Number(w.prixAchat || 0);
-      const val = Number(w.valeurEstimee || 0);
-      const diff = (val - achat) * qty;
 
-      const placesHtml = (w.placements && w.placements.length)
-        ? w.placements.map(p => `<div class="flex items-center justify-between gap-2 bg-obsidian/70 border border-white/10 rounded-xl px-3 py-2 text-xs">
-            <span><strong class="text-gold">${escapeHtml(p.cellar)}</strong> — Cases ${escapeHtml(p.slots.join(', '))}</span>
-            <button onclick="closeWineModal(); focusBottleIn3D('${p.cellar.replace(/'/g, "\\'")}', '${p.slots[0]}', '${w.id}')" class="px-2.5 py-1 rounded-lg bg-gold/15 text-gold hover:bg-gold/25 text-[11px]">Voir en 3D</button>
-          </div>`).join('')
-        : `<p class="text-xs text-amber-300">Non rangée actuellement.</p>`;
+      const qty = getWineTotalQty(w);
+      const achat = Number(w.prixAchat) || 0;
+      const val = Number(w.valeurEstimee) || 0;
+      const diff = val - achat;
+
+      const placeRows = (w.placements || []).map(p => `
+        <div class="flex items-center justify-between gap-2 bg-obsidian/70 border border-white/10 rounded-xl px-3 py-2 text-xs">
+          <div><strong class="text-white">${escapeHtml(p.cellar)}</strong> <span class="text-gold font-mono ml-1.5">${escapeHtml(p.slots.join(', '))}</span></div>
+          <button onclick="focusBottleIn3D('${p.cellar.replace(/'/g, "\\'")}', '${p.slots[0]}', '${w.id}')" class="px-2.5 py-1 rounded-lg bg-gold/15 text-gold hover:bg-gold/25 text-[11px] font-medium">Voir en 3D</button>
+        </div>
+      `).join('');
+      const unpCount = getWineUnplacedCount(w);
+      const placesHtml = (placeRows || '') + (unpCount > 0
+        ? `<div class="bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2 text-xs text-amber-300">${unpCount} bouteille(s) non rangée(s)</div>`
+        : (!placeRows ? `<div class="text-xs text-zinc-500">Aucun emplacement assigné</div>` : ''));
 
       const photoBlock = w.photo
         ? `<img src="${w.photo}" class="w-28 h-40 object-cover rounded-2xl border border-white/15 shrink-0" />`
@@ -2215,6 +2243,58 @@
             <span class="w-3.5 h-3.5 rounded-full" style="background:${getColorDot(w.couleur)}"></span>
             <span class="font-serif text-xs text-white leading-tight">${escapeHtml(w.domaine)}</span>
             <span class="text-sm font-bold text-gold">${w.millesime}</span>
+          </div>`;
+
+      const trendLabel = w.priceTrend
+        ? (String(w.priceTrend).toLowerCase().includes('hauss') ? '↗ Hausse'
+          : String(w.priceTrend).toLowerCase().includes('baiss') ? '↘ Baisse' : '→ Stable')
+        : '';
+
+      const pairingsChips = Array.isArray(w.aiPairings) && w.aiPairings.length
+        ? `<div class="pt-2 border-t border-white/10">
+            <p class="text-[10px] uppercase tracking-wider text-zinc-400 mb-1.5">Accords mets-vins conseillés</p>
+            <div class="flex flex-wrap gap-1.5">
+              ${w.aiPairings.map(p => `<span class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-[11px] text-zinc-200">${escapeHtml(p)}</span>`).join('')}
+            </div>
+          </div>`
+        : '';
+
+      const aiProfileBlock = w.aiDescription
+        ? `<div class="bg-gradient-to-br from-gold/8 to-obsidian/80 border border-gold/25 rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-[11px] uppercase tracking-wider text-gold font-semibold flex items-center gap-1.5">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Profil & Dégustation IA
+              </p>
+              <button onclick="aiEnrichWine('${w.id}')" class="text-[11px] text-zinc-400 hover:text-gold flex items-center gap-1 transition">
+                <i data-lucide="refresh-cw" class="w-3 h-3"></i> Actualiser
+              </button>
+            </div>
+            <p class="text-xs sm:text-[13px] text-zinc-200 leading-relaxed">${escapeHtml(w.aiDescription)}</p>
+            <div class="grid grid-cols-3 gap-2 pt-1 text-center">
+              <div class="bg-obsidian/70 rounded-xl p-2 border border-white/5">
+                <p class="text-[10px] text-zinc-400">Garde</p>
+                <p class="text-xs font-semibold text-white mt-0.5">${escapeHtml(w.fenetreGarde || '—')}</p>
+              </div>
+              <div class="bg-obsidian/70 rounded-xl p-2 border border-white/5">
+                <p class="text-[10px] text-zinc-400">Service</p>
+                <p class="text-xs font-semibold text-white mt-0.5">${escapeHtml(w.serviceTemp || '—')}</p>
+              </div>
+              <div class="bg-obsidian/70 rounded-xl p-2 border border-white/5">
+                <p class="text-[10px] text-zinc-400">Carafage</p>
+                <p class="text-xs font-semibold text-white mt-0.5 truncate">${escapeHtml(w.carafage || '—')}</p>
+              </div>
+            </div>
+            ${pairingsChips}
+            ${w.aiUpdatedAt ? `<p class="text-[10px] text-zinc-500 text-right">Mis à jour par IA le ${escapeHtml(w.aiUpdatedAt)}</p>` : ''}
+          </div>`
+        : `<div class="bg-obsidian/60 border border-dashed border-gold/30 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <p class="text-xs font-semibold text-white flex items-center gap-1.5"><i data-lucide="sparkles" class="w-3.5 h-3.5 text-gold"></i> Fiche œnologique IA non générée</p>
+              <p class="text-[11px] text-zinc-400 mt-0.5">Obtiens la description, le profil aromatique, la garde, le service, les accords et la cote actuelle.</p>
+            </div>
+            <button onclick="aiEnrichWine('${w.id}')" class="gold-btn px-3.5 py-2 rounded-xl text-xs shrink-0 flex items-center justify-center gap-1.5">
+              <i data-lucide="wand-2" class="w-3.5 h-3.5"></i> Compléter par IA
+            </button>
           </div>`;
 
       document.getElementById('wine-modal-content').innerHTML = `
@@ -2251,14 +2331,19 @@
             <p class="text-lg font-bold text-zinc-200 mt-0.5">${achat.toFixed(2)} CHF</p>
           </div>
           <div class="bg-obsidian/70 border border-gold/25 rounded-xl p-3">
-            <p class="text-[10px] uppercase text-gold">Cote Marché</p>
+            <p class="text-[10px] uppercase text-gold">Cote Marché ${trendLabel ? `<span class="opacity-80">(${trendLabel})</span>` : ''}</p>
             <p class="text-lg font-bold text-gold mt-0.5">${val.toFixed(2)} CHF</p>
             <p class="text-[10px] ${diff >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${diff >= 0 ? '+' : ''}${diff.toFixed(1)} CHF</p>
           </div>
         </div>
 
+        ${aiProfileBlock}
+
         <div class="bg-obsidian/60 border border-white/10 rounded-2xl p-3.5">
-          <p class="text-[11px] uppercase tracking-wider text-zinc-400 mb-1">Courbe d'évolution</p>
+          <div class="flex items-center justify-between mb-1">
+            <p class="text-[11px] uppercase tracking-wider text-zinc-400">Courbe d'évolution</p>
+            ${w.fenetreGarde ? `<span class="text-[11px] text-gold font-mono">${escapeHtml(w.fenetreGarde)}</span>` : ''}
+          </div>
           ${buildAgingCurveSVG(w.phase, w.millesime)}
         </div>
 
@@ -2269,13 +2354,13 @@
 
         <div id="modal-ai-output" class="hidden bg-gold/5 border border-gold/25 rounded-2xl p-3.5 text-xs text-zinc-200 leading-relaxed"></div>
 
-        ${w.notes ? `<div class="bg-obsidian/60 border border-white/10 rounded-xl p-3 text-xs text-zinc-300"><strong class="text-zinc-400">Notes :</strong> ${escapeHtml(w.notes)}</div>` : ''}
+        ${w.notes ? `<div class="bg-obsidian/60 border border-white/10 rounded-xl p-3 text-xs text-zinc-300"><strong class="text-zinc-400">Notes perso :</strong> ${escapeHtml(w.notes)}</div>` : ''}
 
         <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/10">
           <div class="flex flex-wrap gap-2">
             <button onclick="openDrinkModal('${w.id}')" class="gold-btn px-4 py-2 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="wine" class="w-3.5 h-3.5"></i> Boire 1 bouteille</button>
-            <button onclick="aiGeneratePairings('${w.id}')" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs text-gold flex items-center gap-1.5"><i data-lucide="utensils" class="w-3.5 h-3.5"></i> Accords IA</button>
-            <button onclick="aiEstimatePrice('${w.id}')" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs text-zinc-200 flex items-center gap-1.5"><i data-lucide="trending-up" class="w-3.5 h-3.5"></i> Cote IA</button>
+            <button onclick="aiEnrichWine('${w.id}')" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs text-gold flex items-center gap-1.5"><i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Fiche & Cote IA</button>
+            <button onclick="aiGeneratePairings('${w.id}')" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs text-zinc-200 flex items-center gap-1.5"><i data-lucide="utensils" class="w-3.5 h-3.5"></i> Accords</button>
           </div>
           <div class="flex gap-2">
             <button onclick="editWine('${w.id}')" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs text-white">Modifier</button>
@@ -2314,6 +2399,7 @@
       document.getElementById('form-title').textContent = 'Nouvelle bouteille';
       state.rawFormPhoto = null;
       state.rawFormPhotoHiRes = null;
+      state.pendingAiMeta = null;
       state.formPlacements = [];
       state.formPickerCellar = state.cellars[0]?.id || 'Rouge';
       renderFormPhotoPreview();
@@ -2472,6 +2558,8 @@
       }
 
       const placedCount = state.formPlacements.reduce((a, p) => a + p.slots.length, 0);
+      const prevWine = existingId ? state.wines.find(w => w.id === existingId) : null;
+      const aiMeta = state.pendingAiMeta || {};
       const wineObj = {
         id: existingId || String(Date.now()),
         domaine: document.getElementById('f-domaine').value.trim(),
@@ -2492,7 +2580,14 @@
         provenanceType: provType,
         provenanceDetail: provDetail,
         notes: document.getElementById('f-notes').value.trim(),
-        photo: state.rawFormPhoto || ''
+        photo: state.rawFormPhoto || '',
+        aiDescription: aiMeta.aiDescription ?? prevWine?.aiDescription ?? '',
+        fenetreGarde: aiMeta.fenetreGarde ?? prevWine?.fenetreGarde ?? '',
+        serviceTemp: aiMeta.serviceTemp ?? prevWine?.serviceTemp ?? '',
+        carafage: aiMeta.carafage ?? prevWine?.carafage ?? '',
+        aiPairings: aiMeta.aiPairings ?? prevWine?.aiPairings ?? [],
+        priceTrend: aiMeta.priceTrend ?? prevWine?.priceTrend ?? '',
+        aiUpdatedAt: aiMeta.aiUpdatedAt ?? prevWine?.aiUpdatedAt ?? ''
       };
 
       if (existingId) {
@@ -2664,6 +2759,15 @@
       if (d.alcool) document.getElementById('f-alcool').value = d.alcool;
       if (d.cepages) document.getElementById('f-cepages').value = d.cepages;
       if (d.valeurEstimee) document.getElementById('f-valeur').value = d.valeurEstimee;
+      state.pendingAiMeta = {
+        aiDescription: d.aiDescription || '',
+        fenetreGarde: d.fenetreGarde || '',
+        serviceTemp: d.serviceTemp || '',
+        carafage: d.carafage || '',
+        aiPairings: Array.isArray(d.aiPairings) ? d.aiPairings : [],
+        priceTrend: d.priceTrend || '',
+        aiUpdatedAt: new Date().toLocaleDateString('fr-CH')
+      };
       updateFormPriceDiff();
     }
 
@@ -2676,8 +2780,8 @@
         const base64 = dataUrl.split(',')[1];
         const raw = await callGeminiAPI([
           {
-            text: `Identifie cette bouteille de vin avec précision et renvoie UNIQUEMENT un objet JSON valide (aucun texte autour) avec ces clés exactes :
-{"domaine":"","cuvee":"","appellation":"","region":"","pays":"FR/CH/IT/ES...","millesime":2022,"couleur":"Rouge|Blanc|Rosé|Effervescent","phase":"Jeunesse|Maturité|Apogée|Déclin","alcool":"13.5%","cepages":"","valeurEstimee":25}`
+            text: `Identifie cette bouteille de vin avec précision (année actuelle : 2026) et renvoie UNIQUEMENT un objet JSON valide avec ces clés exactes :
+{"domaine":"","cuvee":"","appellation":"","region":"","pays":"FR/CH/IT/ES...","millesime":2022,"couleur":"Rouge|Blanc|Rosé|Effervescent","phase":"Jeunesse|Maturité|Apogée|Déclin","alcool":"13.5%","cepages":"","valeurEstimee":25,"priceTrend":"Hausse|Stable|Baisse","fenetreGarde":"2024 - 2032","serviceTemp":"16-18°C","carafage":"30 min","aiDescription":"Portrait œnologique élégant en 2-3 phrases (robe, nez, bouche, style du domaine).","aiPairings":["Plat 1","Plat 2","Plat 3"]}`
           },
           { inlineData: { mimeType: 'image/jpeg', data: base64 } }
         ], true);
@@ -2706,12 +2810,12 @@
       statusTxt.textContent = `Recherche des informations pour "${q}"...`;
       try {
         const raw = await callGeminiAPI([{
-          text: `Tu es un œnologue expert. Pour le vin "${q}", renvoie UNIQUEMENT un objet JSON valide avec ses informations réelles et sa valeur estimée en CHF (année actuelle : 2026) :
-{"domaine":"","cuvee":"","appellation":"","region":"","pays":"FR/CH/IT/ES...","millesime":2022,"couleur":"Rouge|Blanc|Rosé|Effervescent","phase":"Jeunesse|Maturité|Apogée|Déclin","alcool":"13.5%","cepages":"","valeurEstimee":25}`
+          text: `Tu es un œnologue expert. Pour le vin "${q}", renvoie UNIQUEMENT un objet JSON valide avec ses informations réelles, sa valeur estimée sur le marché suisse en CHF (année actuelle : 2026) et sa fiche de dégustation :
+{"domaine":"","cuvee":"","appellation":"","region":"","pays":"FR/CH/IT/ES...","millesime":2022,"couleur":"Rouge|Blanc|Rosé|Effervescent","phase":"Jeunesse|Maturité|Apogée|Déclin","alcool":"13.5%","cepages":"","valeurEstimee":25,"priceTrend":"Hausse|Stable|Baisse","fenetreGarde":"2024 - 2032","serviceTemp":"16-18°C","carafage":"30 min","aiDescription":"Portrait œnologique élégant en 2-3 phrases (arômes, texture, potentiel).","aiPairings":["Plat 1","Plat 2","Plat 3"]}`
         }], true);
         const parsed = parseJsonFromGemini(raw);
         fillFormFromAIResult(parsed);
-        showToast(`Fiche pré-remplie pour ${parsed.domaine || q} !`);
+        showToast(`Fiche complète pré-remplie pour ${parsed.domaine || q} !`);
       } catch (e) {
         showToast(`Recherche IA : ${e.message}`, 'error');
       } finally {
@@ -2719,28 +2823,141 @@
       }
     }
 
-    async function aiEstimatePrice(wineId) {
+    function applyAiEnrichmentToWine(w, data) {
+      if (!w || !data) return;
+      if (data.valeurEstimee && Number(data.valeurEstimee) > 0) w.valeurEstimee = Number(data.valeurEstimee);
+      if (['Jeunesse', 'Maturité', 'Apogée', 'Déclin'].includes(data.phase)) w.phase = data.phase;
+      if (data.priceTrend) w.priceTrend = data.priceTrend;
+      if (data.aiDescription) w.aiDescription = data.aiDescription;
+      if (data.fenetreGarde) w.fenetreGarde = data.fenetreGarde;
+      if (data.serviceTemp) w.serviceTemp = data.serviceTemp;
+      if (data.carafage) w.carafage = data.carafage;
+      if (Array.isArray(data.aiPairings) && data.aiPairings.length) w.aiPairings = data.aiPairings.slice(0, 4);
+      if (!w.cepages && data.cepages) w.cepages = data.cepages;
+      w.aiUpdatedAt = new Date().toLocaleDateString('fr-CH');
+    }
+
+    async function aiEnrichWine(wineId) {
       const w = state.wines.find(x => x.id === wineId);
       if (!w) return;
       const out = document.getElementById('modal-ai-output');
-      out.classList.remove('hidden');
-      out.textContent = 'Estimation de la cote marché en CHF en cours...';
+      if (out) {
+        out.classList.remove('hidden');
+        out.innerHTML = `<span class="text-gold">Analyse œnologique & cote marché 2026 en cours...</span>`;
+      }
       try {
         const raw = await callGeminiAPI([{
-          text: `Estime la valeur moyenne actuelle (2026) sur le marché suisse en CHF pour une bouteille de 75cl de : ${w.domaine} ${w.cuvee || ''} ${w.appellation || ''} ${w.millesime}. Réponds uniquement en JSON : {"valeurCHF": 25, "tendance": "Hausse|Stable|Baisse", "commentaire": "courte phrase"}`
+          text: `Tu es un sommelier expert du marché suisse. Analyse ce vin pour l'année actuelle 2026 :
+${w.domaine} ${w.cuvee || ''} | ${w.appellation || ''} (${w.region || ''}, ${w.pays || ''}) | Millésime ${w.millesime} | Robe: ${w.couleur} | Cépages: ${w.cepages || 'inconnus'}.
+Renvoie UNIQUEMENT un objet JSON valide :
+{"valeurEstimee": 25, "priceTrend": "Hausse|Stable|Baisse", "phase": "Jeunesse|Maturité|Apogée|Déclin", "fenetreGarde": "2024 - 2032", "serviceTemp": "16-18°C", "carafage": "30 min", "aiDescription": "Description œnologique vivante et précise en 2-3 phrases (arômes, structure en bouche, profil du millésime).", "aiPairings": ["Plat 1", "Plat 2", "Plat 3"]}`
         }], true);
         const parsed = parseJsonFromGemini(raw);
-        if (parsed.valeurCHF) {
-          w.valeurEstimee = Number(parsed.valeurCHF);
-          saveToCloud();
-          openWineModal(w.id);
-          const out2 = document.getElementById('modal-ai-output');
-          out2.classList.remove('hidden');
-          out2.innerHTML = `<strong class="text-gold">Nouvelle cote : ${w.valeurEstimee} CHF (${escapeHtml(parsed.tendance || 'Stable')})</strong><br/>${escapeHtml(parsed.commentaire || '')}`;
-        }
+        applyAiEnrichmentToWine(w, parsed);
+        await saveToCloud();
+        if (state.activeModalWineId === w.id) openWineModal(w.id);
+        renderInventory();
+        showToast(`Fiche & cote IA mises à jour pour ${w.domaine} !`);
       } catch (e) {
-        out.textContent = `Erreur IA : ${e.message}`;
+        if (out) out.textContent = `Erreur IA : ${e.message}`;
+        showToast(`Erreur IA : ${e.message}`, 'error');
       }
+    }
+
+    async function syncEntireCellarWithAI(forceAll = false) {
+      if (state.aiSyncRunning) return;
+      const key = (state.geminiApiKey || APP_CONFIG.geminiApiKey || '').trim();
+      if (!key) {
+        showToast('Enregistre d’abord ta clé API Gemini juste au-dessus', 'error');
+        return;
+      }
+
+      const targets = forceAll
+        ? [...state.wines]
+        : state.wines.filter(w => !w.aiDescription);
+
+      if (!targets.length) {
+        showToast('Toutes tes fiches sont déjà enrichies par l’IA !');
+        return;
+      }
+
+      state.aiSyncRunning = true;
+      state.aiSyncAbort = false;
+
+      const wrap = document.getElementById('ai-sync-progress-wrap');
+      const statusEl = document.getElementById('ai-sync-status');
+      const pctEl = document.getElementById('ai-sync-pct');
+      const barEl = document.getElementById('ai-sync-bar');
+      const btnMissing = document.getElementById('btn-sync-ai-missing');
+      const btnAll = document.getElementById('btn-sync-ai-all');
+      const btnStop = document.getElementById('btn-sync-ai-stop');
+
+      wrap.classList.remove('hidden');
+      btnStop.classList.remove('hidden');
+      btnMissing.disabled = true;
+      btnAll.disabled = true;
+
+      const batchSize = 5;
+      let done = 0;
+
+      try {
+        for (let i = 0; i < targets.length; i += batchSize) {
+          if (state.aiSyncAbort) break;
+          const batch = targets.slice(i, i + batchSize);
+          statusEl.textContent = `Analyse IA des bouteilles ${i + 1} à ${Math.min(i + batchSize, targets.length)} sur ${targets.length}...`;
+
+          const listText = batch.map(w =>
+            `ID="${w.id}" | ${w.domaine} ${w.cuvee || ''} | ${w.appellation || ''} (${w.region || ''}, ${w.pays || ''}) | Millésime ${w.millesime} | ${w.couleur} | Cépages: ${w.cepages || ''}`
+          ).join('\n');
+
+          const raw = await callGeminiAPI([{
+            text: `Tu es un sommelier expert du marché suisse des vins (année actuelle : 2026).
+Pour CHAQUE vin de la liste ci-dessous, renvoie sa fiche œnologique complète, sa phase de vieillissement actuelle en 2026 et sa valeur moyenne réaliste en CHF (bouteille 75cl, ou ajustée si autre format).
+Réponds UNIQUEMENT avec un objet JSON valide de la forme :
+{"results": [{"id": "ID_EXACT", "valeurEstimee": 25, "priceTrend": "Hausse|Stable|Baisse", "phase": "Jeunesse|Maturité|Apogée|Déclin", "fenetreGarde": "2024 - 2031", "serviceTemp": "16-18°C", "carafage": "30 min", "aiDescription": "Portrait œnologique précis en 2 phrases.", "aiPairings": ["Plat 1", "Plat 2", "Plat 3"]}]}
+
+LISTE DES VINS :
+${listText}`
+          }], true);
+
+          const parsed = parseJsonFromGemini(raw);
+          const items = Array.isArray(parsed.results) ? parsed.results : [];
+          items.forEach(item => {
+            const targetWine = state.wines.find(w => String(w.id) === String(item.id));
+            if (targetWine) applyAiEnrichmentToWine(targetWine, item);
+          });
+
+          done = Math.min(i + batchSize, targets.length);
+          const pct = Math.round((done / targets.length) * 100);
+          pctEl.textContent = `${pct}%`;
+          barEl.style.width = `${pct}%`;
+
+          await saveToCloud();
+        }
+
+        statusEl.textContent = state.aiSyncAbort
+          ? `Synchronisation interrompue (${done}/${targets.length} sauvegardées).`
+          : `Synchronisation terminée ! ${done} fiche(s) mise(s) à jour.`;
+        showToast(state.aiSyncAbort ? 'Synchro IA arrêtée (progrès sauvegardé)' : `Cave synchronisée avec l'IA (${done} vins) !`);
+      } catch (e) {
+        statusEl.textContent = `Erreur sur un lot : ${e.message} (${done}/${targets.length} déjà sauvegardées).`;
+        showToast(`Erreur synchro IA : ${e.message}`, 'error');
+      } finally {
+        state.aiSyncRunning = false;
+        btnStop.classList.add('hidden');
+        btnMissing.disabled = false;
+        btnAll.disabled = false;
+        updateKPIs();
+      }
+    }
+
+    function stopCellarAISync() {
+      state.aiSyncAbort = true;
+      showToast('Arrêt demandé après le lot en cours...');
+    }
+
+    async function aiEstimatePrice(wineId) {
+      return aiEnrichWine(wineId);
     }
 
     async function aiGeneratePairings(wineId) {
