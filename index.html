@@ -147,7 +147,7 @@
       --btn-text: #FFFFFF;
     }
 
-    * { -webkit-tap-highlight-color: transparent; }
+- { -webkit-tap-highlight-color: transparent; }
     html, body {
       background-color: var(--bg-obsidian);
       color: var(--text-main);
@@ -168,7 +168,7 @@
       border-radius: 0.75rem;
       padding: 0.65rem 0.9rem;
       color: var(--text-main);
-      font-size: 16px; /* Prevents iOS/Android auto-zoom on focus */
+      font-size: 16px;
       outline: none;
       transition: border-color 0.2s, background-color 0.2s;
     }
@@ -259,7 +259,6 @@
       color: #52525B !important;
     }
 
-    /* Guaranteed clearance above mobile bottom nav bar (beats Tailwind CDN p-4) */
     .safe-pb {
       padding-bottom: calc(7.5rem + env(safe-area-inset-bottom)) !important;
     }
@@ -269,7 +268,6 @@
       }
     }
 
-    /* Native-feel 3D touch isolation */
     #three-container, #three-container canvas {
       touch-action: none !important;
       user-select: none;
@@ -277,7 +275,6 @@
       -webkit-touch-callout: none;
     }
 
-    /* Fullscreen 3D mode */
     .view-3d-fullscreen {
       position: fixed !important;
       inset: 0 !important;
@@ -289,7 +286,6 @@
       background: #0A090C !important;
     }
 
-    /* Leaflet dark cellar theme overrides (Étape 3) */
     .leaflet-container {
       background: #0D0B10 !important;
       font-family: 'Inter', sans-serif !important;
@@ -426,10 +422,10 @@
   <!-- ==================== MAIN CONTENT ==================== -->
   <main class="flex-1 min-w-0 px-3.5 pt-3.5 md:p-7 max-w-7xl mx-auto w-full safe-pb">
 
-    <!-- KPI SUMMARY BAR (Compact on Mobile, Spacious on Desktop) -->
+    <!-- KPI SUMMARY BAR -->
     <section id="kpi-bar" class="grid grid-cols-2 lg:grid-cols-4 gap-2 md:gap-3 mb-4 md:mb-6">
       <div class="glass-card rounded-xl md:rounded-2xl p-3 md:p-4">
-        <p class="text-[10px] md:text-[11px] uppercase tracking-wider text-zinc-400">Bouteilles</p>
+        <p class="text-[10px] md-[11px] uppercase tracking-wider text-zinc-400">Bouteilles</p>
         <div class="flex items-baseline gap-1.5 md:gap-2 mt-0.5 md:mt-1">
           <span id="kpi-bottles" class="text-xl md:text-2xl font-serif font-bold text-white">0</span>
           <span id="kpi-refs" class="text-[11px] md:text-xs text-zinc-400">0 réf.</span>
@@ -593,6 +589,8 @@
             <span id="inv-count-label" class="text-zinc-400"></span>
             <select id="inv-sort" onchange="renderInventory()" class="bg-obsidian/80 border border-white/10 rounded-lg px-2.5 py-1.5 text-zinc-300 outline-none">
               <option value="value-desc">Valeur ↓</option>
+              <option value="added-desc">Ajout : récent → ancien</option>
+              <option value="added-asc">Ajout : ancien → récent</option>
               <option value="vintage-asc">Millésime ↑</option>
               <option value="vintage-desc">Millésime ↓</option>
               <option value="name-asc">Nom A-Z</option>
@@ -1312,7 +1310,6 @@
 
       <!-- ===== VIEW B: LOGIN / REGISTER / FORGOT PASSWORD ===== -->
       <div id="auth-view-guest" class="space-y-4">
-        <!-- Mode Switcher (Connexion / Inscription) -->
         <div id="auth-mode-tabs" class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-obsidian/85 border border-white/10 text-xs">
           <button type="button" id="auth-tab-login" onclick="setAuthModalMode('login')" class="py-2 rounded-lg font-semibold transition">Connexion</button>
           <button type="button" id="auth-tab-register" onclick="setAuthModalMode('register')" class="py-2 rounded-lg font-semibold transition">Inscription</button>
@@ -1377,7 +1374,6 @@
   <!-- ==================== PDF EXPORT STUDIO MODAL (ÉTAPE 4) ==================== -->
   <div id="pdf-studio-modal" class="hidden fixed inset-0 z-50 bg-black/88 backdrop-blur-md flex items-center justify-center p-2 sm:p-4">
     <div class="glass-card rounded-3xl w-full max-w-6xl h-[92dvh] flex flex-col overflow-hidden border-gold/30 shadow-2xl">
-      <!-- Top Bar -->
       <div class="px-4 sm:px-6 py-3.5 border-b border-white/10 bg-cellar/90 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div class="flex items-center gap-3 min-w-0">
           <div class="w-9 h-9 rounded-xl bg-gold/15 border border-gold/40 flex items-center justify-center shrink-0">
@@ -1389,14 +1385,12 @@
           </div>
         </div>
 
-        <!-- Mode Switcher -->
         <div class="bg-obsidian/90 border border-white/10 rounded-xl p-1 flex text-xs">
           <button id="pdf-tab-menu" onclick="setPdfStudioMode('menu')" class="px-3.5 py-1.5 rounded-lg font-medium transition">Carte des Vins (Menu)</button>
           <button id="pdf-tab-table" onclick="setPdfStudioMode('table')" class="px-3.5 py-1.5 rounded-lg font-medium transition">Inventaire Tableau</button>
         </div>
 
         <div class="flex items-center gap-2">
-          <!-- Mobile Controls / Preview toggle -->
           <div class="lg:hidden bg-obsidian/90 border border-white/10 rounded-xl p-0.5 flex text-[11px]">
             <button id="pdf-mob-ctrl" onclick="setPdfMobileView('controls')" class="px-2.5 py-1 rounded-lg font-medium transition">Réglages</button>
             <button id="pdf-mob-prev" onclick="setPdfMobileView('preview')" class="px-2.5 py-1 rounded-lg font-medium transition">Aperçu</button>
@@ -1410,14 +1404,11 @@
         </div>
       </div>
 
-      <!-- Body: Left Settings + Right Live Paper Preview -->
       <div class="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
-        <!-- Left Controls Panel -->
         <div id="pdf-studio-controls-pane" class="w-full lg:w-[370px] xl:w-[400px] shrink-0 border-b lg:border-b-0 lg:border-r border-white/10 bg-obsidian/65 overflow-y-auto p-4 sm:p-5 space-y-4">
           <div id="pdf-studio-controls" class="space-y-4"></div>
         </div>
 
-        <!-- Right Live Preview Pane -->
         <div id="pdf-studio-preview-pane" class="hidden lg:flex flex-1 min-w-0 bg-[#1B1920] overflow-auto p-4 sm:p-6 flex-col items-center">
           <div class="w-full flex items-center justify-between max-w-4xl mb-3 text-[11px] text-zinc-400">
             <span id="pdf-preview-meta" class="font-mono">A4 • Portrait</span>
@@ -1458,7 +1449,6 @@
   <!-- ==================== AI BOTTLE PHOTO FINDER MODAL ==================== -->
   <div id="photo-finder-modal" class="hidden fixed inset-0 z-[65] bg-black/85 backdrop-blur-md flex items-start sm:items-center justify-center p-3 sm:p-5 overflow-y-auto">
     <div class="glass-card rounded-3xl max-w-2xl w-full max-h-[88dvh] my-auto flex flex-col overflow-hidden border-gold/30 shadow-2xl">
-      <!-- Header -->
       <div class="px-5 py-4 border-b border-white/10 bg-cellar/80 flex items-start justify-between gap-3 shrink-0">
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-2">
@@ -1475,24 +1465,19 @@
         </button>
       </div>
 
-      <!-- Body -->
       <div class="flex-1 overflow-y-auto p-5 space-y-4">
-        <!-- Status / Loader -->
         <div id="pf-status-bar" class="hidden rounded-xl bg-gold/10 border border-gold/30 px-3.5 py-2.5 text-xs text-gold flex items-center gap-2.5">
           <i data-lucide="loader-2" class="w-4 h-4 animate-spin shrink-0"></i>
           <span id="pf-status-text">Recherche de photos réelles de la bouteille...</span>
         </div>
 
-        <!-- Candidate Photos Grid -->
         <div id="pf-candidates-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
 
-        <!-- Empty / Fallback State -->
         <div id="pf-empty-box" class="hidden rounded-2xl bg-obsidian/70 border border-white/10 p-5 text-center space-y-3">
           <p id="pf-empty-msg" class="text-xs text-zinc-300">Aucune photo directe n'a pu être chargée automatiquement pour cette cuvée.</p>
           <p class="text-[11px] text-zinc-400">Tu peux relancer la recherche, ou ouvrir Google Images, copier l'image et faire <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-zinc-200">Cmd/Ctrl+V</kbd> ici.</p>
         </div>
 
-        <!-- Quick Manual URL / Google Images Fallback -->
         <div class="rounded-2xl bg-obsidian/60 border border-white/10 p-3.5 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
             <span class="text-zinc-400">Astuce : tu peux aussi coller une image (<kbd class="px-1.5 py-0.5 rounded bg-white/10 text-zinc-200">Cmd/Ctrl+V</kbd>) ou son lien direct</span>
@@ -1507,7 +1492,6 @@
         </div>
       </div>
 
-      <!-- Footer Actions -->
       <div class="px-5 py-3.5 border-t border-white/10 bg-cellar/80 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div class="flex items-center gap-2">
           <button type="button" id="pf-btn-retry" onclick="runPhotoFinderSearch(true)" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs text-zinc-200 flex items-center gap-1.5 transition">
@@ -1530,7 +1514,6 @@
   <!-- ==================== NETFLIX-STYLE AVATAR PICKER MODAL ==================== -->
   <div id="avatar-modal" class="hidden fixed inset-0 z-[68] bg-black/88 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
     <div class="glass-card rounded-3xl max-w-3xl w-full max-h-[88dvh] flex flex-col overflow-hidden border-gold/30 shadow-2xl">
-      <!-- Header -->
       <div class="px-5 py-4 border-b border-white/10 bg-cellar/90 flex items-center justify-between gap-3 shrink-0">
         <div class="flex items-center gap-3 min-w-0">
           <div id="avatar-modal-current" class="w-11 h-11 rounded-xl overflow-hidden border-2 border-gold/50 shrink-0 flex items-center justify-center shadow-md"></div>
@@ -1544,15 +1527,12 @@
         </button>
       </div>
 
-      <!-- Category Filter Pills -->
       <div id="avatar-category-pills" class="px-5 py-3 border-b border-white/10 bg-obsidian/60 flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0"></div>
 
-      <!-- Netflix-style Avatar Grid -->
       <div class="flex-1 overflow-y-auto p-4 sm:p-5">
         <div id="avatar-picker-grid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3"></div>
       </div>
 
-      <!-- Footer -->
       <div class="px-5 py-3 border-t border-white/10 bg-cellar/90 flex items-center justify-between gap-2 shrink-0 text-xs">
         <span id="avatar-selected-label" class="text-zinc-300 truncate">Sélectionné : <strong class="text-gold">Chevalier Doré</strong></span>
         <button type="button" onclick="requestCloseModal('avatar-modal')" class="gold-btn px-5 py-2 rounded-xl text-xs shrink-0">Terminer</button>
@@ -1584,7 +1564,6 @@
       }
     };
 
-    // Dynamic PWA Manifest with valid absolute start_url
     (function setupPWA() {
       try {
         const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0A090C"/><rect x="28" y="28" width="456" height="456" rx="92" fill="#141218" stroke="#D4AF37" stroke-width="14"/><path d="M188 120h136l-14 112c-8 60-54 88-54 88s-46-28-54-88L188 120z" fill="#8B1E3F" stroke="#D4AF37" stroke-width="12"/><path d="M256 320v76m-56 0h112" stroke="#D4AF37" stroke-width="14" stroke-linecap="round"/></svg>`;
@@ -1625,13 +1604,11 @@
     ];
 
     const VIVIEN_SEED_WINES = [
-      // BatCave
       { id: "491364", domaine: "La Tour De Gatigne", cuvee: "Blanc", appellation: "Languedoc Vin de France", region: "Languedoc", pays: "FR", millesime: 2022, couleur: "Blanc", contenance: "50 cl", alcool: "13.5%", phase: "Apogée", cepages: "Muscat à Petits Grains", prixAchat: 5, valeurEstimee: 8.93, priceTrend: "Hausse", quantite: 1, placements: [{ cellar: "BatCave", slots: ["A1"] }] },
       { id: "3490021", domaine: "Thierry Massin", cuvee: "Millésime", appellation: "Champagne AOC", region: "Champagne", pays: "FR", millesime: 2020, couleur: "Effervescent", contenance: "75 cl", alcool: "12%", phase: "Apogée", cepages: "Pinot Noir 100%", prixAchat: 23, valeurEstimee: 33, quantite: 1, placements: [{ cellar: "BatCave", slots: ["B2"] }] },
       { id: "3489991", domaine: "Thierry Massin", cuvee: "Mélodie", appellation: "Champagne AOC", region: "Champagne", pays: "FR", millesime: 2023, couleur: "Effervescent", contenance: "75 cl", alcool: "12%", phase: "Maturité", cepages: "Chardonnay 100%", prixAchat: 19, valeurEstimee: 27, quantite: 1, placements: [{ cellar: "BatCave", slots: ["B3"] }] },
       { id: "3070070", domaine: "Vignai da Duline", cuvee: "Croma Integrale", appellation: "Venezia Giulia DOC", region: "Frioul-Vénétie Julienne", pays: "IT", millesime: 2025, couleur: "Blanc", contenance: "75 cl", alcool: "12.5%", phase: "Jeunesse", cepages: "Friulano 50%, Malvasia Istriana 30%, Pinot Bianco 20%", prixAchat: 29, valeurEstimee: 35, quantite: 2, placements: [{ cellar: "BatCave", slots: ["C1", "C2"] }] },
       { id: "2961947", domaine: "Xavier Vignon", cuvee: "", appellation: "Lirac AOC", region: "Vallée du Rhône", pays: "FR", millesime: 2025, couleur: "Blanc", contenance: "75 cl", alcool: "13%", phase: "Jeunesse", cepages: "Clairette 30%, Grenache Blanc 40%, Viognier 10%, Roussanne 20%", prixAchat: 15.35, valeurEstimee: 18, quantite: 1, placements: [{ cellar: "BatCave", slots: ["C3"] }] },
-      // Dehors
       { id: "3157906", domaine: "Château Moya", cuvee: "", appellation: "Bordeaux AOC", region: "Bordeaux", pays: "FR", millesime: 2022, couleur: "Rouge", contenance: "75 cl", alcool: "", phase: "Maturité", cepages: "Merlot 80%, Cabernet Sauvignon 20%", prixAchat: 7.45, valeurEstimee: 18, quantite: 4, placements: [{ cellar: "Dehors", slots: ["A1", "A2", "A3", "A4"] }] },
       { id: "3166297", domaine: "Mancuso", cuvee: "", appellation: "Carinena DO", region: "Aragon", pays: "ES", millesime: 2021, couleur: "Rouge", contenance: "75 cl", alcool: "13.5%", phase: "Maturité", cepages: "Garnacha 100%", prixAchat: 6.5, valeurEstimee: 15, quantite: 5, placements: [{ cellar: "Dehors", slots: ["B1", "B2", "B3", "B4", "B5"] }] },
       { id: "618923", domaine: "Les Vignerons de Montaren-Serviers", cuvee: "Sélection Terroir", appellation: "Duché d'Uzès AOC", region: "Vallée du Rhône", pays: "FR", millesime: 2023, couleur: "Rosé", contenance: "75 cl", alcool: "12.5%", phase: "Maturité", cepages: "Syrah, Grenache", prixAchat: 6, valeurEstimee: 6.11, priceTrend: "Stable", quantite: 3, placements: [{ cellar: "Dehors", slots: ["C1", "C2", "C3"] }] },
@@ -1653,9 +1630,7 @@
       { id: "2237552", domaine: "Les Collines du Bourdic", cuvee: "À l'origine", appellation: "Cévennes IGP", region: "Languedoc-Roussillon", pays: "FR", millesime: 2024, couleur: "Rouge", contenance: "75 cl", alcool: "13.5%", phase: "Maturité", cepages: "Syrah 40%, Grenache 30%, Carignan 30%", prixAchat: 7.15, valeurEstimee: 7.15, quantite: 2, placements: [{ cellar: "Dehors", slots: ["H5", "H6"] }] },
       { id: "2342952", domaine: "Hervé Bizeul & Associés", cuvee: "Les Sorcières", appellation: "Côtes-du-Roussillon AOC", region: "Roussillon", pays: "FR", millesime: 2024, couleur: "Rouge", contenance: "75 cl", alcool: "13.5%", phase: "Maturité", cepages: "Grenache 35%, Syrah 35%, Carignan 30%", prixAchat: 12.4, valeurEstimee: 17.6, quantite: 1, placements: [{ cellar: "Dehors", slots: ["I2"] }] },
       { id: "2237732", domaine: "Domaine Clavel", cuvee: "Clair de Lune", appellation: "Côtes-du-Rhône-Villages AOC", region: "Vallée du Rhône", pays: "FR", millesime: 2021, couleur: "Rouge", contenance: "75 cl", alcool: "14.5%", phase: "Maturité", cepages: "Grenache 60%, Syrah 30%, Mourvèdre 10%", prixAchat: 16.15, valeurEstimee: 25, quantite: 3, placements: [{ cellar: "Dehors", slots: ["I3", "I4", "I5"] }] },
-      // Unified multi-cellar bottle (Rouge B1, C2 + Dehors I6)
       { id: "2404488", domaine: "Emiliano Falsini", cuvee: "Il Debbio", appellation: "Toscana IGT", region: "Toscane", pays: "IT", millesime: 2023, couleur: "Rouge", contenance: "75 cl", alcool: "13.5%", phase: "Maturité", cepages: "Sangiovese 100%", prixAchat: 19.5, valeurEstimee: 33, quantite: 3, placements: [{ cellar: "Rouge", slots: ["B1", "C2"] }, { cellar: "Dehors", slots: ["I6"] }] },
-      // Rouge
       { id: "3230224", domaine: "Carruades de Lafite", cuvee: "", appellation: "Pauillac AOC", region: "Bordeaux", pays: "FR", millesime: 1996, couleur: "Rouge", contenance: "75 cl", alcool: "13%", phase: "Apogée", cepages: "Cabernet Sauvignon 70%, Merlot 25%, Cabernet Franc 3%, Petit Verdot 2%", prixAchat: 0, valeurEstimee: 376, priceTrend: "Hausse", quantite: 1, placements: [{ cellar: "Rouge", slots: ["A1"] }] },
       { id: "491394", domaine: "Domaine Tardieu Ferrand", cuvee: "Les Galets", appellation: "Coteaux du Pont du Gard IGP", region: "Languedoc-Roussillon", pays: "FR", millesime: 2022, couleur: "Rouge", contenance: "75 cl", alcool: "15%", phase: "Maturité", cepages: "Syrah 95%, Grenache 5%", prixAchat: 0, valeurEstimee: 18.61, priceTrend: "Baisse", quantite: 1, placements: [{ cellar: "Rouge", slots: ["A2"] }] },
       { id: "2942691", domaine: "Fratelli Revello", cuvee: "", appellation: "Barbera d'Alba DOC", region: "Piémont", pays: "IT", millesime: 2024, couleur: "Rouge", contenance: "75 cl", alcool: "12.5%", phase: "Maturité", cepages: "Barbera 100%", prixAchat: 11.8, valeurEstimee: 11.8, quantite: 1, placements: [{ cellar: "Rouge", slots: ["A3"] }] },
@@ -1666,7 +1641,6 @@
       { id: "1402101", domaine: "Basilisco", cuvee: "Cru à", appellation: "Aglianico del Vulture Superiore DOCG", region: "Basilicate", pays: "IT", millesime: 2017, couleur: "Rouge", contenance: "75 cl", alcool: "13.5%", phase: "Apogée", cepages: "Aglianico 100%", prixAchat: 0.1, valeurEstimee: 32.99, priceTrend: "Baisse", quantite: 1, placements: [{ cellar: "Rouge", slots: ["C3"] }] },
       { id: "493063", domaine: "La Tour de Gâtigne", cuvee: "24", appellation: "Duché d'Uzès AOC", region: "Vallée du Rhône", pays: "FR", millesime: 2022, couleur: "Rouge", contenance: "75 cl", alcool: "13.5%", phase: "Maturité", cepages: "Syrah 80%, Grenache 20%", prixAchat: 18, valeurEstimee: 16.21, priceTrend: "Baisse", quantite: 1, placements: [{ cellar: "Rouge", slots: ["D1"] }] },
       { id: "2942625", domaine: "Poderi Colla", cuvee: "", appellation: "Nebbiolo d'Alba DOC", region: "Piémont", pays: "IT", millesime: 2023, couleur: "Rouge", contenance: "75 cl", alcool: "13.5%", phase: "Maturité", cepages: "Nebbiolo 100%", prixAchat: 16.6, valeurEstimee: 16.6, quantite: 1, placements: [{ cellar: "Rouge", slots: ["D2"] }] },
-      // Non rangées
       { id: "3597358", domaine: "Clos Marsallette", cuvee: "", appellation: "Pessac-Léognan AOC", region: "Bordeaux", pays: "FR", millesime: 2016, couleur: "Rouge", contenance: "75 cl", alcool: "", phase: "Apogée", cepages: "Merlot 60%, Cabernet Sauvignon 40%", prixAchat: 0, valeurEstimee: 32.9, quantite: 1, placements: [] },
       { id: "3597398", domaine: "Domaine de l'A", cuvee: "", appellation: "Castillon-Côtes-de-Bordeaux AOC", region: "Bordeaux", pays: "FR", millesime: 2016, couleur: "Rouge", contenance: "75 cl", alcool: "13.5%", phase: "Apogée", cepages: "Merlot 75%, Cabernet Franc 25%", prixAchat: 0, valeurEstimee: 39.48, quantite: 1, placements: [] },
       { id: "3597387", domaine: "Le Marquis de Calon Ségur", cuvee: "Beauregard", appellation: "Saint-Estèphe AOC", region: "Bordeaux", pays: "FR", millesime: 2016, couleur: "Rouge", contenance: "75 cl", alcool: "14%", phase: "Apogée", cepages: "Cabernet Sauvignon 58%, Merlot 42%", prixAchat: 0, valeurEstimee: 33.56, quantite: 1, placements: [] }
@@ -1678,7 +1652,6 @@
     const STORAGE_KEY = 'batcave_state_v4';
     const syncedCloudPhotos = new Map();
 
-    // Unlimited local photo cache via IndexedDB (avoids 5MB localStorage limit)
     const PHOTO_IDB_NAME = 'batcave_photos_db';
     const PHOTO_IDB_STORE = 'photos';
     let photoIdbPromise = null;
@@ -1883,7 +1856,7 @@
       const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
       state.movements.unshift({
         id: `mov_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-        type, // 'in' | 'out'
+        type,
         qty: Math.max(1, Number(qty) || 1),
         date: dateStr,
         timestamp: Date.now(),
@@ -1936,7 +1909,6 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
       } catch (e) {
-        // Fallback if localStorage quota is exceeded (photos remain safely in IndexedDB)
         try {
           const lightWines = state.wines.map(w => {
             const copy = { ...w };
@@ -1948,8 +1920,6 @@
       }
     }
 
-    // ÉTAPE 2 — Stockage Cloud illimité des photos dans users/{uid}/data/photo_{wineId}
-    // (1 document Firestore dédié par photo dans la collection "data" déjà autorisée -> jamais de limite 1 Mo!)
     async function syncPhotosToCloud(uid) {
       if (!fbDb || !uid) return { ok: true, failed: 0 };
       const dataCol = fbDb.collection('users').doc(uid).collection('data');
@@ -1985,7 +1955,6 @@
         }
       });
 
-      // Supprime du Cloud les photos des vins retirés
       Array.from(syncedCloudPhotos.keys()).forEach(wid => {
         if (!currentIds.has(wid)) {
           tasks.push(
@@ -2009,7 +1978,6 @@
         state.localUpdatedAt = Date.now();
       }
 
-      // Hors-ligne ou non encore reconnecté : sauvegarde locale + marquage pour synchro auto
       if (!navigator.onLine || !fbDb || !state.currentUser) {
         state.pendingCloudSync = true;
         saveLocal();
@@ -2022,7 +1990,6 @@
       updateKPIs();
       try {
         updateSyncBadge(true, 'Synchronisation...');
-        // Strip photo blobs from main cellar doc so it NEVER hits Firestore's 1MB document limit
         const winesWithoutPhotos = state.wines.map(w => {
           const copy = { ...w };
           if (copy.photo) {
@@ -2081,7 +2048,6 @@
         return;
       }
       try {
-        // Priorité aux modifications faites hors-ligne dans la cave : on les envoie d'abord au Cloud !
         if (state.pendingCloudSync && state.localUpdatedAt > 0) {
           updateSyncBadge(true, 'Synchro hors-ligne...');
           const flushRes = await saveToCloud({ fromOfflineFlush: true });
@@ -2095,13 +2061,9 @@
         const userRef = fbDb.collection('users').doc(user.uid);
         const dataCol = userRef.collection('data');
 
-        // 1. Load main cellar document
         const doc = await dataCol.doc('cellar').get();
-
-        // 2. Load local IndexedDB photo cache as safety net
         const localPhotoMap = await loadAllPhotosFromIDB();
 
-        // 3. Load cloud photos from users/{uid}/data/photo_* (and also check legacy users/{uid}/photos/*)
         syncedCloudPhotos.clear();
         const cloudPhotoMap = new Map();
         let needsLegacyMigration = false;
@@ -2122,7 +2084,6 @@
           console.warn('Data collection list skipped, will fetch individual photos:', e);
         }
 
-        // Also check legacy users/{uid}/photos subcollection (auto-migrates to data/photo_*)
         try {
           const legacySnap = await userRef.collection('photos').get();
           legacySnap.forEach(pDoc => {
@@ -2133,9 +2094,7 @@
               needsLegacyMigration = true;
             }
           });
-        } catch (e) {
-          // Silently ignore if Firestore rules only allow users/{uid}/data/*
-        }
+        } catch (e) {}
 
         if (doc.exists) {
           const d = doc.data();
@@ -2151,7 +2110,6 @@
 
           let needsPhotoSync = needsLegacyMigration;
           if (Array.isArray(d.wines)) {
-            // If collection listing was restricted, fetch individual photo_{id} docs for wines with hasPhoto
             const missingIds = d.wines
               .filter(w => w.hasPhoto && !cloudPhotoMap.has(String(w.id)))
               .map(w => String(w.id));
@@ -2331,7 +2289,6 @@
       return null;
     }
 
-    // ---- Modal Ergonomics: Outside Click + Escape Key + Unsaved Warning ----
     let pendingUnsavedCloseTarget = null;
 
     function isModalOpen(id) {
@@ -2713,7 +2670,7 @@
     }
 
     // =========================================================================
-    // 6. THREE.JS 3D REALISTIC CELLAR ENGINE (LUXURY CABINET + SMOOTH TRACKPAD)
+    // 6. THREE.JS 3D REALISTIC CELLAR ENGINE
     // =========================================================================
     let scene3D = null, camera3D = null, renderer3D = null, animId3D = null;
     let bottleEntries3D = [], slotHitMeshes3D = [], shelfMaterials3D = [], ceilingMaterials3D = [];
@@ -2842,14 +2799,12 @@
 
     function drawClassicParchmentLabel(ctx, wine, size) {
       const s = size / 512;
-      // Warm parchment background
       const grad = ctx.createLinearGradient(0, 0, 0, size);
       grad.addColorStop(0, '#FAF4E6');
       grad.addColorStop(1, '#EFE3C8');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, size, size);
 
-      // Refined double gold frame
       ctx.strokeStyle = '#B89030';
       ctx.lineWidth = 8 * s;
       ctx.strokeRect(14 * s, 14 * s, size - 28 * s, size - 28 * s);
@@ -2857,11 +2812,9 @@
       ctx.lineWidth = 2.5 * s;
       ctx.strokeRect(26 * s, 26 * s, size - 52 * s, size - 52 * s);
 
-      // Subtle wine color accent bar
       ctx.fillStyle = getColorDot(wine.couleur);
       ctx.fillRect(206 * s, 58 * s, 100 * s, 7 * s);
 
-      // Domaine (large, crisp, centered)
       const dom = String(wine.domaine || '').trim();
       ctx.fillStyle = '#181316';
       ctx.font = dom.length > 18 ? `bold ${Math.round(34 * s)}px Georgia, serif` : `bold ${Math.round(42 * s)}px Georgia, serif`;
@@ -2869,24 +2822,20 @@
       ctx.textBaseline = 'middle';
       ctx.fillText(dom.slice(0, 26), 256 * s, 165 * s, 430 * s);
 
-      // Cuvée
       if (wine.cuvee) {
         ctx.fillStyle = '#7A1C34';
         ctx.font = `italic ${Math.round(28 * s)}px Georgia, serif`;
         ctx.fillText(String(wine.cuvee).slice(0, 30), 256 * s, 232 * s, 430 * s);
       }
 
-      // Appellation / Region
       ctx.fillStyle = '#4B4046';
       ctx.font = `600 ${Math.round(22 * s)}px Inter, sans-serif`;
       ctx.fillText(String(wine.appellation || wine.region || '').slice(0, 32), 256 * s, (wine.cuvee ? 298 : 268) * s, 430 * s);
 
-      // Vintage (bold & prominent)
       ctx.fillStyle = '#8B1E3F';
       ctx.font = `bold ${Math.round(46 * s)}px Georgia, serif`;
       ctx.fillText(String(wine.millesime || ''), 256 * s, 396 * s);
 
-      // Subtle cylindrical edge shading
       const edgeGrad = ctx.createLinearGradient(0, 0, size, 0);
       edgeGrad.addColorStop(0, 'rgba(0,0,0,0.18)');
       edgeGrad.addColorStop(0.1, 'rgba(0,0,0,0)');
@@ -2914,7 +2863,6 @@
       return tex;
     }
 
-    // ÉTAPE 2 — Vraies silhouettes de bouteilles en 3D (Bordelaise, Bourguignonne/Rhône, Champenoise) + Formats (37.5cl, 50cl, 75cl, Magnum)
     const BOTTLE_SPECS = {
       bordelaise: {
         bodyRadius: 0.31,
@@ -3012,7 +2960,6 @@
       const body = new THREE.Mesh(getBottleLatheGeometry(shapeKey), glassMat);
       group.add(body);
 
-      // Metallic foil collar on Champagne bottles
       if (shapeKey === 'champenoise') {
         const foilGeo = new THREE.CylinderGeometry(0.146, 0.205, 0.56, 24);
         foilGeo.rotateX(Math.PI / 2);
@@ -3022,7 +2969,6 @@
         group.add(foil);
       }
 
-      // Curved wine label on top of the bottle body — oriented right-side up when viewed from front/above!
       const labelGeo = new THREE.CylinderGeometry(spec.labelRadius, spec.labelRadius, spec.labelHeight, 24, 1, true, -Math.PI * 0.36, Math.PI * 0.72);
       labelGeo.rotateX(-Math.PI / 2);
       const labelMat = new THREE.MeshStandardMaterial({
@@ -3032,7 +2978,6 @@
       labelMesh.position.z = spec.labelZ;
       group.add(labelMesh);
 
-      // Capsule front disc with 2-digit vintage
       const isApogee = wine.phase === 'Apogée';
       const capGeo = new THREE.CircleGeometry(spec.capRadius, 28);
       const capMat = new THREE.MeshBasicMaterial({ map: createCapsuleTexture(wine.millesime, wine.couleur, isApogee) });
@@ -3040,7 +2985,6 @@
       capMesh.position.z = spec.tipZ + 0.008;
       group.add(capMesh);
 
-      // Subtle golden ring around capsule for Apogee or Reorg selected
       const isSel = state.reorgMode && state.reorgSelected?.fromCellar === cellarId && state.reorgSelected?.fromSlot === slot;
       if (isApogee || isSel) {
         const ringGeo = new THREE.RingGeometry(spec.capRadius + 0.008, spec.capRadius + 0.042, 30);
@@ -3089,7 +3033,6 @@
       scene3D = new THREE.Scene();
       camera3D = new THREE.PerspectiveCamera(40, w / h, 0.1, 100);
 
-      // Rich luxury cellar studio lighting
       scene3D.add(new THREE.HemisphereLight(0xFFF6E8, 0x1D1318, 0.82));
       const keyLight = new THREE.DirectionalLight(0xFFEBD0, 0.95);
       keyLight.position.set(4.5, 9, 11);
@@ -3104,7 +3047,6 @@
       const cellar = state.cellars.find(c => c.id === state.activeCellar3D) || state.cellars[0];
       if (!cellar) return;
 
-      // Generous shelf spacing + headroom so top-row bottles & labels are never hidden!
       const spacingX = 0.94;
       const spacingY = 1.06;
       const topHeadroom = 0.44;
@@ -3112,12 +3054,10 @@
       const cabH = cellar.rows * spacingY + 0.72 + topHeadroom;
       const cabD = 2.75;
 
-      // Warm interior cellar light
       const interiorGlow = new THREE.PointLight(0xFFE4B5, 0.65, Math.max(cabW, cabH) * 2.2);
       interiorGlow.position.set(0, cabH / 2 - 0.35, cabD / 2 - 0.1);
       scene3D.add(interiorGlow);
 
-      // Rich walnut cabinet frame
       const woodMat = new THREE.MeshStandardMaterial({
         map: cachedWoodTexDark, roughness: 0.72, metalness: 0.08
       });
@@ -3146,14 +3086,12 @@
       botPanel.position.y = -cabH / 2 + 0.08;
       scene3D.add(botPanel);
 
-      // Subtle top LED light bar (recessed near the top, fades gently with ceiling)
       const ledMat = new THREE.MeshBasicMaterial({ color: 0xFFF4D4, transparent: true, opacity: 0.9 });
       ceilingMaterials3D.push(ledMat);
       const led = new THREE.Mesh(new THREE.BoxGeometry(cabW - 0.5, 0.032, 0.06), ledMat);
       led.position.set(0, cabH / 2 - 0.19, cabD / 2 - 0.2);
       scene3D.add(led);
 
-      // Shelves, Row Tags & Bottles
       bottleEntries3D = [];
       slotHitMeshes3D = [];
       shelfMaterials3D = [];
@@ -3176,7 +3114,6 @@
         trim.position.set(0, shelfY, (cabD - 0.16) / 2);
         scene3D.add(trim);
 
-        // Engraved gold row badge (A, B, C...) on left front frame
         const rowChar = letters[r] || String(r + 1);
         const tagGeo = new THREE.PlaneGeometry(0.16, 0.16);
         const tagMat = new THREE.MeshBasicMaterial({ map: createRowTagTexture(rowChar) });
@@ -3215,7 +3152,6 @@
         }
       }
 
-      // Compute smart camera distance & pan bounds for portrait mobile vs desktop
       const aspect = w / h;
       const fovRad = (40 * Math.PI) / 180;
       const distH = (cabH / 2) / Math.tan(fovRad / 2);
@@ -3246,7 +3182,6 @@
       const dt = Math.min(0.05, Math.max(0.001, (t - (lastFrameTime3D || t)) / 1000));
       lastFrameTime3D = t;
 
-      // Frame-rate independent buttery damping (60Hz & 120Hz ProMotion)
       const camLerp = 1 - Math.exp(-dt * 11.5);
       const bottleLerp = 1 - Math.exp(-dt * 12.5);
       const matLerp = 1 - Math.exp(-dt * 8.0);
@@ -3262,7 +3197,6 @@
       camera3D.position.z = camState.radius * Math.cos(camState.theta) * Math.cos(camState.phi);
       camera3D.lookAt(camState.panX, camState.panY, 0);
 
-      // Auto-transparency of shelves & top ceiling when zoomed in close or tilted from above
       const autoGlass = state.shelfTransparent || (camState.radius < camState.baseRadius * 0.78);
       const targetShelfOp = autoGlass ? 0.15 : 0.96;
       shelfMaterials3D.forEach(m => { m.opacity += (targetShelfOp - m.opacity) * matLerp; });
@@ -3271,7 +3205,6 @@
       const targetCeilingOp = ceilingFade ? 0.14 : 0.98;
       ceilingMaterials3D.forEach(m => { m.opacity += (targetCeilingOp - m.opacity) * matLerp; });
 
-      // Smooth "Sommelier pull-out": slides out, lifts slightly & tilts label toward your eyes!
       bottleEntries3D.forEach(e => {
         const pulled = (hoveredEntry3D === e) || (state.focusedBottle3D && state.focusedBottle3D.slot === e.slot && state.focusedBottle3D.cellarId === e.cellarId);
         const goalZ = pulled ? e.baseZ + 1.15 : e.baseZ;
@@ -3377,7 +3310,6 @@
         if (!moved && !wasPanning && e.button === 0) handle3DTap(e.clientX, e.clientY, false);
       });
 
-      // Silky-smooth Mac trackpad & mouse wheel zoom (normalized deltaY + proportional speed)
       container.addEventListener('wheel', (e) => {
         e.preventDefault();
         const rawDelta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
@@ -3387,7 +3319,6 @@
         zoom3D(step);
       }, { passive: false });
 
-      // Native Touch Controls: 1 finger orbit, 2 fingers pinch + pan
       container.addEventListener('touchstart', (e) => {
         e.preventDefault();
         if (e.touches.length === 1) {
@@ -3461,7 +3392,6 @@
       }
       if (hit.type === 'bottle') {
         if (isTouch) {
-          // 1st tap pulls out bottle & shows HUD; 2nd tap opens detail modal
           if (state.focusedBottle3D && state.focusedBottle3D.slot === hit.entry.slot && state.focusedBottle3D.cellarId === hit.entry.cellarId) {
             openWineModal(hit.entry.wine.id);
           } else {
@@ -3563,7 +3493,16 @@
         return true;
       });
 
+      const origIndexMap = new Map(state.wines.map((w, idx) => [w.id, idx]));
       list.sort((a, b) => {
+        if (sort === 'added-desc' || sort === 'added-asc') {
+          const ta = Number(a.addedAt) || 0;
+          const tb = Number(b.addedAt) || 0;
+          if (ta !== tb) return sort === 'added-desc' ? tb - ta : ta - tb;
+          const ia = origIndexMap.get(a.id) ?? 0;
+          const ib = origIndexMap.get(b.id) ?? 0;
+          return sort === 'added-desc' ? ia - ib : ib - ia;
+        }
         if (sort === 'vintage-asc') return (a.millesime || 0) - (b.millesime || 0);
         if (sort === 'vintage-desc') return (b.millesime || 0) - (a.millesime || 0);
         if (sort === 'name-asc') return (a.domaine || '').localeCompare(b.domaine || '');
@@ -3918,7 +3857,10 @@
       if (!w) return;
       state.activeModalWineId = id;
       const qty = getWineTotalQty(w);
-      const diff = (Number(w.valeurEstimee) || 0) - (Number(w.prixAchat) || 0);
+      const unitVal = Number(w.valeurEstimee) || 0;
+      const diff = unitVal - (Number(w.prixAchat) || 0);
+      const totalDiff = diff * qty;
+      const totalLotVal = unitVal * qty;
       const trendIcon = w.priceTrend === 'Hausse' ? '↗ Hausse' : w.priceTrend === 'Baisse' ? '↘ Baisse' : w.priceTrend === 'Stable' ? '→ Stable' : '';
 
       const locHtml = (w.placements && w.placements.length)
@@ -3986,8 +3928,9 @@
           </div>
           <div class="rounded-xl bg-obsidian/70 border border-gold/30 p-3">
             <p class="text-[10px] uppercase text-gold">Valeur estimée</p>
-            <p class="text-lg font-serif font-bold text-gold mt-0.5">${Number(w.valeurEstimee || 0).toFixed(2)} <span class="text-[10px]">CHF</span></p>
-            <p class="text-[10px] ${diff >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${diff >= 0 ? '+' : ''}${diff.toFixed(2)} CHF ${trendIcon}</p>
+            <p class="text-lg font-serif font-bold text-gold mt-0.5">${unitVal.toFixed(2)} <span class="text-[10px]">CHF</span></p>
+            <p class="text-[10px] ${diff >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${diff >= 0 ? '+' : ''}${diff.toFixed(2)} CHF${qty > 1 ? ' / btl' : ''} ${trendIcon}</p>
+            ${qty > 1 ? `<p class="text-[10px] font-medium ${totalDiff >= 0 ? 'text-emerald-300' : 'text-rose-300'} mt-0.5">Total (${qty}) : ${totalDiff >= 0 ? '+' : ''}${totalDiff.toFixed(2)} CHF <span class="text-zinc-400 font-normal">(${totalLotVal.toFixed(0)} CHF)</span></p>` : ''}
             ${w.priceUpdatedAt ? `<p class="text-[9px] text-zinc-500 mt-0.5">Cote ${escapeHtml(w.priceUpdatedAt)}</p>` : ''}
           </div>
         </div>
@@ -4195,7 +4138,6 @@
       window.open(`https://www.google.com/search?tbm=isch&q=${q}`, '_blank');
     }
 
-    // Paste image directly with Cmd+V / Ctrl+V
     document.addEventListener('paste', (e) => {
       const items = e.clipboardData?.items;
       if (!items) return;
@@ -4359,7 +4301,7 @@
     }
 
     // =========================================================================
-    // 9. GEMINI API ENGINE (with gemini-3-flash-preview + fallback + Google Search)
+    // 9. GEMINI API ENGINE
     // =========================================================================
     async function callGeminiAPIWithMeta(parts, forceJson = false, useSearch = false) {
       const key = (state.geminiApiKey || APP_CONFIG.geminiApiKey || '').trim();
@@ -5416,7 +5358,6 @@ Réponds directement à ${state.ownerName} en français :`
       }
     }
 
-    // DRINK / TASTING MODAL
     function markDrinkModalDirty() {
       state.drinkModalDirty = true;
     }
@@ -6335,7 +6276,6 @@ Réponds directement à ${state.ownerName} en français :`
       lucide.createIcons();
     }
 
-    // ---- STUDIO D'EXPORT PDF ----
     function openPdfStudio(mode = 'menu') {
       if (!state.pdfStudio.menu.title) {
         state.pdfStudio.menu.title = `La Table de ${state.ownerName || 'Vivien'}`;
@@ -6565,7 +6505,6 @@ Réponds directement à ${state.ownerName} en français :`
             </div>
           </div>
 
-          <!-- Comfort Gauge -->
           <div class="rounded-2xl bg-cellar/80 border border-white/10 p-3 space-y-1.5">
             <div class="flex items-center justify-between text-[11px]">
               <span class="text-zinc-400">Jauge de confort</span>
@@ -6576,7 +6515,6 @@ Réponds directement à ${state.ownerName} en français :`
             </div>
           </div>
 
-          <!-- Columns toggle & reorder -->
           <div class="space-y-2 pt-2 border-t border-white/10">
             <p class="text-[11px] font-semibold text-gold uppercase tracking-wider">Colonnes &amp; Ordre</p>
             <div class="space-y-1.5">
@@ -6863,7 +6801,7 @@ Réponds directement à ${state.ownerName} en français :`
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet" />
   <style>
     @page { size: ${pageRule}; margin: 10mm; }
-    * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+- { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     body { margin: 0; background: #FFFFFF; color: #1C1917; }
   </style>
 </head>
@@ -7015,7 +6953,6 @@ Réponds directement à ${state.ownerName} en français :`
     };
 
     const AVATAR_CATALOG = [
-      // === 1. BATCAVE & GOTHAM (10) ===
       { id: 'bat-gold', name: 'Chevalier Doré', cat: 'BatCave', bg: 'radial-gradient(circle at 30% 25%, #3B2F16 0%, #0A090C 100%)', svg: 'bat', accent: '#E5C158' },
       { id: 'bat-signal', name: 'Bat-Signal', cat: 'BatCave', bg: 'radial-gradient(circle at 50% 45%, #2B2418 0%, #09080B 100%)', svg: 'batsignal', accent: '#F3D266' },
       { id: 'bat-wine', name: 'Bat-Grand Cru', cat: 'BatCave', bg: 'radial-gradient(circle at 30% 20%, #581227 0%, #0D090C 100%)', svg: 'batwine', accent: '#E5C158' },
@@ -7027,7 +6964,6 @@ Réponds directement à ${state.ownerName} en français :`
       { id: 'bat-gargoyle', name: 'Nuit de Gotham', cat: 'BatCave', bg: 'radial-gradient(circle at 30% 20%, #1E293B 0%, #070B12 100%)', emoji: '🦇', accent: '#D4AF37' },
       { id: 'bat-moon', name: 'Lune de Cave', cat: 'BatCave', bg: 'radial-gradient(circle at 30% 20%, #1E1B4B 0%, #090814 100%)', emoji: '🌙', accent: '#FDE68A' },
 
-      // === 2. VINS & CHAMPAGNE (12) ===
       { id: 'wine-bordeaux', name: 'Grand Cru Rouge', cat: 'Vins & Bulles', bg: 'radial-gradient(circle at 30% 20%, #8B1E3F 0%, #230811 100%)', emoji: '🍷', accent: '#D4AF37' },
       { id: 'wine-champagne', name: 'Champagne Brut', cat: 'Vins & Bulles', bg: 'radial-gradient(circle at 30% 20%, #B88A20 0%, #2D2108 100%)', emoji: '🥂', accent: '#FFF3C4' },
       { id: 'wine-pop', name: 'Sabrage Royal', cat: 'Vins & Bulles', bg: 'radial-gradient(circle at 30% 20%, #C87D55 0%, #31190E 100%)', emoji: '🍾', accent: '#FDE68A' },
@@ -7041,7 +6977,6 @@ Réponds directement à ${state.ownerName} en français :`
       { id: 'wine-bubbles', name: 'Fines Bulles', cat: 'Vins & Bulles', bg: 'radial-gradient(circle at 30% 20%, #78350F 0%, #1C0D05 100%)', emoji: '🫧', accent: '#FDE68A' },
       { id: 'wine-trophy', name: '100/100 Parker', cat: 'Vins & Bulles', bg: 'radial-gradient(circle at 30% 20%, #92400E 0%, #221004 100%)', emoji: '🏆', accent: '#FDE047' },
 
-      // === 3. VIGNES & TERROIR (11) ===
       { id: 'vine-grape', name: 'Grappe Pourpre', cat: 'Vignes & Cave', bg: 'radial-gradient(circle at 30% 20%, #6B21A8 0%, #1E0833 100%)', emoji: '🍇', accent: '#E9D5FF' },
       { id: 'vine-barrel', name: 'Fût de Chêne', cat: 'Vignes & Cave', bg: 'radial-gradient(circle at 30% 20%, #6B3E21 0%, #1C0E06 100%)', svg: 'barrel', accent: '#E5C158' },
       { id: 'vine-corkscrew', name: 'Tire-Bouchon', cat: 'Vignes & Cave', bg: 'radial-gradient(circle at 30% 20%, #334155 0%, #0F172A 100%)', svg: 'corkscrew', accent: '#D4AF37' },
@@ -7054,7 +6989,6 @@ Réponds directement à ${state.ownerName} en français :`
       { id: 'vine-key', name: 'Clé de la Cave', cat: 'Vignes & Cave', bg: 'radial-gradient(circle at 30% 20%, #713F12 0%, #1C1005 100%)', emoji: '🗝️', accent: '#FDE047' },
       { id: 'vine-candle', name: 'Cave aux Bougies', cat: 'Vignes & Cave', bg: 'radial-gradient(circle at 30% 20%, #7C2D12 0%, #1A0A04 100%)', emoji: '🕯️', accent: '#FDBA74' },
 
-      // === 4. ACCORDS & GASTRONOMIE (10) ===
       { id: 'food-cheese', name: 'Comté Affiné', cat: 'Accords', bg: 'radial-gradient(circle at 30% 20%, #A16207 0%, #2B1903 100%)', emoji: '🧀', accent: '#FEF08A' },
       { id: 'food-steak', name: 'Côte de Bœuf', cat: 'Accords', bg: 'radial-gradient(circle at 30% 20%, #991B1B 0%, #280808 100%)', emoji: '🥩', accent: '#FECACA' },
       { id: 'food-oyster', name: 'Huîtres & Chablis', cat: 'Accords', bg: 'radial-gradient(circle at 30% 20%, #0F766E 0%, #052524 100%)', emoji: '🦪', accent: '#99F6E4' },
@@ -7066,7 +7000,6 @@ Réponds directement à ${state.ownerName} en français :`
       { id: 'food-olive', name: 'Apéro du Sud', cat: 'Accords', bg: 'radial-gradient(circle at 30% 20%, #3F6212 0%, #131E06 100%)', emoji: '🫒', accent: '#D9F99D' },
       { id: 'food-cherries', name: 'Notes de Griotte', cat: 'Accords', bg: 'radial-gradient(circle at 30% 20%, #9F1239 0%, #2C0611 100%)', emoji: '🍒', accent: '#FECDD3' },
 
-      // === 5. PERSONNAGES & TOTEMS (12) ===
       { id: 'char-crown', name: 'Roi de la Cave', cat: 'Personnages & Totems', bg: 'radial-gradient(circle at 30% 20%, #92400E 0%, #1E0D04 100%)', emoji: '👑', accent: '#FDE047' },
       { id: 'char-chef', name: 'Chef Sommelier', cat: 'Personnages & Totems', bg: 'radial-gradient(circle at 30% 20%, #3F3F46 0%, #121216 100%)', emoji: '👨‍🍳', accent: '#E4E4E7' },
       { id: 'char-tophat', name: 'Gentleman Dégust.', cat: 'Personnages & Totems', bg: 'radial-gradient(circle at 30% 20%, #1E293B 0%, #090C12 100%)', emoji: '🎩', accent: '#D4AF37' },
@@ -7362,7 +7295,7 @@ Réponds directement à ${state.ownerName} en français :`
     // =========================================================================
     // 12. REAL FIREBASE AUTHENTICATION & BOOTSTRAP
     // =========================================================================
-    let authModalMode = 'login'; // 'login' | 'register' | 'forgot'
+    let authModalMode = 'login';
 
     function translateFirebaseAuthError(err) {
       const code = err?.code || '';
@@ -7744,7 +7677,6 @@ Réponds directement à ${state.ownerName} en français :`
       populateCellarSelects();
       lucide.createIcons();
 
-      // Si on lance l'app hors-ligne (ex: dans la cave) avec des données déjà en mémoire, on ouvre direct la cave !
       if (!navigator.onLine && state.wines.length > 0) {
         updateSyncBadge(false, state.pendingCloudSync ? 'Hors-ligne (sync auto)' : 'Hors-ligne (mode cave)');
         switchTab(state.activeTab);
@@ -7767,7 +7699,6 @@ Réponds directement à ${state.ownerName} en français :`
             updateSyncBadge(false, !navigator.onLine ? 'Hors-ligne (mode cave)' : 'Mode hors-ligne');
             updateOwnerUI();
             switchTab(state.activeTab);
-            // Ne bloque pas avec l'écran de connexion si on est hors-ligne avec sa cave locale
             if (navigator.onLine && !isModalOpen('auth-modal')) {
               openAuthModal('login');
             }
