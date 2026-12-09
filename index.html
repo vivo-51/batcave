@@ -629,6 +629,8 @@
               <option value="value-desc">Valeur ↓</option>
               <option value="added-desc">Ajout : récent → ancien</option>
               <option value="added-asc">Ajout : ancien → récent</option>
+              <option value="purchase-desc">Achat : récent → ancien</option>
+              <option value="purchase-asc">Achat : ancien → récent</option>
               <option value="vintage-asc">Millésime ↑</option>
               <option value="vintage-desc">Millésime ↓</option>
               <option value="name-asc">Nom A-Z</option>
@@ -828,7 +830,7 @@
             <p class="text-xs font-semibold text-gold uppercase tracking-wider">Finances (CHF)</p>
             <span id="form-price-diff" class="text-xs font-medium text-emerald-400">Différence : +0.00 CHF</span>
           </div>
-          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div>
               <label class="block text-xs text-zinc-400 mb-1">Prix d'achat unitaire</label>
               <input id="f-achat" oninput="updateFormPriceDiff()" type="number" step="0.05" min="0" class="input-dark" value="0" />
@@ -837,9 +839,55 @@
               <label class="block text-xs text-zinc-400 mb-1">Valeur marché estimée</label>
               <input id="f-valeur" oninput="updateFormPriceDiff()" type="number" step="0.05" min="0" class="input-dark" value="0" />
             </div>
-            <div class="col-span-2 sm:col-span-1">
+            <div>
               <label class="block text-xs text-zinc-400 mb-1">Quantité totale</label>
               <input id="f-qty" oninput="updateFormPriceDiff()" type="number" min="1" class="input-dark" value="1" />
+            </div>
+            <div class="relative" id="purchase-date-wrapper">
+              <label class="block text-xs text-zinc-400 mb-1">Date d'achat</label>
+              <input type="hidden" id="f-purchase-date" />
+              <div class="relative">
+                <input id="f-purchase-date-input" type="text" inputmode="numeric" autocomplete="off" placeholder="JJ.MM.AAAA" onfocus="openPurchaseCalendar()" oninput="handlePurchaseDateTyping(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();commitPurchaseDateInput();closePurchaseCalendar();}" onblur="commitPurchaseDateInput()" class="input-dark pr-9 font-mono text-xs" />
+                <button type="button" id="f-purchase-date-btn" onclick="togglePurchaseCalendar()" class="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-lg text-gold hover:bg-white/10 transition" title="Ouvrir le calendrier">
+                  <i data-lucide="calendar" class="w-4 h-4"></i>
+                </button>
+              </div>
+              <div id="purchase-calendar-popover" class="hidden absolute right-0 top-full mt-2 z-40 w-[288px] max-w-[calc(100vw-2.5rem)] rounded-2xl bg-[#141218] border border-gold/40 p-3 shadow-2xl space-y-2.5">
+                <div class="flex items-center justify-between gap-1">
+                  <button type="button" onclick="shiftPurchaseCalendarMonth(-1)" class="p-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-zinc-200 transition shrink-0" title="Mois précédent">
+                    <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                  </button>
+                  <div class="flex items-center gap-1 min-w-0">
+                    <select id="pcal-month-select" onchange="onPurchaseCalendarSelectChange()" class="bg-obsidian/90 border border-white/15 rounded-lg px-1.5 py-1 text-xs font-serif font-semibold text-gold outline-none focus:border-gold cursor-pointer">
+                      <option value="0">Janvier</option>
+                      <option value="1">Février</option>
+                      <option value="2">Mars</option>
+                      <option value="3">Avril</option>
+                      <option value="4">Mai</option>
+                      <option value="5">Juin</option>
+                      <option value="6">Juillet</option>
+                      <option value="7">Août</option>
+                      <option value="8">Septembre</option>
+                      <option value="9">Octobre</option>
+                      <option value="10">Novembre</option>
+                      <option value="11">Décembre</option>
+                    </select>
+                    <select id="pcal-year-select" onchange="onPurchaseCalendarSelectChange()" class="bg-obsidian/90 border border-white/15 rounded-lg px-1.5 py-1 text-xs font-mono font-semibold text-white outline-none focus:border-gold cursor-pointer"></select>
+                  </div>
+                  <button type="button" onclick="shiftPurchaseCalendarMonth(1)" class="p-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-zinc-200 transition shrink-0" title="Mois suivant">
+                    <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                  </button>
+                </div>
+                <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-semibold text-gold/80">
+                  <span>Lu</span><span>Ma</span><span>Me</span><span>Je</span><span>Ve</span><span>Sa</span><span>Di</span>
+                </div>
+                <div id="pcal-days-grid" class="grid grid-cols-7 gap-1 text-center text-xs"></div>
+                <div class="flex items-center justify-between gap-1.5 pt-2 border-t border-white/10 text-[11px]">
+                  <button type="button" onclick="pickQuickPurchaseDate(0)" class="px-2 py-1 rounded-lg bg-white/5 hover:bg-gold/15 text-zinc-200 hover:text-gold transition">Aujourd'hui</button>
+                  <button type="button" onclick="pickQuickPurchaseDate(-1)" class="px-2 py-1 rounded-lg bg-white/5 hover:bg-gold/15 text-zinc-200 hover:text-gold transition">Hier</button>
+                  <button type="button" onclick="clearPurchaseDate()" class="px-2 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 transition ml-auto">Effacer</button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -2501,6 +2549,114 @@
       return `${String(domaine || '').trim().toLowerCase()}|${String(millesime || '').trim()}`;
     }
 
+    function findBottlePhotoForTastingOrWish(record) {
+      if (!record) return '';
+      if (record.photo) return record.photo;
+      if (record.wineId) {
+        const live = state.wines.find(w => String(w.id) === String(record.wineId));
+        if (live?.photo) return live.photo;
+      }
+      const key = normalizeWineKey(record.domaine, record.millesime);
+      const matchLive = state.wines.find(w => normalizeWineKey(w.domaine, w.millesime) === key && w.photo);
+      if (matchLive) return matchLive.photo;
+      const matchTasting = (state.tastings || []).find(t => normalizeWineKey(t.domaine, t.millesime) === key && t.photo);
+      if (matchTasting) return matchTasting.photo;
+      const matchWish = (state.wishlist || []).find(item => normalizeWineKey(item.domaine, item.millesime) === key && item.photo);
+      if (matchWish) return matchWish.photo;
+      return '';
+    }
+
+    function openArchiveOrWishlistSheet(kind, recordId) {
+      const rec = kind === 'wishlist'
+        ? (state.wishlist || []).find(w => w.id === recordId)
+        : (state.tastings || []).find(t => t.id === recordId);
+      if (!rec) return;
+
+      const stillInStock = state.wines.find(w =>
+        (rec.wineId && String(w.id) === String(rec.wineId)) ||
+        normalizeWineKey(w.domaine, w.millesime) === normalizeWineKey(rec.domaine, rec.millesime)
+      );
+      if (stillInStock) {
+        openWineModal(stillInStock.id);
+        return;
+      }
+
+      state.activeModalWineId = null;
+      const photoSrc = findBottlePhotoForTastingOrWish(rec);
+      const ratingVal = Number(rec.rating ?? rec.lastRating ?? 0) || 0;
+      const priceRef = Number(rec.prixAchat ?? rec.prixAchatRef ?? 0) || 0;
+      const aromas = Array.isArray(rec.aromas) ? rec.aromas : [];
+      const profTags = [];
+      if (rec.profile?.body) profTags.push(rec.profile.body);
+      if (rec.profile?.structure) profTags.push(rec.profile.structure);
+      if (rec.profile?.length) profTags.push(`Longueur : ${rec.profile.length}`);
+
+      const box = document.getElementById('wine-modal-content');
+      if (!box) return;
+
+      box.innerHTML = `
+        <div class="flex flex-col sm:flex-row gap-4">
+          <div class="w-28 h-36 mx-auto sm:mx-0 rounded-2xl bg-obsidian border border-white/10 overflow-hidden flex flex-col items-center justify-center shrink-0">
+            ${photoSrc
+              ? `<img src="${photoSrc}" class="w-full h-full object-cover" alt="${escapeHtml(rec.domaine)}" />`
+              : `<i data-lucide="wine" class="w-10 h-10 text-gold/50"></i>`
+            }
+          </div>
+          <div class="flex-1 min-w-0 space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="w-3 h-3 rounded-full" style="background:${getColorDot(rec.couleur)}"></span>
+              <span class="text-xs text-zinc-400">${escapeHtml(rec.couleur || 'Vin')} ${rec.contenance ? '• ' + escapeHtml(rec.contenance) : ''}</span>
+              <span class="text-[11px] px-2.5 py-0.5 rounded-full border ${
+                kind === 'wishlist'
+                  ? 'bg-gold/15 text-gold border-gold/40'
+                  : 'bg-white/10 text-zinc-300 border-white/15'
+              }">${kind === 'wishlist' ? 'Liste de réassort' : 'Consommée'}</span>
+            </div>
+            <h2 class="font-serif text-2xl font-bold text-white leading-tight">${escapeHtml(rec.domaine)} ${rec.millesime ? `<span class="text-gold">${escapeHtml(rec.millesime)}</span>` : ''}</h2>
+            ${rec.cuvee ? `<p class="text-sm text-amber-200/90 italic">${escapeHtml(rec.cuvee)}</p>` : ''}
+            <p class="text-xs text-zinc-400">${escapeHtml(rec.appellation || '')} ${rec.region ? '• ' + escapeHtml(rec.region) : ''} ${rec.pays ? '(' + escapeHtml(rec.pays) + ')' : ''}</p>
+            ${rec.provenance ? `<p class="text-xs text-zinc-300"><strong class="text-zinc-400">Provenance :</strong> ${escapeHtml(rec.provenance)}</p>` : ''}
+            ${rec.date ? `<p class="text-xs text-zinc-400">Date : <span class="text-zinc-200 font-mono">${escapeHtml(rec.date)}</span> ${rec.companions ? '• ' + escapeHtml(rec.companions) : ''}</p>` : ''}
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 text-center">
+          <div class="rounded-xl bg-obsidian/70 border border-white/10 p-3">
+            <p class="text-[10px] uppercase text-zinc-400">Prix d'achat (référence)</p>
+            <p class="text-lg font-serif font-bold ${priceRef > 0 ? 'text-emerald-400' : 'text-zinc-400'} mt-0.5">${priceRef > 0 ? priceRef.toFixed(2) + ' CHF' : 'Non noté'}</p>
+          </div>
+          <div class="rounded-xl bg-obsidian/70 border border-gold/30 p-3">
+            <p class="text-[10px] uppercase text-gold">Note de dégustation</p>
+            <p class="text-lg text-gold mt-0.5">${ratingVal > 0 ? '★'.repeat(ratingVal) + '<span class="text-zinc-700">' + '★'.repeat(5 - ratingVal) + '</span>' : '<span class="text-xs text-zinc-400">Non notée</span>'}</p>
+          </div>
+        </div>
+
+        ${(profTags.length || aromas.length || rec.comment) ? `
+          <div class="rounded-2xl bg-obsidian/65 border border-white/10 p-4 space-y-2.5">
+            <p class="text-[11px] uppercase tracking-wider text-gold font-semibold">Notes de dégustation</p>
+            ${(profTags.length || aromas.length) ? `
+              <div class="flex flex-wrap gap-1.5">
+                ${profTags.map(pt => `<span class="px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-[11px] text-zinc-300">${escapeHtml(pt)}</span>`).join('')}
+                ${aromas.map(ar => `<span class="px-2 py-0.5 rounded-full bg-burgundy/25 border border-burgundy/40 text-[11px] text-rose-100">${escapeHtml(ar)}</span>`).join('')}
+              </div>
+            ` : ''}
+            ${rec.comment ? `<p class="text-xs text-zinc-200 italic">"${escapeHtml(rec.comment)}"</p>` : ''}
+          </div>
+        ` : ''}
+
+        <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-white/10">
+          ${kind === 'wishlist'
+            ? `<button type="button" onclick="closeWineModal(); reorderFromWishlist('${rec.id}');" class="gold-btn px-4 py-2 rounded-xl text-xs flex items-center gap-1.5"><i data-lucide="plus" class="w-3.5 h-3.5"></i> Racheter</button>`
+            : `<button type="button" onclick="closeWineModal(); openDrinkModal(null, '${rec.id}');" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs text-white">Modifier la dégustation</button>`
+          }
+          <button type="button" onclick="closeWineModal();" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-zinc-300">Fermer</button>
+        </div>
+      `;
+
+      document.getElementById('wine-modal')?.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
     function isWineInWishlist(domaine, millesime) {
       const k = normalizeWineKey(domaine, millesime);
       return (state.wishlist || []).some(item => normalizeWineKey(item.domaine, item.millesime) === k);
@@ -2514,6 +2670,8 @@
       const refPrice = Number(src.prixAchatRef ?? src.prixAchat ?? 0) || 0;
       const entry = {
         id: existingIdx >= 0 ? state.wishlist[existingIdx].id : `wish_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+        wineId: src.wineId || src.id || '',
+        photo: src.photo || findBottlePhotoForTastingOrWish(src) || '',
         domaine: src.domaine,
         cuvee: src.cuvee || '',
         millesime: src.millesime || '',
@@ -4078,6 +4236,15 @@
       });
 
       list.sort((a, b) => {
+        if (sort === 'purchase-desc' || sort === 'purchase-asc') {
+          const pa = a.dateAchat ? new Date(a.dateAchat + 'T12:00:00').getTime() : 0;
+          const pb = b.dateAchat ? new Date(b.dateAchat + 'T12:00:00').getTime() : 0;
+          if (!pa && !pb) return (orderIndexMap.get(a.id) ?? 0) - (orderIndexMap.get(b.id) ?? 0);
+          if (!pa) return 1;
+          if (!pb) return -1;
+          if (pa !== pb) return sort === 'purchase-desc' ? pb - pa : pa - pb;
+          return (orderIndexMap.get(a.id) ?? 0) - (orderIndexMap.get(b.id) ?? 0);
+        }
         if (sort === 'added-desc') {
           const ta = Number(a.addedAt) || 0;
           const tb = Number(b.addedAt) || 0;
@@ -4089,6 +4256,18 @@
           const tb = Number(b.addedAt) || 0;
           if (ta !== tb) return ta - tb;
           return (orderIndexMap.get(b.id) ?? 0) - (orderIndexMap.get(a.id) ?? 0);
+        }
+        if (sort === 'purchase-desc') {
+          const da = a.dateAchat ? new Date(a.dateAchat).getTime() : 0;
+          const db = b.dateAchat ? new Date(b.dateAchat).getTime() : 0;
+          if (da !== db) return db - da;
+          return (Number(b.addedAt) || 0) - (Number(a.addedAt) || 0);
+        }
+        if (sort === 'purchase-asc') {
+          const da = a.dateAchat ? new Date(a.dateAchat).getTime() : Number.MAX_SAFE_INTEGER;
+          const db = b.dateAchat ? new Date(b.dateAchat).getTime() : Number.MAX_SAFE_INTEGER;
+          if (da !== db) return da - db;
+          return (Number(a.addedAt) || 0) - (Number(b.addedAt) || 0);
         }
         if (sort === 'vintage-asc') return (a.millesime || 0) - (b.millesime || 0);
         if (sort === 'vintage-desc') return (b.millesime || 0) - (a.millesime || 0);
@@ -4525,6 +4704,7 @@
             ${w.cuvee ? `<p class="text-sm text-amber-200/90 italic">${escapeHtml(w.cuvee)}</p>` : ''}
             <p class="text-xs text-zinc-400">${escapeHtml(w.appellation || '')} ${w.region ? '• ' + escapeHtml(w.region) : ''} ${w.pays ? '(' + escapeHtml(w.pays) + ')' : ''}</p>
             ${w.cepages ? `<p class="text-xs text-zinc-300"><strong class="text-zinc-400">Cépages :</strong> ${escapeHtml(w.cepages)}</p>` : ''}
+            ${w.dateAchat ? `<p class="text-xs text-zinc-300"><strong class="text-zinc-400">Date d'achat :</strong> <span class="font-mono text-zinc-200">${escapeHtml(formatPurchaseDateFR(w.dateAchat))}</span></p>` : ''}
             ${w.provenanceType ? `<p class="text-xs text-zinc-300"><strong class="text-zinc-400">Provenance :</strong> ${escapeHtml(w.provenanceType)}${w.provenanceDetail ? ' — ' + escapeHtml(w.provenanceDetail) : ''}</p>` : ''}
           </div>
         </div>
@@ -4631,6 +4811,7 @@
       document.getElementById('f-achat').value = w.prixAchat || 0;
       document.getElementById('f-valeur').value = w.valeurEstimee || 0;
       document.getElementById('f-qty').value = getWineTotalQty(w);
+      setPurchaseDateValue(w.dateAchat || '');
       document.getElementById('f-prov-type').value = w.provenanceType || '';
       document.getElementById('f-prov-detail').value = w.provenanceDetail || '';
       document.getElementById('f-notes').value = w.notes || '';
@@ -4660,8 +4841,206 @@
     }
 
     // =========================================================================
-    // 8. FORM, PHOTO PROCESSING, VISUAL SLOT PICKER & PROVENANCE
+    // 8. FORM, MINI-CALENDAR, PHOTO PROCESSING, VISUAL SLOT PICKER & PROVENANCE
     // =========================================================================
+    let pcalViewYear = new Date().getFullYear();
+    let pcalViewMonth = new Date().getMonth();
+
+    function formatPurchaseDateFR(iso) {
+      if (!iso) return '';
+      const parts = String(iso).split('-');
+      if (parts.length !== 3) return iso;
+      return `${parts[2]}.${parts[1]}.${parts[0]}`;
+    }
+
+    function parseManualPurchaseDate(raw) {
+      const s = String(raw || '').trim();
+      if (!s) return '';
+      let y, m, d;
+      // Formats acceptés : JJ.MM.AAAA, JJ/MM/AAAA, JJ-MM-AAAA, AAAA-MM-JJ ou JJMMAAAA
+      const dmy = s.match(/^(\d{1,2})[.\/\-](\d{1,2})[.\/\-](\d{2,4})$/);
+      const ymd = s.match(/^(\d{4})[.\/\-](\d{1,2})[.\/\-](\d{1,2})$/);
+      const compact = s.match(/^(\d{2})(\d{2})(\d{4})$/);
+      if (dmy) {
+        d = parseInt(dmy[1], 10);
+        m = parseInt(dmy[2], 10);
+        y = parseInt(dmy[3], 10);
+        if (y < 100) y += 2000;
+      } else if (ymd) {
+        y = parseInt(ymd[1], 10);
+        m = parseInt(ymd[2], 10);
+        d = parseInt(ymd[3], 10);
+      } else if (compact) {
+        d = parseInt(compact[1], 10);
+        m = parseInt(compact[2], 10);
+        y = parseInt(compact[3], 10);
+      } else {
+        return null;
+      }
+      if (y < 1950 || y > 2099 || m < 1 || m > 12 || d < 1 || d > 31) return null;
+      const check = new Date(y, m - 1, d);
+      if (check.getFullYear() !== y || check.getMonth() !== m - 1 || check.getDate() !== d) return null;
+      return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    }
+
+    function populatePurchaseCalendarYearOptions() {
+      const yrSel = document.getElementById('pcal-year-select');
+      if (!yrSel) return;
+      const curYear = new Date().getFullYear();
+      const minY = Math.min(2000, pcalViewYear - 5);
+      const maxY = Math.max(curYear + 2, pcalViewYear + 2);
+      let opts = '';
+      for (let y = maxY; y >= minY; y--) {
+        opts += `<option value="${y}">${y}</option>`;
+      }
+      yrSel.innerHTML = opts;
+      yrSel.value = String(pcalViewYear);
+    }
+
+    function setPurchaseDateValue(iso, syncTextInput = true) {
+      const hidden = document.getElementById('f-purchase-date');
+      const inp = document.getElementById('f-purchase-date-input');
+      if (hidden) hidden.value = iso || '';
+      if (iso) {
+        if (inp && syncTextInput) inp.value = formatPurchaseDateFR(iso);
+        const d = new Date(iso + 'T12:00:00');
+        if (!isNaN(d.getTime())) {
+          pcalViewYear = d.getFullYear();
+          pcalViewMonth = d.getMonth();
+        }
+      } else if (inp && syncTextInput) {
+        inp.value = '';
+      }
+      renderPurchaseCalendar();
+    }
+
+    function handlePurchaseDateTyping(val) {
+      const trimmed = String(val || '').trim();
+      if (!trimmed) {
+        setPurchaseDateValue('', false);
+        return;
+      }
+      const parsedIso = parseManualPurchaseDate(trimmed);
+      if (parsedIso) {
+        setPurchaseDateValue(parsedIso, false);
+      }
+    }
+
+    function commitPurchaseDateInput() {
+      const inp = document.getElementById('f-purchase-date-input');
+      if (!inp) return;
+      const trimmed = inp.value.trim();
+      if (!trimmed) {
+        setPurchaseDateValue('', true);
+        return;
+      }
+      const parsedIso = parseManualPurchaseDate(trimmed);
+      if (parsedIso) {
+        setPurchaseDateValue(parsedIso, true);
+      } else {
+        // Restaure la dernière date valide si la saisie est incomplète
+        const prev = document.getElementById('f-purchase-date')?.value || '';
+        inp.value = prev ? formatPurchaseDateFR(prev) : '';
+      }
+    }
+
+    function openPurchaseCalendar() {
+      const pop = document.getElementById('purchase-calendar-popover');
+      if (!pop) return;
+      const cur = document.getElementById('f-purchase-date')?.value;
+      const base = cur ? new Date(cur + 'T12:00:00') : new Date();
+      if (!isNaN(base.getTime())) {
+        pcalViewYear = base.getFullYear();
+        pcalViewMonth = base.getMonth();
+      }
+      renderPurchaseCalendar();
+      pop.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function togglePurchaseCalendar() {
+      const pop = document.getElementById('purchase-calendar-popover');
+      if (!pop) return;
+      if (pop.classList.contains('hidden')) openPurchaseCalendar();
+      else closePurchaseCalendar();
+    }
+
+    function closePurchaseCalendar() {
+      document.getElementById('purchase-calendar-popover')?.classList.add('hidden');
+    }
+
+    function onPurchaseCalendarSelectChange() {
+      const mSel = document.getElementById('pcal-month-select');
+      const ySel = document.getElementById('pcal-year-select');
+      if (mSel) pcalViewMonth = parseInt(mSel.value, 10) || 0;
+      if (ySel) pcalViewYear = parseInt(ySel.value, 10) || new Date().getFullYear();
+      renderPurchaseCalendar();
+    }
+
+    function shiftPurchaseCalendarMonth(delta) {
+      const d = new Date(pcalViewYear, pcalViewMonth + delta, 1);
+      pcalViewYear = d.getFullYear();
+      pcalViewMonth = d.getMonth();
+      renderPurchaseCalendar();
+    }
+
+    function selectPurchaseCalendarDay(iso) {
+      setPurchaseDateValue(iso, true);
+      closePurchaseCalendar();
+    }
+
+    function pickQuickPurchaseDate(offsetDays) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      selectPurchaseCalendarDay(iso);
+    }
+
+    function clearPurchaseDate() {
+      setPurchaseDateValue('', true);
+      closePurchaseCalendar();
+    }
+
+    function renderPurchaseCalendar() {
+      const mSel = document.getElementById('pcal-month-select');
+      const gridEl = document.getElementById('pcal-days-grid');
+      if (!gridEl) return;
+
+      if (mSel) mSel.value = String(pcalViewMonth);
+      populatePurchaseCalendarYearOptions();
+
+      const firstDay = new Date(pcalViewYear, pcalViewMonth, 1);
+      const startOffset = (firstDay.getDay() + 6) % 7; // Lundi = 0
+      const daysInMonth = new Date(pcalViewYear, pcalViewMonth + 1, 0).getDate();
+      const selectedIso = document.getElementById('f-purchase-date')?.value || '';
+      const now = new Date();
+      const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+      let cells = '';
+      for (let i = 0; i < startOffset; i++) {
+        cells += `<span></span>`;
+      }
+      for (let day = 1; day <= daysInMonth; day++) {
+        const iso = `${pcalViewYear}-${String(pcalViewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const isSelected = iso === selectedIso;
+        const isToday = iso === todayIso;
+        const cls = isSelected
+          ? 'bg-gold text-obsidian font-bold shadow'
+          : isToday
+            ? 'border border-gold/70 text-gold font-semibold hover:bg-gold/15'
+            : 'text-zinc-200 hover:bg-white/10';
+        cells += `<button type="button" onclick="selectPurchaseCalendarDay('${iso}')" class="h-7 rounded-lg text-[11px] font-mono transition ${cls}">${day}</button>`;
+      }
+      gridEl.innerHTML = cells;
+    }
+
+    document.addEventListener('click', (e) => {
+      const wrap = document.getElementById('purchase-date-wrapper');
+      if (wrap && !wrap.contains(e.target)) {
+        closePurchaseCalendar();
+      }
+    });
+
     function resetWineForm() {
       document.getElementById('wine-form')?.reset();
       document.getElementById('form-id').value = '';
@@ -4670,6 +5049,8 @@
       document.getElementById('f-pays').value = 'FR';
       document.getElementById('f-contenance').value = '75 cl';
       document.getElementById('f-qty').value = 1;
+      setPurchaseDateValue('');
+      closePurchaseCalendar();
       state.rawFormPhoto = '';
       state.rawFormPhotoHiRes = '';
       state.pendingAiMeta = null;
@@ -4883,6 +5264,7 @@
         cepages: document.getElementById('f-cepages').value.trim(),
         prixAchat: parseFloat(document.getElementById('f-achat').value) || 0,
         valeurEstimee: parseFloat(document.getElementById('f-valeur').value) || 0,
+        dateAchat: document.getElementById('f-purchase-date')?.value || '',
         quantite: newQty,
         placements,
         provenanceType: provType,
@@ -6379,6 +6761,7 @@ Réponds directement à ${state.ownerName} en français :`
       const tastingRecord = {
         id: String(Date.now()),
         wineId: w.id,
+        photo: w.photo || '',
         date: new Date().toLocaleDateString('fr-CH'),
         isoDate: getCurrentMonthKey() + '-' + String(new Date().getDate()).padStart(2, '0'),
         timestamp: Date.now(),
@@ -6634,19 +7017,23 @@ Réponds directement à ${state.ownerName} en français :`
           if (t.profile?.length) profTags.push(`Longueur : ${t.profile.length}`);
           const purchaseVal = Number(t.prixAchat) || 0;
           const inWish = isWineInWishlist(t.domaine, t.millesime);
+          const thumbUrl = findBottlePhotoForTastingOrWish(t);
 
-          return `<div class="glass-card rounded-2xl p-4 space-y-2.5 border-white/10">
+          return `<div onclick="openArchiveOrWishlistSheet('archive', '${t.id}')" class="glass-card rounded-2xl p-4 space-y-2.5 border-white/10 hover:border-gold/40 transition cursor-pointer">
             <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
-              <div class="space-y-1 min-w-0">
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${getColorDot(t.couleur)}"></span>
-                  <h3 class="font-serif font-bold text-white">${escapeHtml(t.domaine)} ${t.cuvee ? '— ' + escapeHtml(t.cuvee) : ''} <span class="text-gold font-mono">${escapeHtml(t.millesime || '')}</span></h3>
-                  ${purchaseVal > 0 ? `<span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-zinc-300">Payé : ${purchaseVal.toFixed(2)} CHF</span>` : ''}
-                  ${t.provenance ? `<span class="text-[10px] text-zinc-400">(${escapeHtml(t.provenance)})</span>` : ''}
+              <div class="flex items-start gap-3 min-w-0">
+                ${thumbUrl ? `<img src="${thumbUrl}" class="w-10 h-14 rounded-lg object-cover border border-white/10 shrink-0" alt="" />` : ''}
+                <div class="space-y-1 min-w-0">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${getColorDot(t.couleur)}"></span>
+                    <h3 class="font-serif font-bold text-white">${escapeHtml(t.domaine)} ${t.cuvee ? '— ' + escapeHtml(t.cuvee) : ''} <span class="text-gold font-mono">${escapeHtml(t.millesime || '')}</span></h3>
+                    ${purchaseVal > 0 ? `<span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-zinc-300">Payé : ${purchaseVal.toFixed(2)} CHF</span>` : ''}
+                    ${t.provenance ? `<span class="text-[10px] text-zinc-400">(${escapeHtml(t.provenance)})</span>` : ''}
+                  </div>
+                  <p class="text-xs text-zinc-400">Bu le ${escapeHtml(t.date || '')} ${t.companions ? '• ' + escapeHtml(t.companions) : ''}</p>
                 </div>
-                <p class="text-xs text-zinc-400">Bu le ${escapeHtml(t.date || '')} ${t.companions ? '• ' + escapeHtml(t.companions) : ''}</p>
               </div>
-              <div class="flex items-center gap-2 shrink-0">
+              <div class="flex items-center gap-2 shrink-0" onclick="event.stopPropagation();">
                 <span class="text-gold text-sm">${'★'.repeat(t.rating || 0)}<span class="text-zinc-700">${'★'.repeat(Math.max(0, 5 - (t.rating || 0)))}</span></span>
                 <button type="button" onclick="openDrinkModal(null, '${t.id}')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-[11px] text-zinc-300 transition">Modifier</button>
               </div>
@@ -6659,7 +7046,7 @@ Réponds directement à ${state.ownerName} en français :`
 
             ${t.comment ? `<p class="text-xs text-zinc-200 italic">"${escapeHtml(t.comment)}"</p>` : ''}
 
-            <div class="pt-1 flex items-center justify-end gap-2 text-[11px]">
+            <div class="pt-1 flex items-center justify-end gap-2 text-[11px]" onclick="event.stopPropagation();">
               ${inWish
                 ? `<span class="text-gold font-medium">♥ Dans le réassort</span>`
                 : `<button type="button" onclick="addTastingToWishlist('${t.id}')" class="text-zinc-400 hover:text-gold transition">+ Ajouter au réassort</button>`
@@ -6692,25 +7079,31 @@ Réponds directement à ${state.ownerName} en français :`
           wishBox.innerHTML = `<div class="glass-card rounded-2xl p-10 text-center text-zinc-400 text-sm">Ta liste de réassort est vide. Coche « Ajouter à ma liste d'envies / Réassort » lorsque tu bois une bouteille !</div>`;
           return;
         }
-        wishBox.innerHTML = wishList.map(w => `
-          <div class="glass-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-gold/20">
-            <div class="space-y-1 min-w-0">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${getColorDot(w.couleur)}"></span>
-                <h3 class="font-serif font-bold text-white truncate">${escapeHtml(w.domaine)} ${w.cuvee ? '— ' + escapeHtml(w.cuvee) : ''} <span class="text-gold font-mono">${escapeHtml(w.millesime || '')}</span></h3>
+        wishBox.innerHTML = wishList.map(w => {
+          const thumbUrl = findBottlePhotoForTastingOrWish(w);
+          return `
+          <div onclick="openArchiveOrWishlistSheet('wishlist', '${w.id}')" class="glass-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-gold/20 hover:border-gold/50 transition cursor-pointer">
+            <div class="flex items-center gap-3 min-w-0">
+              ${thumbUrl ? `<img src="${thumbUrl}" class="w-10 h-14 rounded-lg object-cover border border-white/10 shrink-0" alt="" />` : ''}
+              <div class="space-y-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${getColorDot(w.couleur)}"></span>
+                  <h3 class="font-serif font-bold text-white truncate">${escapeHtml(w.domaine)} ${w.cuvee ? '— ' + escapeHtml(w.cuvee) : ''} <span class="text-gold font-mono">${escapeHtml(w.millesime || '')}</span></h3>
+                </div>
+                <p class="text-xs text-zinc-400">
+                  ${w.prixAchatRef > 0 ? `<strong class="text-emerald-400">Prix payé : ${Number(w.prixAchatRef).toFixed(2)} CHF</strong>` : 'Prix d’achat non noté'}
+                  ${w.provenance ? ` • ${escapeHtml(w.provenance)}` : ''}
+                  ${w.lastRating > 0 ? ` • Note : ${'★'.repeat(w.lastRating)}` : ''}
+                </p>
               </div>
-              <p class="text-xs text-zinc-400">
-                ${w.prixAchatRef > 0 ? `<strong class="text-emerald-400">Prix payé : ${Number(w.prixAchatRef).toFixed(2)} CHF</strong>` : 'Prix d’achat non noté'}
-                ${w.provenance ? ` • ${escapeHtml(w.provenance)}` : ''}
-                ${w.lastRating > 0 ? ` • Note : ${'★'.repeat(w.lastRating)}` : ''}
-              </p>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
+            <div class="flex items-center gap-2 shrink-0" onclick="event.stopPropagation();">
               <button type="button" onclick="reorderFromWishlist('${w.id}')" class="gold-btn px-3.5 py-2 rounded-xl text-xs flex items-center gap-1"><i data-lucide="plus" class="w-3.5 h-3.5"></i> Racheter</button>
               <button type="button" onclick="toggleWishlistItemById('${w.id}')" class="px-3 py-2 rounded-xl bg-white/5 hover:bg-rose-500/20 text-xs text-zinc-400 hover:text-rose-300 transition">Retirer</button>
             </div>
           </div>
-        `).join('');
+        `;
+        }).join('');
       }
 
       lucide.createIcons();
