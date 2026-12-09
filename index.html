@@ -28,10 +28,10 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
-  <!-- Leaflet Interactive Map (Étape 3) -->
+  <!-- Leaflet Interactive Map -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <!-- Chart.js (Étape 3) -->
+  <!-- Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 
   <script>
@@ -147,7 +147,7 @@
       --btn-text: #FFFFFF;
     }
 
-- { -webkit-tap-highlight-color: transparent; }
+    *, *::before, *::after { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
     html, body {
       background-color: var(--bg-obsidian);
       color: var(--text-main);
@@ -189,18 +189,14 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-    /* Light-theme refined overrides (Classique Ivoire & Ardoise & Cuivre) */
+    /* Light-theme refined overrides */
     html[data-theme-mode="light"] .glass-card {
       box-shadow: 0 8px 28px rgba(24, 24, 27, 0.06);
     }
-    html[data-theme-mode="light"] .text-white {
-      color: var(--text-main) !important;
-    }
+    html[data-theme-mode="light"] .text-white { color: var(--text-main) !important; }
     html[data-theme-mode="light"] .gold-btn,
     html[data-theme-mode="light"] .gold-btn *,
-    html[data-theme-mode="light"] .bg-burgundy {
-      color: #FFFFFF !important;
-    }
+    html[data-theme-mode="light"] .bg-burgundy { color: #FFFFFF !important; }
     html[data-theme-mode="light"] .text-zinc-200 { color: #27272A !important; }
     html[data-theme-mode="light"] .text-zinc-300 { color: #3F3F46 !important; }
     html[data-theme-mode="light"] .text-zinc-400 { color: #52525B !important; }
@@ -228,6 +224,7 @@
     html[data-theme-mode="light"] .border-white\/15 { border-color: rgba(24, 24, 27, 0.16) !important; }
     html[data-theme-mode="light"] .divide-white\/8 > :not([hidden]) ~ :not([hidden]) { border-color: rgba(24, 24, 27, 0.09) !important; }
     html[data-theme-mode="light"] .bg-black\/80 { background-color: rgba(15, 23, 42, 0.48) !important; }
+    html[data-theme-mode="light"] .bg-black\/82 { background-color: rgba(15, 23, 42, 0.52) !important; }
     html[data-theme-mode="light"] .bg-black\/85 { background-color: rgba(15, 23, 42, 0.56) !important; }
     html[data-theme-mode="light"] .bg-black\/88 { background-color: rgba(15, 23, 42, 0.62) !important; }
     html[data-theme-mode="light"] #view-3d-wrapper {
@@ -422,10 +419,29 @@
   <!-- ==================== MAIN CONTENT ==================== -->
   <main class="flex-1 min-w-0 px-3.5 pt-3.5 md:p-7 max-w-7xl mx-auto w-full safe-pb">
 
+    <!-- TASTING REMINDER BANNER -->
+    <div id="tasting-reminder-banner" class="hidden mb-4 glass-card rounded-2xl p-3.5 border-gold/45 bg-gold/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gold/20 border border-gold/40 text-gold flex items-center justify-center shrink-0">
+          <i data-lucide="bell-ring" class="w-4 h-4"></i>
+        </div>
+        <div class="min-w-0">
+          <p id="tasting-reminder-title" class="text-xs sm:text-sm font-serif font-bold text-white truncate">Rappel de dégustation</p>
+          <p id="tasting-reminder-sub" class="text-[11px] text-amber-200/90 truncate"></p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-reminder-snooze" type="button" onclick="snoozeDueReminder(24)" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs text-zinc-200 transition">+24h</button>
+        <button id="btn-reminder-rate" type="button" onclick="openDueReminderModal()" class="gold-btn px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-1.5">
+          <i data-lucide="star" class="w-3.5 h-3.5"></i> Noter maintenant
+        </button>
+      </div>
+    </div>
+
     <!-- KPI SUMMARY BAR -->
     <section id="kpi-bar" class="grid grid-cols-2 lg:grid-cols-4 gap-2 md:gap-3 mb-4 md:mb-6">
       <div class="glass-card rounded-xl md:rounded-2xl p-3 md:p-4">
-        <p class="text-[10px] md-[11px] uppercase tracking-wider text-zinc-400">Bouteilles</p>
+        <p class="text-[10px] md:text-[11px] uppercase tracking-wider text-zinc-400">Bouteilles</p>
         <div class="flex items-baseline gap-1.5 md:gap-2 mt-0.5 md:mt-1">
           <span id="kpi-bottles" class="text-xl md:text-2xl font-serif font-bold text-white">0</span>
           <span id="kpi-refs" class="text-[11px] md:text-xs text-zinc-400">0 réf.</span>
@@ -494,9 +510,31 @@
         </div>
       </div>
 
+      <!-- VinLocate 3D — Éclairage sélectif façon cave de palace -->
+      <div id="vinlocate-bar" class="glass-card rounded-2xl p-3 space-y-2.5 border-white/10">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+          <div class="relative flex-1">
+            <i data-lucide="flashlight" class="w-3.5 h-3.5 text-gold absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="vinlocate-input" type="text" oninput="onVinLocateSearchInput(this.value)" class="input-dark pl-9 py-1.5 text-xs" placeholder="VinLocate 3D : illuminer un domaine, cépage, région, millésime..." />
+          </div>
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+            <button data-vl="apogee" onclick="setVinLocatePreset('apogee')" class="vl-pill shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-medium border border-white/10 text-zinc-300 hover:border-gold/40 transition">✨ Apogée</button>
+            <button data-vl="Rouge" onclick="setVinLocatePreset('Rouge')" class="vl-pill shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-medium border border-white/10 text-zinc-300 hover:border-gold/40 transition">Rouge</button>
+            <button data-vl="Blanc" onclick="setVinLocatePreset('Blanc')" class="vl-pill shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-medium border border-white/10 text-zinc-300 hover:border-gold/40 transition">Blanc</button>
+            <button data-vl="Effervescent" onclick="setVinLocatePreset('Effervescent')" class="vl-pill shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-medium border border-white/10 text-zinc-300 hover:border-gold/40 transition">Bulles</button>
+            <button data-vl="under20" onclick="setVinLocatePreset('under20')" class="vl-pill shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-medium border border-white/10 text-zinc-300 hover:border-gold/40 transition">&lt; 20 CHF</button>
+            <span id="vinlocate-count" class="hidden shrink-0 px-2.5 py-1 rounded-full bg-gold/15 border border-gold/40 text-[11px] font-mono text-gold"></span>
+            <button id="vinlocate-clear" onclick="clearVinLocate()" class="hidden shrink-0 p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-zinc-200 transition" title="Rallumer toute la cave">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
       <!-- 3D Viewport -->
       <div id="view-3d-wrapper" class="relative glass-card rounded-2xl overflow-hidden border border-white/10 h-[56dvh] min-h-[360px] md:h-[64vh] md:min-h-[440px]">
         <div id="three-container" class="w-full h-full cursor-grab active:cursor-grabbing"></div>
+        <div id="three-vignette" class="pointer-events-none absolute inset-0 transition-opacity duration-500 opacity-0" style="background: radial-gradient(circle at center, transparent 42%, rgba(4,3,6,0.68) 100%);"></div>
 
         <!-- Hover / Mobile Tap Interactive HUD -->
         <div id="three-hud-hover" class="hidden absolute top-3 left-3 right-3 sm:right-auto bg-obsidian/92 backdrop-blur-md border border-gold/40 rounded-xl px-3.5 py-2.5 shadow-2xl sm:max-w-sm flex items-center justify-between gap-3 z-10">
@@ -610,7 +648,6 @@
 
     <!-- ==================== TAB 3: SCANNER & ADD FORM ==================== -->
     <section id="tab-scanner" class="tab-panel hidden max-w-3xl mx-auto space-y-5">
-      <!-- AI Scan Banner -->
       <div class="glass-card rounded-2xl p-4 sm:p-5 border-gold/25 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
           <div>
@@ -631,7 +668,6 @@
           </div>
         </div>
 
-        <!-- Text Auto-Fill Search Bar -->
         <div class="pt-3 border-t border-white/10 flex flex-col sm:flex-row gap-2">
           <div class="relative flex-1">
             <i data-lucide="search" class="w-4 h-4 text-gold/80 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
@@ -648,6 +684,47 @@
         </div>
       </div>
 
+      <!-- Batch Invoice / Order AI Importer -->
+      <div id="invoice-scanner-card" class="glass-card rounded-2xl p-4 sm:p-5 border-white/10 space-y-3.5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="font-serif text-lg font-bold text-white flex items-center gap-2">
+              <i data-lucide="receipt" class="w-4 h-4 text-gold"></i> Import Facture / Commande en lot (IA)
+            </h3>
+            <p class="text-xs text-zinc-400 mt-0.5">Photographie une facture (QoQa, Qwine, Moevenpick, domaine…) ou colle le texte de ta confirmation pour importer tout le carton en 1 clic.</p>
+          </div>
+          <label class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-gold/30 text-xs text-gold font-medium cursor-pointer flex items-center justify-center gap-1.5 shrink-0 transition">
+            <i data-lucide="camera" class="w-4 h-4"></i> Photo Facture
+            <input type="file" accept="image/*" class="hidden" onchange="handleInvoiceImageUpload(event)" />
+          </label>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2">
+          <textarea id="invoice-text-input" rows="2" class="input-dark flex-1 text-xs" placeholder="Ou colle ici le texte de ton e-mail de commande (domaines, quantités, prix CHF)..."></textarea>
+          <button type="button" id="btn-parse-invoice" onclick="analyzeInvoiceWithAI()" class="gold-btn px-4 py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 shrink-0 sm:self-end">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Extraire la commande
+          </button>
+        </div>
+
+        <div id="invoice-status" class="hidden text-xs text-gold bg-gold/10 border border-gold/30 rounded-xl px-3.5 py-2.5 flex items-center gap-2">
+          <i data-lucide="loader-2" class="w-4 h-4 animate-spin shrink-0"></i>
+          <span id="invoice-status-text">Lecture de la facture par Gemini...</span>
+        </div>
+
+        <div id="invoice-drafts-wrap" class="hidden space-y-3 pt-2 border-t border-white/10">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span id="invoice-drafts-summary" class="text-gold font-semibold"></span>
+            <button type="button" onclick="clearInvoiceDrafts()" class="text-zinc-400 hover:text-white">Effacer</button>
+          </div>
+          <div id="invoice-drafts-list" class="space-y-2 max-h-80 overflow-y-auto pr-1"></div>
+          <div class="flex justify-end pt-1">
+            <button type="button" onclick="importSelectedInvoiceDrafts()" class="gold-btn px-5 py-2.5 rounded-xl text-xs flex items-center gap-1.5">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i> Importer les vins cochés
+            </button>
+          </div>
+        </div>
+      </div>
+
       <!-- Complete Wine Form -->
       <form id="wine-form" onsubmit="saveWineFromForm(event)" class="glass-card rounded-2xl p-4 sm:p-5 space-y-5">
         <input type="hidden" id="form-id" />
@@ -656,7 +733,6 @@
           <button type="button" onclick="resetWineForm()" class="text-xs text-zinc-400 hover:text-white">Réinitialiser</button>
         </div>
 
-        <!-- Photo preview + AI Photo Finder + Google image search -->
         <div class="flex flex-col sm:flex-row items-center gap-4 p-3.5 rounded-xl bg-obsidian/60 border border-white/10">
           <div id="form-photo-preview" class="w-24 h-32 rounded-xl bg-cellar border border-white/10 overflow-hidden flex items-center justify-center shrink-0">
             <i data-lucide="wine" class="w-8 h-8 text-zinc-600"></i>
@@ -683,7 +759,6 @@
           </div>
         </div>
 
-        <!-- Identity -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
             <label class="block text-xs text-zinc-400 mb-1">Château / Domaine *</label>
@@ -748,7 +823,6 @@
           <input id="f-cepages" type="text" class="input-dark" placeholder="ex: Merlot 60%, Cabernet Sauvignon 40%" />
         </div>
 
-        <!-- Financial Block (Purchase vs Market) -->
         <div class="p-4 rounded-xl bg-obsidian/70 border border-gold/25 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <p class="text-xs font-semibold text-gold uppercase tracking-wider">Finances (CHF)</p>
@@ -770,7 +844,6 @@
           </div>
         </div>
 
-        <!-- Multi-Cellar Placements (Interactive Visual Picker) -->
         <div class="p-4 rounded-xl bg-obsidian/70 border border-white/10 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <p class="text-xs font-semibold text-white uppercase tracking-wider">Emplacements en cave</p>
@@ -781,7 +854,6 @@
           <div id="form-picker-grid" class="space-y-1.5 overflow-x-auto"></div>
         </div>
 
-        <!-- Optional Smart Provenance -->
         <div class="p-4 rounded-xl bg-obsidian/70 border border-white/10 space-y-3">
           <p class="text-xs font-semibold text-zinc-300 uppercase tracking-wider">Lieu d'achat / Provenance <span class="text-zinc-500 font-normal normal-case">(optionnel)</span></p>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -848,19 +920,87 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 5: TASTINGS JOURNAL ==================== -->
-    <section id="tab-tastings" class="tab-panel hidden max-w-4xl mx-auto space-y-4">
-      <div class="flex items-center justify-between">
+    <!-- ==================== TAB 5: TASTINGS JOURNAL, ARCHIVES & WISHLIST ==================== -->
+    <section id="tab-tastings" class="tab-panel hidden max-w-5xl mx-auto space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="font-serif text-2xl font-bold text-white">Journal de dégustation</h2>
-          <p class="text-xs text-zinc-400">Historique des bouteilles bues, notes et souvenirs</p>
+          <h2 class="font-serif text-2xl font-bold text-white">Dégustations &amp; Consommation</h2>
+          <p class="text-xs text-zinc-400">Archives des vins bus, prix d'achat de référence, rappels et liste de réassort</p>
         </div>
-        <span id="tastings-count" class="text-xs px-3 py-1 rounded-full bg-white/5 border border-white/10 text-gold">0 bues</span>
+        <div class="bg-cellar border border-white/10 rounded-xl p-1 flex text-xs">
+          <button id="subtab-btn-journal" onclick="switchTastingsSubTab('journal')" class="px-3 py-1.5 rounded-lg font-medium transition">Archives (<span id="tastings-count-num">0</span>)</button>
+          <button id="subtab-btn-reminders" onclick="switchTastingsSubTab('reminders')" class="px-3 py-1.5 rounded-lg font-medium transition flex items-center gap-1.5">À noter <span id="reminders-badge-num" class="hidden px-1.5 py-0.2 rounded-full bg-amber-400/20 text-amber-300 text-[10px] font-mono">0</span></button>
+          <button id="subtab-btn-wishlist" onclick="switchTastingsSubTab('wishlist')" class="px-3 py-1.5 rounded-lg font-medium transition">Réassort (<span id="wishlist-count-num">0</span>)</button>
+        </div>
       </div>
-      <div id="tastings-list" class="space-y-3"></div>
+
+      <div id="tastings-sub-journal" class="space-y-4">
+        <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-4 border-gold/20">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center sm:text-left">
+            <div class="rounded-xl bg-obsidian/70 border border-white/10 p-3">
+              <p class="text-[10px] uppercase tracking-wider text-zinc-400">Vins bus</p>
+              <p id="cons-kpi-total" class="text-xl font-serif font-bold text-white mt-0.5">0 btl</p>
+            </div>
+            <div class="rounded-xl bg-obsidian/70 border border-white/10 p-3">
+              <p class="text-[10px] uppercase tracking-wider text-zinc-400">Ce mois-ci</p>
+              <p id="cons-kpi-month" class="text-xl font-serif font-bold text-gold mt-0.5">0 btl</p>
+            </div>
+            <div class="rounded-xl bg-obsidian/70 border border-white/10 p-3">
+              <p class="text-[10px] uppercase tracking-wider text-zinc-400">Budget bu (achat)</p>
+              <p id="cons-kpi-spent" class="text-lg font-serif font-bold text-zinc-200 mt-0.5">0 CHF</p>
+            </div>
+            <div class="rounded-xl bg-obsidian/70 border border-white/10 p-3">
+              <p class="text-[10px] uppercase tracking-wider text-zinc-400">Note moyenne</p>
+              <p id="cons-kpi-avg" class="text-xl font-serif font-bold text-amber-300 mt-0.5">—</p>
+            </div>
+          </div>
+
+          <div class="space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-xs font-semibold text-gold uppercase tracking-wider flex items-center gap-1.5">
+                <i data-lucide="bar-chart-2" class="w-3.5 h-3.5"></i> Ma consommation
+              </h3>
+              <div id="cons-period-pills" class="bg-obsidian/80 border border-white/10 rounded-xl p-0.5 flex text-[11px]">
+                <button data-cperiod="week" onclick="setTastingConsPeriod('week')" class="px-2.5 py-1 rounded-lg font-medium transition">Semaine</button>
+                <button data-cperiod="month" onclick="setTastingConsPeriod('month')" class="px-2.5 py-1 rounded-lg font-medium transition">Mois</button>
+                <button data-cperiod="year" onclick="setTastingConsPeriod('year')" class="px-2.5 py-1 rounded-lg font-medium transition">Année</button>
+              </div>
+            </div>
+            <div class="h-44 w-full">
+              <canvas id="chart-consumption"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="tastings-search" oninput="renderTastings()" type="text" class="input-dark pl-10 py-2 text-xs" placeholder="Rechercher un vin bu (domaine, arôme, lieu d'achat, millésime)..." />
+          </div>
+          <select id="tastings-filter" onchange="renderTastings()" class="input-dark sm:w-44 py-2 text-xs">
+            <option value="all">Tous les vins bus</option>
+            <option value="top">Coups de cœur (4★+)</option>
+            <option value="pending">En attente de note</option>
+          </select>
+        </div>
+
+        <span id="tastings-count" class="hidden"></span>
+        <div id="tastings-list" class="space-y-3"></div>
+      </div>
+
+      <div id="tastings-sub-reminders" class="hidden space-y-3">
+        <div id="reminders-list" class="space-y-3"></div>
+      </div>
+
+      <div id="tastings-sub-wishlist" class="hidden space-y-3">
+        <div class="glass-card rounded-2xl p-4 border-gold/20 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-300">
+          <span>Compare tes <strong class="text-gold">prix d'achat de référence</strong> en un coup d'œil quand tu vois une promo (QoQa, Qwine, caviste).</span>
+        </div>
+        <div id="wishlist-list" class="space-y-3"></div>
+      </div>
     </section>
 
-    <!-- ==================== TAB 6: ENRICHED STATS (ÉTAPE 3) ==================== -->
+    <!-- ==================== TAB 6: ENRICHED STATS ==================== -->
     <section id="tab-stats" class="tab-panel hidden space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -869,7 +1009,6 @@
         </div>
       </div>
 
-      <!-- 1. Valeur de ma cave + Historique mensuel empilé -->
       <div class="glass-card rounded-2xl p-5 space-y-4 border-gold/20">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h3 class="text-sm font-semibold text-gold uppercase tracking-wider flex items-center gap-2">
@@ -902,7 +1041,6 @@
         </div>
       </div>
 
-      <!-- 2. Carte interactive Leaflet par régions viticoles -->
       <div class="glass-card rounded-2xl p-5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -918,7 +1056,6 @@
         <div id="stats-wine-map" class="w-full h-72 sm:h-80 rounded-2xl overflow-hidden border border-white/10 z-0"></div>
       </div>
 
-      <!-- 3. Évolution du stock + Entrées & Sorties -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div class="glass-card rounded-2xl p-5 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -956,7 +1093,6 @@
         </div>
       </div>
 
-      <!-- 4. Calendrier de garde ("À boire en priorité") + Mes dernières entrées -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div class="glass-card rounded-2xl p-5 space-y-3 border-amber-400/20">
           <div class="flex items-center justify-between gap-2">
@@ -979,7 +1115,6 @@
         </div>
       </div>
 
-      <!-- 5. Répartitions classiques -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div class="glass-card rounded-2xl p-5 space-y-3">
           <h3 class="text-sm font-semibold text-gold uppercase tracking-wider">Répartition par robe</h3>
@@ -1000,7 +1135,7 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 6B: GUEST WINE MENU (ÉTAPE 4) ==================== -->
+    <!-- ==================== TAB 6B: GUEST WINE MENU ==================== -->
     <section id="tab-guestmenu" class="tab-panel hidden max-w-4xl mx-auto space-y-5">
       <div class="glass-card rounded-3xl p-6 sm:p-8 text-center border-gold/30 relative overflow-hidden">
         <div class="flex flex-col items-center space-y-2">
@@ -1016,7 +1151,6 @@
         </div>
       </div>
 
-      <!-- Guest Menu Filters (No prices anywhere) -->
       <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
         <div id="guest-color-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
           <button data-color="" onclick="setGuestMenuColor('')" class="px-3.5 py-1.5 rounded-full text-xs font-medium transition">Toutes les robes</button>
@@ -1031,7 +1165,6 @@
         </div>
       </div>
 
-      <!-- Menu Sections -->
       <div id="guest-menu-sections" class="space-y-6"></div>
     </section>
 
@@ -1039,7 +1172,6 @@
     <section id="tab-settings" class="tab-panel hidden max-w-3xl mx-auto space-y-5">
       <h2 class="font-serif text-2xl font-bold text-white">Paramètres</h2>
 
-      <!-- Owner & Account -->
       <div class="glass-card rounded-2xl p-5 space-y-4">
         <h3 class="font-serif text-lg font-semibold text-white flex items-center gap-2">
           <i data-lucide="user" class="w-4 h-4 text-gold"></i> Propriétaire de la cave
@@ -1071,7 +1203,6 @@
         </div>
       </div>
 
-      <!-- Theme Customization (Étape 5) -->
       <div class="glass-card rounded-2xl p-5 space-y-4 border-gold/25">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -1085,7 +1216,6 @@
         <div id="settings-themes-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
       </div>
 
-      <!-- Gemini API Key -->
       <div class="glass-card rounded-2xl p-5 space-y-3">
         <h3 class="font-serif text-lg font-semibold text-white flex items-center gap-2">
           <i data-lucide="key" class="w-4 h-4 text-gold"></i> Clé API Gemini (IA)
@@ -1097,7 +1227,6 @@
         </div>
       </div>
 
-      <!-- Global AI Cellar Sync -->
       <div class="glass-card rounded-2xl p-5 space-y-3.5 border-gold/25">
         <div class="flex items-start justify-between gap-3">
           <div>
@@ -1136,7 +1265,6 @@
         </div>
       </div>
 
-      <!-- Custom Cellars Manager -->
       <div class="glass-card rounded-2xl p-5 space-y-4">
         <h3 class="font-serif text-lg font-semibold text-white flex items-center gap-2">
           <i data-lucide="grid" class="w-4 h-4 text-gold"></i> Mes caves & dimensions 3D
@@ -1150,7 +1278,6 @@
         <button onclick="addCustomCellar()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs text-gold font-medium">+ Ajouter cette cave</button>
       </div>
 
-      <!-- Private Import & Backup -->
       <div class="glass-card rounded-2xl p-5 space-y-4">
         <h3 class="font-serif text-lg font-semibold text-white flex items-center gap-2">
           <i data-lucide="database" class="w-4 h-4 text-gold"></i> Sauvegarde & Import privé
@@ -1210,35 +1337,94 @@
     </div>
   </div>
 
-  <!-- ==================== DRINK / TASTING MODAL ==================== -->
-  <div id="drink-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="glass-card rounded-3xl max-w-md w-full p-6 space-y-4 border-gold/30 relative">
+  <!-- ==================== DRINK / TASTING MODAL (SOMMELIER PRO) ==================== -->
+  <div id="drink-modal" class="hidden fixed inset-0 z-50 bg-black/82 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="glass-card rounded-3xl max-w-2xl w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 space-y-4 border-gold/30 relative my-auto">
       <button onclick="requestCloseModal('drink-modal')" class="absolute top-4 right-4 p-1.5 rounded-full bg-white/5 hover:bg-white/15 text-zinc-400" title="Fermer (Échap)">
         <i data-lucide="x" class="w-4 h-4"></i>
       </button>
-      <h3 class="font-serif text-xl font-bold text-white">Boire une bouteille</h3>
-      <p id="drink-wine-name" class="text-xs text-gold"></p>
-      <div class="space-y-3">
-        <div>
-          <label class="block text-xs text-zinc-400 mb-1">Prélever depuis :</label>
-          <select id="drink-slot-select" onchange="markDrinkModalDirty()" class="input-dark"></select>
-        </div>
-        <div>
-          <label class="block text-xs text-zinc-400 mb-1">Note (/5)</label>
-          <div id="drink-stars" class="flex gap-2"></div>
-        </div>
-        <div>
-          <label class="block text-xs text-zinc-400 mb-1">Avec qui / Occasion</label>
-          <input id="drink-companions" oninput="markDrinkModalDirty()" type="text" class="input-dark" placeholder="ex: Repas en famille" />
-        </div>
-        <div>
-          <label class="block text-xs text-zinc-400 mb-1">Commentaire de dégustation</label>
-          <textarea id="drink-comment" oninput="markDrinkModalDirty()" rows="2" class="input-dark" placeholder="Arômes, équilibre, garde..."></textarea>
+
+      <div>
+        <span class="text-[10px] uppercase tracking-[0.2em] text-gold font-semibold">Dégustation Sommelier Pro</span>
+        <h3 id="drink-modal-title" class="font-serif text-xl sm:text-2xl font-bold text-white mt-0.5">Boire une bouteille</h3>
+        <p id="drink-wine-name" class="text-xs text-gold mt-0.5"></p>
+      </div>
+
+      <div id="drink-slot-wrap">
+        <label class="block text-xs text-zinc-400 mb-1">Prélever depuis :</label>
+        <select id="drink-slot-select" onchange="markDrinkModalDirty()" class="input-dark"></select>
+      </div>
+
+      <div id="drink-remind-box" class="rounded-2xl bg-obsidian/70 border border-white/10 p-3.5 space-y-2">
+        <p class="text-xs font-medium text-zinc-200 flex items-center gap-1.5">
+          <i data-lucide="clock" class="w-3.5 h-3.5 text-gold"></i> Pas encore goûtée ? Sortir du stock et noter plus tard :
+        </p>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" onclick="confirmDrinkBottle(24)" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-gold/20 border border-white/10 hover:border-gold/40 text-xs text-zinc-200 transition">Rappel dans 24h</button>
+          <button type="button" onclick="confirmDrinkBottle(48)" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-gold/20 border border-white/10 hover:border-gold/40 text-xs text-zinc-200 transition">Dans 48h</button>
+          <button type="button" onclick="confirmDrinkBottle(168)" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-gold/20 border border-white/10 hover:border-gold/40 text-xs text-zinc-200 transition">Dans 1 semaine</button>
         </div>
       </div>
-      <div class="flex justify-end gap-2 pt-2">
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div class="rounded-2xl bg-obsidian/65 border border-white/10 p-3.5 space-y-2">
+          <label class="block text-[11px] uppercase tracking-wider text-zinc-400">Ta note globale</label>
+          <div id="drink-stars" class="flex items-center gap-2"></div>
+        </div>
+
+        <div class="rounded-2xl bg-obsidian/65 border border-white/10 p-3.5 space-y-2">
+          <label class="block text-[11px] uppercase tracking-wider text-zinc-400">Profil en bouche (optionnel)</label>
+          <div id="drink-profile-pills" class="space-y-1.5 text-[11px]"></div>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-obsidian/70 border border-gold/20 p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-[11px] uppercase tracking-wider text-gold font-semibold flex items-center gap-1.5">
+            <i data-lucide="flower-2" class="w-3.5 h-3.5"></i> Roue des Arômes
+          </p>
+          <span class="text-[10px] text-zinc-400">Clique un quartier puis choisis tes notes</span>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center gap-4">
+          <div id="aroma-wheel-container" class="w-48 h-48 shrink-0 flex items-center justify-center"></div>
+          <div class="flex-1 w-full space-y-2.5">
+            <p id="aroma-family-title" class="text-xs font-serif font-semibold text-white">Fruits rouges</p>
+            <div id="aroma-family-pills" class="flex flex-wrap gap-1.5"></div>
+            <div id="aroma-selected-wrap" class="hidden pt-2 border-t border-white/10 space-y-1">
+              <p class="text-[10px] uppercase tracking-wider text-zinc-400">Arômes retenus :</p>
+              <div id="aroma-selected-chips" class="flex flex-wrap gap-1.5"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">Avec qui / Occasion</label>
+          <input id="drink-companions" oninput="markDrinkModalDirty()" type="text" class="input-dark" placeholder="ex: Repas en famille, raclette..." />
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">Commentaire libre</label>
+          <input id="drink-comment" oninput="markDrinkModalDirty()" type="text" class="input-dark" placeholder="Équilibre, garde, souvenir..." />
+        </div>
+      </div>
+
+      <label id="drink-wishlist-wrap" class="flex items-center justify-between gap-3 rounded-2xl bg-gold/5 border border-gold/25 px-3.5 py-2.5 cursor-pointer">
+        <div class="min-w-0">
+          <p class="text-xs font-medium text-white flex items-center gap-1.5">
+            <i data-lucide="heart" class="w-3.5 h-3.5 text-gold"></i> Ajouter à ma liste d'envies / Réassort
+          </p>
+          <p id="drink-wishlist-hint" class="text-[10px] text-zinc-400 mt-0.5">Enregistre ton prix d'achat de référence pour comparer lors d'un rachat.</p>
+        </div>
+        <input id="drink-wishlist-check" type="checkbox" onchange="state.activeDrinkWishlist = this.checked; markDrinkModalDirty();" class="w-4 h-4 accent-amber-500 shrink-0" />
+      </label>
+
+      <div class="flex justify-end gap-2 pt-2 border-t border-white/10">
         <button onclick="requestCloseModal('drink-modal')" class="px-4 py-2 rounded-xl text-xs text-zinc-400 hover:text-white">Annuler</button>
-        <button onclick="confirmDrinkBottle()" class="gold-btn px-5 py-2 rounded-xl text-xs">Valider la dégustation</button>
+        <button id="btn-confirm-drink" onclick="confirmDrinkBottle(0)" class="gold-btn px-5 py-2.5 rounded-xl text-xs flex items-center gap-1.5">
+          <i data-lucide="check" class="w-3.5 h-3.5"></i> Valider la dégustation
+        </button>
       </div>
     </div>
   </div>
@@ -1250,7 +1436,6 @@
         <i data-lucide="x" class="w-4 h-4"></i>
       </button>
 
-      <!-- Header -->
       <div class="text-center space-y-1.5">
         <div class="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-br from-burgundy to-obsidian border border-gold/40 flex items-center justify-center">
           <i data-lucide="wine" class="w-6 h-6 text-gold"></i>
@@ -1259,11 +1444,9 @@
         <p id="auth-modal-subtitle" class="text-xs text-zinc-400">Synchronise ta cave sur tous tes appareils</p>
       </div>
 
-      <!-- Global Feedback Banners -->
       <p id="auth-error" class="hidden text-xs text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-xl px-3.5 py-2.5 leading-relaxed"></p>
       <p id="auth-success" class="hidden text-xs text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-3.5 py-2.5 leading-relaxed"></p>
 
-      <!-- ===== VIEW A: CONNECTED ACCOUNT PROFILE ===== -->
       <div id="auth-view-account" class="hidden space-y-4">
         <div class="rounded-2xl bg-obsidian/70 border border-white/10 p-4 space-y-3">
           <div class="flex items-center gap-3">
@@ -1308,14 +1491,12 @@
         </div>
       </div>
 
-      <!-- ===== VIEW B: LOGIN / REGISTER / FORGOT PASSWORD ===== -->
       <div id="auth-view-guest" class="space-y-4">
         <div id="auth-mode-tabs" class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-obsidian/85 border border-white/10 text-xs">
           <button type="button" id="auth-tab-login" onclick="setAuthModalMode('login')" class="py-2 rounded-lg font-semibold transition">Connexion</button>
           <button type="button" id="auth-tab-register" onclick="setAuthModalMode('register')" class="py-2 rounded-lg font-semibold transition">Inscription</button>
         </div>
 
-        <!-- Login Form -->
         <form id="auth-form-login" onsubmit="handleEmailLogin(event)" class="space-y-2.5">
           <input type="email" id="auth-login-email" autocomplete="email" required class="input-dark" placeholder="Adresse e-mail" />
           <div class="relative">
@@ -1330,7 +1511,6 @@
           <button type="submit" id="btn-submit-login" class="gold-btn w-full py-2.5 rounded-xl text-sm">Se connecter</button>
         </form>
 
-        <!-- Register Form -->
         <form id="auth-form-register" onsubmit="handleEmailRegister(event)" class="hidden space-y-2.5">
           <input type="text" id="auth-owner-input" autocomplete="given-name" required class="input-dark" placeholder="Ton prénom (ex: Vivien)" />
           <input type="email" id="auth-reg-email" autocomplete="email" required class="input-dark" placeholder="Adresse e-mail" />
@@ -1345,7 +1525,6 @@
           <button type="submit" id="btn-submit-register" class="gold-btn w-full py-2.5 rounded-xl text-sm">Créer mon compte</button>
         </form>
 
-        <!-- Forgot Password Form -->
         <form id="auth-form-forgot" onsubmit="handlePasswordReset(event)" class="hidden space-y-3">
           <p class="text-xs text-zinc-300 leading-relaxed">Indique l'adresse e-mail de ton compte. Nous t'enverrons un lien sécurisé pour choisir un nouveau mot de passe.</p>
           <input type="email" id="auth-forgot-email" autocomplete="email" required class="input-dark" placeholder="Adresse e-mail" />
@@ -1353,7 +1532,6 @@
           <button type="button" onclick="setAuthModalMode('login')" class="w-full py-1.5 text-xs text-zinc-400 hover:text-white transition">← Retour à la connexion</button>
         </form>
 
-        <!-- Google + Offline Divider -->
         <div id="auth-social-block" class="space-y-2.5 pt-1">
           <div class="flex items-center gap-2 text-[11px] text-zinc-500">
             <span class="flex-1 h-px bg-white/10"></span>
@@ -1371,7 +1549,7 @@
     </div>
   </div>
 
-  <!-- ==================== PDF EXPORT STUDIO MODAL (ÉTAPE 4) ==================== -->
+  <!-- ==================== PDF EXPORT STUDIO MODAL ==================== -->
   <div id="pdf-studio-modal" class="hidden fixed inset-0 z-50 bg-black/88 backdrop-blur-md flex items-center justify-center p-2 sm:p-4">
     <div class="glass-card rounded-3xl w-full max-w-6xl h-[92dvh] flex flex-col overflow-hidden border-gold/30 shadow-2xl">
       <div class="px-4 sm:px-6 py-3.5 border-b border-white/10 bg-cellar/90 flex flex-wrap items-center justify-between gap-3 shrink-0">
@@ -1741,6 +1919,7 @@
       cellars: JSON.parse(JSON.stringify(VIVIEN_SEED_CELLARS)),
       wines: [],
       tastings: [],
+      wishlist: [],
       movements: [],
       monthlySnapshots: {},
       provenanceHistory: {
@@ -1754,16 +1933,25 @@
       activeTab: 'cellar3d',
       activeCellar3D: 'Rouge',
       cellarViewMode: '3d',
+      vinLocate: { query: '', preset: '' },
       filterUnplacedOnly: false,
       rawFormPhoto: '',
       rawFormPhotoHiRes: '',
       pendingAiMeta: null,
+      invoiceDrafts: [],
       formPlacements: [],
       formPickerCellar: 'Rouge',
       activeModalWineId: null,
       activeDrinkWineId: null,
+      editingTastingId: null,
       activeDrinkRating: 4,
+      activeDrinkAromas: [],
+      activeDrinkAromaFamily: 'fruits_rouges',
+      activeDrinkProfile: { body: '', structure: '', length: '' },
+      activeDrinkWishlist: false,
       drinkModalDirty: false,
+      tastingsSubTab: 'journal',
+      tastingConsPeriod: 'month',
       editingCellarId: null,
       reorgMode: false,
       reorgSnapshot: null,
@@ -1827,6 +2015,22 @@
       }
     };
 
+    // Aroma wheel taxonomy & tasting profile constants
+    const AROMA_WHEEL_FAMILIES = [
+      { id: 'fruits_rouges', label: 'Fruits rouges', color: '#E11D48', aromas: ['Fraise', 'Framboise', 'Cerise', 'Griotte', 'Groseille', 'Canneberge'] },
+      { id: 'fruits_noirs', label: 'Fruits noirs', color: '#7E22CE', aromas: ['Cassis', 'Mûre', 'Myrtille', 'Pruneau', 'Figue noire', 'Sureau'] },
+      { id: 'agrumes_blancs', label: 'Agrumes & Blancs', color: '#EAB308', aromas: ['Citron', 'Pamplemousse', 'Pomme verte', 'Poire', 'Pêche blanche', 'Fleur blanche'] },
+      { id: 'epices_torrefie', label: 'Épices & Boisé', color: '#B45309', aromas: ['Poivre noir', 'Cannelle', 'Vanille', 'Cèdre', 'Torréfaction', 'Clou de girofle'] },
+      { id: 'terroir_mineral', label: 'Terroir & Minéral', color: '#0D9488', aromas: ['Pierre à fusil', 'Craie', 'Sous-bois', 'Champignon', 'Cuir', 'Tabac'] },
+      { id: 'miel_floral', label: 'Floral & Miel', color: '#D97706', aromas: ['Rose', 'Violette', 'Acacia', 'Miel', 'Abricot sec', 'Noisette'] }
+    ];
+
+    const TASTING_PROFILE_GROUPS = [
+      { key: 'body', label: 'Corps', options: ['Léger', 'Moyennement corsé', 'Corsé'] },
+      { key: 'structure', label: 'Structure', options: ['Vif / Frais', 'Souple', 'Tannique'] },
+      { key: 'length', label: 'Finale', options: ['Courte', 'Moyenne', 'Longue'] }
+    ];
+
     function getCurrentMonthKey(d = new Date()) {
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
     }
@@ -1881,6 +2085,7 @@
         if (Array.isArray(d.cellars) && d.cellars.length) state.cellars = d.cellars;
         if (Array.isArray(d.wines)) state.wines = d.wines;
         if (Array.isArray(d.tastings)) state.tastings = d.tastings;
+        if (Array.isArray(d.wishlist)) state.wishlist = d.wishlist;
         if (Array.isArray(d.movements)) state.movements = d.movements;
         if (d.monthlySnapshots && typeof d.monthlySnapshots === 'object') state.monthlySnapshots = d.monthlySnapshots;
         if (d.provenanceHistory) state.provenanceHistory = { ...state.provenanceHistory, ...d.provenanceHistory };
@@ -1902,6 +2107,7 @@
         cellars: state.cellars,
         wines: state.wines,
         tastings: state.tastings,
+        wishlist: state.wishlist,
         movements: state.movements,
         monthlySnapshots: state.monthlySnapshots,
         provenanceHistory: state.provenanceHistory
@@ -2010,6 +2216,7 @@
           cellars: state.cellars,
           wines: winesWithoutPhotos,
           tastings: state.tastings,
+          wishlist: state.wishlist,
           movements: state.movements,
           monthlySnapshots: state.monthlySnapshots,
           provenanceHistory: state.provenanceHistory,
@@ -2080,9 +2287,7 @@
               }
             }
           });
-        } catch (e) {
-          console.warn('Data collection list skipped, will fetch individual photos:', e);
-        }
+        } catch (e) {}
 
         try {
           const legacySnap = await userRef.collection('photos').get();
@@ -2104,6 +2309,7 @@
           if (d.theme) state.theme = d.theme;
           if (Array.isArray(d.cellars) && d.cellars.length) state.cellars = d.cellars;
           if (Array.isArray(d.tastings)) state.tastings = d.tastings;
+          if (Array.isArray(d.wishlist)) state.wishlist = d.wishlist;
           if (Array.isArray(d.movements)) state.movements = d.movements;
           if (d.monthlySnapshots && typeof d.monthlySnapshots === 'object') state.monthlySnapshots = d.monthlySnapshots;
           if (d.provenanceHistory) state.provenanceHistory = { ...state.provenanceHistory, ...d.provenanceHistory };
@@ -2215,7 +2421,7 @@
     }
 
     // =========================================================================
-    // 4. UTILITIES, MODAL ERGONOMICS (ÉTAPE 1) & DATA HELPERS
+    // 4. UTILITIES, MODAL ERGONOMICS & DATA HELPERS
     // =========================================================================
     let toastTimer = null;
     function showToast(msg, type = 'info') {
@@ -2226,6 +2432,7 @@
       box.className = `fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-xl bg-cellar border text-xs shadow-2xl flex items-center gap-2 max-w-[90vw] text-center ${
         type === 'error' ? 'border-rose-500/50 text-rose-200' : 'border-gold/40 text-white'
       }`;
+      box.classList.remove('hidden');
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => box.classList.add('hidden'), 3400);
     }
@@ -2289,6 +2496,104 @@
       return null;
     }
 
+    // Wishlist & Tasting Reminder helpers
+    function normalizeWineKey(domaine, millesime) {
+      return `${String(domaine || '').trim().toLowerCase()}|${String(millesime || '').trim()}`;
+    }
+
+    function isWineInWishlist(domaine, millesime) {
+      const k = normalizeWineKey(domaine, millesime);
+      return (state.wishlist || []).some(item => normalizeWineKey(item.domaine, item.millesime) === k);
+    }
+
+    function addWineToWishlistFromData(src) {
+      if (!src || !src.domaine) return;
+      if (!Array.isArray(state.wishlist)) state.wishlist = [];
+      const k = normalizeWineKey(src.domaine, src.millesime);
+      const existingIdx = state.wishlist.findIndex(item => normalizeWineKey(item.domaine, item.millesime) === k);
+      const refPrice = Number(src.prixAchatRef ?? src.prixAchat ?? 0) || 0;
+      const entry = {
+        id: existingIdx >= 0 ? state.wishlist[existingIdx].id : `wish_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+        domaine: src.domaine,
+        cuvee: src.cuvee || '',
+        millesime: src.millesime || '',
+        couleur: src.couleur || 'Rouge',
+        appellation: src.appellation || '',
+        region: src.region || '',
+        pays: src.pays || 'FR',
+        cepages: src.cepages || '',
+        contenance: src.contenance || '75 cl',
+        prixAchatRef: refPrice > 0 ? refPrice : (state.wishlist[existingIdx]?.prixAchatRef || 0),
+        provenance: src.provenance || [src.provenanceType, src.provenanceDetail].filter(Boolean).join(' — ') || state.wishlist[existingIdx]?.provenance || '',
+        lastRating: Number(src.rating ?? src.lastRating ?? 0) || (state.wishlist[existingIdx]?.lastRating || 0),
+        addedAt: Date.now()
+      };
+      if (existingIdx >= 0) state.wishlist[existingIdx] = entry;
+      else state.wishlist.unshift(entry);
+    }
+
+    function toggleWishlistItemById(wishId) {
+      state.wishlist = (state.wishlist || []).filter(w => w.id !== wishId);
+      saveToCloud();
+      renderTastings();
+      showToast('Retiré de la liste de réassort');
+    }
+
+    function reorderFromWishlist(wishId) {
+      const item = (state.wishlist || []).find(w => w.id === wishId);
+      if (!item) return;
+      resetWineForm();
+      document.getElementById('f-domaine').value = item.domaine || '';
+      document.getElementById('f-cuvee').value = item.cuvee || '';
+      document.getElementById('f-appellation').value = item.appellation || '';
+      document.getElementById('f-region').value = item.region || '';
+      document.getElementById('f-pays').value = item.pays || 'FR';
+      document.getElementById('f-millesime').value = item.millesime || 2022;
+      document.getElementById('f-couleur').value = item.couleur || 'Rouge';
+      document.getElementById('f-contenance').value = item.contenance || '75 cl';
+      document.getElementById('f-cepages').value = item.cepages || '';
+      if (Number(item.prixAchatRef) > 0) {
+        document.getElementById('f-achat').value = item.prixAchatRef;
+      }
+      updateFormPriceDiff();
+      switchTab('scanner');
+      showToast(`Formulaire pré-rempli pour racheter ${item.domaine} !`);
+    }
+
+    function getDueTastingReminders() {
+      const now = Date.now();
+      return (state.tastings || []).filter(t => t.pendingReminder && (!t.remindAt || t.remindAt <= now));
+    }
+
+    function checkTastingRemindersBanner() {
+      const banner = document.getElementById('tasting-reminder-banner');
+      if (!banner) return;
+      const due = getDueTastingReminders();
+      if (!due.length) {
+        banner.classList.add('hidden');
+        return;
+      }
+      const first = due[0];
+      const titleEl = document.getElementById('tasting-reminder-title');
+      const subEl = document.getElementById('tasting-reminder-sub');
+      if (titleEl) {
+        titleEl.textContent = due.length > 1
+          ? `Rappel de dégustation (${due.length} bouteilles à noter)`
+          : `Rappel : as-tu noté ${first.domaine} ${first.millesime || ''} ?`;
+      }
+      if (subEl) {
+        subEl.textContent = `Sortie du stock le ${first.date || ''} — donne ta note et tes arômes en 10 secondes.`;
+      }
+      banner.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function openDueReminderModal() {
+      const due = getDueTastingReminders();
+      if (!due.length) return;
+      openDrinkModal(null, due[0].id);
+    }
+
     let pendingUnsavedCloseTarget = null;
 
     function isModalOpen(id) {
@@ -2319,7 +2624,7 @@
       const target = pendingUnsavedCloseTarget;
       pendingUnsavedCloseTarget = null;
       if (action === 'save' && target === 'drink-modal') {
-        confirmDrinkBottle();
+        confirmDrinkBottle(0);
       } else if (action === 'discard' && target === 'drink-modal') {
         closeDrinkModal();
       }
@@ -2416,6 +2721,7 @@
 
       if (tab === 'cellar3d') {
         renderCellarPills();
+        updateVinLocateUI();
         setCellarViewMode(state.cellarViewMode);
       } else if (tab === 'inventory') {
         populateCellarSelects();
@@ -2438,8 +2744,94 @@
     }
 
     // =========================================================================
-    // 5. CELLAR PILLS, 2D PLAN & REORGANIZE MODE
+    // 5. CELLAR PILLS, 2D PLAN, VINLOCATE & REORGANIZE MODE
     // =========================================================================
+    function isVinLocateActive() {
+      return Boolean((state.vinLocate?.query || '').trim() || state.vinLocate?.preset);
+    }
+
+    function doesWineMatchVinLocate(w) {
+      if (!w) return false;
+      const preset = state.vinLocate?.preset || '';
+      const q = (state.vinLocate?.query || '').trim().toLowerCase();
+
+      if (preset === 'apogee' && w.phase !== 'Apogée') return false;
+      if ((preset === 'Rouge' || preset === 'Blanc' || preset === 'Effervescent') && w.couleur !== preset) return false;
+      if (preset === 'under20' && (Number(w.valeurEstimee) || 0) >= 20) return false;
+
+      if (q) {
+        const hay = `${w.domaine || ''} ${w.cuvee || ''} ${w.appellation || ''} ${w.region || ''} ${w.cepages || ''} ${w.millesime || ''} ${w.couleur || ''} ${w.phase || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    }
+
+    function updateVinLocateUI() {
+      const active = isVinLocateActive();
+      const inp = document.getElementById('vinlocate-input');
+      if (inp && inp.value !== (state.vinLocate?.query || '')) {
+        inp.value = state.vinLocate?.query || '';
+      }
+
+      document.querySelectorAll('#vinlocate-bar .vl-pill').forEach(btn => {
+        const isSel = (state.vinLocate?.preset || '') === btn.dataset.vl;
+        btn.className = `vl-pill shrink-0 px-2.5 py-1.5 rounded-xl text-[11px] font-medium border transition ${
+          isSel
+            ? 'gold-btn border-gold shadow-sm'
+            : 'bg-white/5 border-white/10 text-zinc-300 hover:border-gold/40'
+        }`;
+      });
+
+      const clearBtn = document.getElementById('vinlocate-clear');
+      const countBadge = document.getElementById('vinlocate-count');
+      if (clearBtn) clearBtn.classList.toggle('hidden', !active);
+
+      if (countBadge) {
+        if (!active) {
+          countBadge.classList.add('hidden');
+        } else {
+          const cellar = state.cellars.find(c => c.id === state.activeCellar3D) || state.cellars[0];
+          let btlHere = 0;
+          if (cellar) {
+            state.wines.forEach(w => {
+              if (!doesWineMatchVinLocate(w)) return;
+              const p = (w.placements || []).find(x => x.cellar === cellar.id);
+              if (p?.slots?.length) btlHere += p.slots.length;
+            });
+          }
+          countBadge.textContent = `${btlHere} btl ici`;
+          countBadge.classList.remove('hidden');
+        }
+      }
+
+      const vignette = document.getElementById('three-vignette');
+      if (vignette) {
+        vignette.classList.toggle('opacity-100', active);
+        vignette.classList.toggle('opacity-0', !active);
+      }
+    }
+
+    function onVinLocateSearchInput(val) {
+      state.vinLocate.query = val || '';
+      updateVinLocateUI();
+      if (state.cellarViewMode === '2d') render2DRack();
+    }
+
+    function setVinLocatePreset(preset) {
+      state.vinLocate.preset = state.vinLocate.preset === preset ? '' : preset;
+      updateVinLocateUI();
+      if (state.cellarViewMode === '2d') render2DRack();
+    }
+
+    function clearVinLocate() {
+      state.vinLocate.query = '';
+      state.vinLocate.preset = '';
+      const inp = document.getElementById('vinlocate-input');
+      if (inp) inp.value = '';
+      updateVinLocateUI();
+      if (state.cellarViewMode === '2d') render2DRack();
+    }
+
     function renderCellarPills() {
       const box = document.getElementById('cellar-pills');
       if (!box) return;
@@ -2464,6 +2856,7 @@
       const hud = document.getElementById('three-hud-hover');
       if (hud) hud.classList.add('hidden');
       renderCellarPills();
+      updateVinLocateUI();
       if (state.cellarViewMode === '3d') initOrRebuild3D();
       else render2DRack();
     }
@@ -2536,7 +2929,7 @@
       const el = document.getElementById('reorg-status-text');
       if (!el) return;
       if (!state.reorgSelected) {
-        el.innerHTML = `<strong class="text-gold">Mode Réorganisation :</strong> clique sur une bouteille puis sur une case vide (ou une autre bouteille pour échanger).`;
+        el.innerHTML = `<strong class="text-gold">Mode Réorganisation :</strong> clique sur une bouteille puis sur une case vide (ou une autre bouteille pour les échanger).`;
       } else {
         const w = state.wines.find(x => x.id === state.reorgSelected.wineId);
         const from = state.reorgSelected.fromCellar ? `${state.reorgSelected.fromCellar} ${state.reorgSelected.fromSlot}` : 'Non rangée';
@@ -2616,6 +3009,7 @@
       const cellar = state.cellars.find(c => c.id === state.activeCellar3D) || state.cellars[0];
       if (!grid || !cellar) return;
 
+      const vlActive = isVinLocateActive();
       const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
       let html = '';
       for (let r = 0; r < cellar.rows; r++) {
@@ -2628,16 +3022,19 @@
           const w = getSlotOccupant(cellar.id, slot);
           const isSelected = state.reorgMode && state.reorgSelected?.fromCellar === cellar.id && state.reorgSelected?.fromSlot === slot;
           if (w) {
+            const matched = !vlActive || doesWineMatchVinLocate(w);
+            const dimCls = vlActive && !matched ? 'opacity-30 saturate-50' : '';
+            const spotCls = vlActive && matched ? 'border-gold ring-2 ring-gold/60 bg-gold/15 shadow-lg' : '';
             const borderCls = isSelected
-              ? 'border-gold ring-2 ring-gold/60 bg-gold/15'
-              : (w.phase === 'Apogée' ? 'border-gold/70 bg-cellar/90' : 'border-white/10 bg-cellar/80');
+              ? 'border-sky-400 ring-2 ring-sky-400/60 bg-sky-500/15'
+              : (spotCls || (w.phase === 'Apogée' ? 'border-gold/70 bg-cellar/90' : 'border-white/10 bg-cellar/80'));
             const clickFn = state.reorgMode
               ? `handleReorgSlotClick('${cellar.id.replace(/'/g, "\\'")}','${slot}')`
               : `openWineModal('${w.id}')`;
             const dragAttrs = state.reorgMode
               ? `draggable="true" ondragstart="event.dataTransfer.setData('text/plain', JSON.stringify({wineId:'${w.id}',fromCellar:'${cellar.id.replace(/'/g, "\\'")}',fromSlot:'${slot}'}))" ondragover="event.preventDefault()" ondrop="handleReorgDrop(event,'${cellar.id.replace(/'/g, "\\'")}','${slot}')"`
               : '';
-            html += `<button ${dragAttrs} onclick="${clickFn}" class="text-left p-2.5 rounded-xl border ${borderCls} hover:border-gold transition min-w-0">
+            html += `<button ${dragAttrs} onclick="${clickFn}" class="text-left p-2.5 rounded-xl border ${borderCls} ${dimCls} hover:border-gold transition min-w-0">
               <div class="flex items-center justify-between gap-1">
                 <span class="text-[10px] font-mono text-zinc-400">${slot}</span>
                 <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${getColorDot(w.couleur)}"></span>
@@ -2654,7 +3051,7 @@
               : '';
             html += `<button ${dropAttrs} onclick="${clickFn}" class="p-2.5 rounded-xl border border-dashed ${
               state.reorgMode && state.reorgSelected ? 'border-gold/50 bg-gold/5 hover:bg-gold/15' : 'border-white/10 bg-obsidian/40 hover:border-white/25'
-            } flex items-center justify-center text-[11px] font-mono text-zinc-500 min-h-[68px] transition">${slot}</button>`;
+            } ${vlActive ? 'opacity-25' : ''} flex items-center justify-center text-[11px] font-mono text-zinc-500 min-h-[68px] transition">${slot}</button>`;
           }
         }
         html += `</div></div>`;
@@ -2670,10 +3067,14 @@
     }
 
     // =========================================================================
-    // 6. THREE.JS 3D REALISTIC CELLAR ENGINE
+    // 6. THREE.JS 3D CELLAR ENGINE (SPOTLIGHTS, DIMMING & BOTTLE FOLLOW LIGHT)
     // =========================================================================
     let scene3D = null, camera3D = null, renderer3D = null, animId3D = null;
     let bottleEntries3D = [], slotHitMeshes3D = [], shelfMaterials3D = [], ceilingMaterials3D = [];
+    let ambientLight3D = null, keyLight3D = null, fillLight3D = null, rimLight3D = null, interiorGlow3D = null;
+    let followSpotLight3D = null, followHaloMesh3D = null, followBeamMesh3D = null;
+    let locateLights3D = [];
+    let cachedSpotBeamTex = null, cachedShelfHaloTex = null;
     let raycaster3D = null, pointer3D = null;
     let camState = {
       theta: 0, phi: 0.16, radius: 10,
@@ -2760,6 +3161,49 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(String(rowChar || ''), 64, 68);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function createSpotBeamTexture() {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      // Soft cone that fades out vertically so it never washes out the label below
+      const vGrad = ctx.createLinearGradient(0, 0, 0, 256);
+      vGrad.addColorStop(0.0, 'rgba(255, 224, 150, 0.34)');
+      vGrad.addColorStop(0.35, 'rgba(255, 214, 130, 0.14)');
+      vGrad.addColorStop(0.75, 'rgba(255, 204, 115, 0.03)');
+      vGrad.addColorStop(1.0, 'rgba(255, 204, 115, 0.0)');
+
+      ctx.fillStyle = vGrad;
+      ctx.fillRect(0, 0, 128, 256);
+
+      // Horizontal soft edge mask
+      ctx.globalCompositeOperation = 'destination-in';
+      const hGrad = ctx.createLinearGradient(0, 0, 128, 0);
+      hGrad.addColorStop(0.0, 'rgba(0,0,0,0)');
+      hGrad.addColorStop(0.25, 'rgba(0,0,0,0.65)');
+      hGrad.addColorStop(0.5, 'rgba(0,0,0,1)');
+      hGrad.addColorStop(0.75, 'rgba(0,0,0,0.65)');
+      hGrad.addColorStop(1.0, 'rgba(0,0,0,0)');
+      ctx.fillStyle = hGrad;
+      ctx.fillRect(0, 0, 128, 256);
+
+      return new THREE.CanvasTexture(c);
+    }
+
+    function createShelfHaloTexture() {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 128;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
+      g.addColorStop(0.0, 'rgba(255, 222, 145, 0.55)');
+      g.addColorStop(0.45, 'rgba(212, 175, 55, 0.20)');
+      g.addColorStop(1.0, 'rgba(212, 175, 55, 0.0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 128, 128);
       return new THREE.CanvasTexture(c);
     }
 
@@ -2960,10 +3404,11 @@
       const body = new THREE.Mesh(getBottleLatheGeometry(shapeKey), glassMat);
       group.add(body);
 
+      let foilMat = null;
       if (shapeKey === 'champenoise') {
         const foilGeo = new THREE.CylinderGeometry(0.146, 0.205, 0.56, 24);
         foilGeo.rotateX(Math.PI / 2);
-        const foilMat = new THREE.MeshStandardMaterial({ color: 0xD4AF37, roughness: 0.28, metalness: 0.78 });
+        foilMat = new THREE.MeshStandardMaterial({ color: 0xD4AF37, roughness: 0.28, metalness: 0.78 });
         const foil = new THREE.Mesh(foilGeo, foilMat);
         foil.position.z = 0.95;
         group.add(foil);
@@ -2972,7 +3417,7 @@
       const labelGeo = new THREE.CylinderGeometry(spec.labelRadius, spec.labelRadius, spec.labelHeight, 24, 1, true, -Math.PI * 0.36, Math.PI * 0.72);
       labelGeo.rotateX(-Math.PI / 2);
       const labelMat = new THREE.MeshStandardMaterial({
-        map: createLabelTexture(wine), roughness: 0.68, metalness: 0.04
+        map: createLabelTexture(wine), roughness: 0.72, metalness: 0.02
       });
       const labelMesh = new THREE.Mesh(labelGeo, labelMat);
       labelMesh.position.z = spec.labelZ;
@@ -2986,9 +3431,10 @@
       group.add(capMesh);
 
       const isSel = state.reorgMode && state.reorgSelected?.fromCellar === cellarId && state.reorgSelected?.fromSlot === slot;
+      let ringMat = null;
       if (isApogee || isSel) {
         const ringGeo = new THREE.RingGeometry(spec.capRadius + 0.008, spec.capRadius + 0.042, 30);
-        const ringMat = new THREE.MeshBasicMaterial({ color: isSel ? 0x38BDF8 : 0xE8C766, side: THREE.DoubleSide });
+        ringMat = new THREE.MeshBasicMaterial({ color: isSel ? 0x38BDF8 : 0xE8C766, side: THREE.DoubleSide });
         const ring = new THREE.Mesh(ringGeo, ringMat);
         ring.position.z = spec.tipZ + 0.012;
         group.add(ring);
@@ -2996,7 +3442,10 @@
 
       group.scale.set(fmt.scaleXY, fmt.scaleXY, fmt.scaleZ);
       const effectiveRadius = spec.bodyRadius * fmt.scaleXY;
-      group.userData = { wine, slot, cellarId, shapeKey, formatLabel: fmt.label, effectiveRadius };
+      group.userData = {
+        wine, slot, cellarId, shapeKey, formatLabel: fmt.label, effectiveRadius,
+        glassMat, labelMat, foilMat, ringMat
+      };
       return group;
     }
 
@@ -3027,22 +3476,45 @@
         renderer3D.setSize(w, h);
       }
 
-      if (!cachedWoodTexDark) cachedWoodTexDark = createWoodTexture('#241915', '#120B08', 1);
-      if (!cachedWoodTexShelf) cachedWoodTexShelf = createWoodTexture('#3E2C22', '#231610', 3);
+      if (!cachedWoodTexDark) cachedWoodTexDark = createWoodTexture('#211612', '#0F0906', 1);
+      if (!cachedWoodTexShelf) cachedWoodTexShelf = createWoodTexture('#38261C', '#1D120C', 3);
+      if (!cachedSpotBeamTex) cachedSpotBeamTex = createSpotBeamTexture();
+      if (!cachedShelfHaloTex) cachedShelfHaloTex = createShelfHaloTexture();
 
       scene3D = new THREE.Scene();
       camera3D = new THREE.PerspectiveCamera(40, w / h, 0.1, 100);
 
-      scene3D.add(new THREE.HemisphereLight(0xFFF6E8, 0x1D1318, 0.82));
-      const keyLight = new THREE.DirectionalLight(0xFFEBD0, 0.95);
-      keyLight.position.set(4.5, 9, 11);
-      scene3D.add(keyLight);
-      const fillLight = new THREE.DirectionalLight(0xFFE1B8, 0.42);
-      fillLight.position.set(-5, 4, 8);
-      scene3D.add(fillLight);
-      const rimLight = new THREE.DirectionalLight(0x9E2A4A, 0.38);
-      rimLight.position.set(-6, 3, -5);
-      scene3D.add(rimLight);
+      ambientLight3D = new THREE.HemisphereLight(0xFFF6E8, 0x1D1318, 0.80);
+      scene3D.add(ambientLight3D);
+      keyLight3D = new THREE.DirectionalLight(0xFFEBD0, 0.90);
+      keyLight3D.position.set(4.5, 9, 11);
+      scene3D.add(keyLight3D);
+      fillLight3D = new THREE.DirectionalLight(0xFFE1B8, 0.40);
+      fillLight3D.position.set(-5, 4, 8);
+      scene3D.add(fillLight3D);
+      rimLight3D = new THREE.DirectionalLight(0x9E2A4A, 0.35);
+      rimLight3D.position.set(-6, 3, -5);
+      scene3D.add(rimLight3D);
+
+      // Follow spotlight that tracks any pulled-out bottle so its label stays richly lit in front
+      followSpotLight3D = new THREE.PointLight(0xFFE7B3, 0, 6.5);
+      followSpotLight3D.position.set(0, 1.5, 2.2);
+      scene3D.add(followSpotLight3D);
+
+      const haloGeo = new THREE.PlaneGeometry(0.92, 0.92);
+      haloGeo.rotateX(-Math.PI / 2);
+      const haloMat = new THREE.MeshBasicMaterial({
+        map: cachedShelfHaloTex, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending
+      });
+      followHaloMesh3D = new THREE.Mesh(haloGeo, haloMat);
+      scene3D.add(followHaloMesh3D);
+
+      const beamGeo = new THREE.PlaneGeometry(0.76, 0.95);
+      const beamMat = new THREE.MeshBasicMaterial({
+        map: cachedSpotBeamTex, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending
+      });
+      followBeamMesh3D = new THREE.Mesh(beamGeo, beamMat);
+      scene3D.add(followBeamMesh3D);
 
       const cellar = state.cellars.find(c => c.id === state.activeCellar3D) || state.cellars[0];
       if (!cellar) return;
@@ -3054,9 +3526,9 @@
       const cabH = cellar.rows * spacingY + 0.72 + topHeadroom;
       const cabD = 2.75;
 
-      const interiorGlow = new THREE.PointLight(0xFFE4B5, 0.65, Math.max(cabW, cabH) * 2.2);
-      interiorGlow.position.set(0, cabH / 2 - 0.35, cabD / 2 - 0.1);
-      scene3D.add(interiorGlow);
+      interiorGlow3D = new THREE.PointLight(0xFFE4B5, 0.65, Math.max(cabW, cabH) * 2.2);
+      interiorGlow3D.position.set(0, cabH / 2 - 0.35, cabD / 2 - 0.1);
+      scene3D.add(interiorGlow3D);
 
       const woodMat = new THREE.MeshStandardMaterial({
         map: cachedWoodTexDark, roughness: 0.72, metalness: 0.08
@@ -3095,6 +3567,7 @@
       bottleEntries3D = [];
       slotHitMeshes3D = [];
       shelfMaterials3D = [];
+      locateLights3D = [];
       const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
       const trimMat = new THREE.MeshStandardMaterial({ color: 0xC6A044, roughness: 0.3, metalness: 0.72 });
 
@@ -3131,14 +3604,51 @@
             const bottleY = shelfTopY + (mesh.userData.effectiveRadius || 0.33);
             mesh.position.set(xPos, bottleY, 0.08);
             scene3D.add(mesh);
+
+            // Micro recessed LED pin + warm halo on shelf for each slot
+            const pinGeo = new THREE.CylinderGeometry(0.035, 0.042, 0.025, 16);
+            const pinMat = new THREE.MeshBasicMaterial({ color: 0xFFE6A8, transparent: true, opacity: 0.12 });
+            const pin = new THREE.Mesh(pinGeo, pinMat);
+            pin.position.set(xPos, yCenter + 0.50, 0.12);
+            scene3D.add(pin);
+
+            const slotHaloGeo = new THREE.PlaneGeometry(0.84, 0.84);
+            slotHaloGeo.rotateX(-Math.PI / 2);
+            const slotHaloMat = new THREE.MeshBasicMaterial({
+              map: cachedShelfHaloTex, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending
+            });
+            const slotHalo = new THREE.Mesh(slotHaloGeo, slotHaloMat);
+            slotHalo.position.set(xPos, shelfTopY + 0.004, 0.05);
+            scene3D.add(slotHalo);
+
+            const slotBeamGeo = new THREE.PlaneGeometry(0.68, 0.88);
+            const slotBeamMat = new THREE.MeshBasicMaterial({
+              map: cachedSpotBeamTex, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending
+            });
+            const slotBeam = new THREE.Mesh(slotBeamGeo, slotBeamMat);
+            slotBeam.position.set(xPos, yCenter + 0.08, 0.44);
+            scene3D.add(slotBeam);
+
+            // Dedicated warm spotlight right above & slightly forward of each slot's label
+            const spotLight = new THREE.PointLight(0xFFF0C8, 0, 3.6);
+            spotLight.position.set(xPos, yCenter + 0.44, 0.78);
+            scene3D.add(spotLight);
+            locateLights3D.push(spotLight);
+
             bottleEntries3D.push({
               mesh,
+              baseX: xPos,
               baseY: bottleY,
+              shelfTopY,
+              yCenter,
               baseZ: 0.08,
-              targetZ: 0.08,
               wine,
               slot,
-              cellarId: cellar.id
+              cellarId: cellar.id,
+              pinMat,
+              slotHaloMat,
+              slotBeamMat,
+              spotLight
             });
           } else if (state.reorgMode) {
             const hitGeo = new THREE.BoxGeometry(0.66, 0.66, 0.25);
@@ -3185,6 +3695,7 @@
       const camLerp = 1 - Math.exp(-dt * 11.5);
       const bottleLerp = 1 - Math.exp(-dt * 12.5);
       const matLerp = 1 - Math.exp(-dt * 8.0);
+      const dimLerp = 1 - Math.exp(-dt * 6.5);
 
       camState.theta += (camState.targetTheta - camState.theta) * camLerp;
       camState.phi += (camState.targetPhi - camState.phi) * camLerp;
@@ -3197,32 +3708,107 @@
       camera3D.position.z = camState.radius * Math.cos(camState.theta) * Math.cos(camState.phi);
       camera3D.lookAt(camState.panX, camState.panY, 0);
 
+      // Dim room & cellar lights smoothly when VinLocate spotlighting is active
+      const vlActive = isVinLocateActive();
+      const dimFactor = vlActive ? 0.14 : 1.0;
+      if (ambientLight3D) ambientLight3D.intensity += (0.80 * dimFactor - ambientLight3D.intensity) * dimLerp;
+      if (keyLight3D) keyLight3D.intensity += (0.90 * dimFactor - keyLight3D.intensity) * dimLerp;
+      if (fillLight3D) fillLight3D.intensity += (0.40 * dimFactor - fillLight3D.intensity) * dimLerp;
+      if (rimLight3D) rimLight3D.intensity += (0.35 * dimFactor - rimLight3D.intensity) * dimLerp;
+      if (interiorGlow3D) interiorGlow3D.intensity += (0.65 * dimFactor - interiorGlow3D.intensity) * dimLerp;
+
       const autoGlass = state.shelfTransparent || (camState.radius < camState.baseRadius * 0.78);
       const targetShelfOp = autoGlass ? 0.15 : 0.96;
       shelfMaterials3D.forEach(m => { m.opacity += (targetShelfOp - m.opacity) * matLerp; });
 
       const ceilingFade = autoGlass || camState.phi > 0.30;
-      const targetCeilingOp = ceilingFade ? 0.14 : 0.98;
+      const targetCeilingOp = ceilingFade ? 0.14 : (vlActive ? 0.24 : 0.98);
       ceilingMaterials3D.forEach(m => { m.opacity += (targetCeilingOp - m.opacity) * matLerp; });
+
+      let activePulledEntry = null;
 
       bottleEntries3D.forEach(e => {
         const pulled = (hoveredEntry3D === e) || (state.focusedBottle3D && state.focusedBottle3D.slot === e.slot && state.focusedBottle3D.cellarId === e.cellarId);
+        if (pulled) activePulledEntry = e;
+
         const goalZ = pulled ? e.baseZ + 1.15 : e.baseZ;
         const goalY = pulled ? e.baseY + 0.08 : e.baseY;
         const goalRotX = pulled ? 0.22 : 0;
         e.mesh.position.z += (goalZ - e.mesh.position.z) * bottleLerp;
         e.mesh.position.y += (goalY - e.mesh.position.y) * bottleLerp;
         e.mesh.rotation.x += (goalRotX - e.mesh.rotation.x) * bottleLerp;
+
+        const matched = !vlActive || doesWineMatchVinLocate(e.wine);
+        const ud = e.mesh.userData;
+
+        // Keep non-matching bottles in deep shadow, while matched bottles stay crisp & brightly lit
+        const targetGlassTone = (!vlActive || matched) ? 1.0 : 0.30;
+        const targetLabelTone = (!vlActive || matched) ? 1.0 : 0.34;
+        if (ud?.labelMat) {
+          ud.labelMat.color.r += (targetLabelTone - ud.labelMat.color.r) * dimLerp;
+          ud.labelMat.color.g += (targetLabelTone - ud.labelMat.color.g) * dimLerp;
+          ud.labelMat.color.b += (targetLabelTone - ud.labelMat.color.b) * dimLerp;
+          if (ud.labelMat.emissive) {
+            const targetEmissive = (vlActive && matched) ? 0.14 : 0.0;
+            ud.labelMat.emissive.setRGB(targetEmissive * 1.0, targetEmissive * 0.92, targetEmissive * 0.72);
+          }
+        }
+        if (ud?.glassMat) {
+          const baseHex = e.wine.couleur === 'Blanc' ? 0x627730 : e.wine.couleur === 'Rosé' ? 0xB56E7C : e.wine.couleur === 'Effervescent' ? 0x1F3E22 : 0x19331E;
+          const baseC = new THREE.Color(baseHex).multiplyScalar(targetGlassTone);
+          ud.glassMat.color.lerp(baseC, dimLerp);
+        }
+
+        const spotOn = vlActive && matched && !pulled;
+        if (e.pinMat) e.pinMat.opacity += ((spotOn ? 0.95 : 0.06) - e.pinMat.opacity) * dimLerp;
+        if (e.slotHaloMat) e.slotHaloMat.opacity += ((vlActive && matched ? 0.92 : 0.0) - e.slotHaloMat.opacity) * dimLerp;
+        if (e.slotBeamMat) e.slotBeamMat.opacity += ((spotOn ? 0.55 : 0.0) - e.slotBeamMat.opacity) * dimLerp;
+        if (e.spotLight) {
+          const targetSpotIntensity = spotOn ? 2.6 : 0.0;
+          e.spotLight.intensity += (targetSpotIntensity - e.spotLight.intensity) * dimLerp;
+        }
       });
+
+      // Keep the dedicated follow spotlight & halo aligned with any pulled-out bottle
+      if (followSpotLight3D && followHaloMesh3D && followBeamMesh3D) {
+        if (activePulledEntry) {
+          const pMesh = activePulledEntry.mesh;
+          const beamLerp = 1 - Math.exp(-dt * 14.0);
+          followSpotLight3D.intensity += (3.2 - followSpotLight3D.intensity) * beamLerp;
+          followSpotLight3D.position.lerp(
+            new THREE.Vector3(pMesh.position.x, pMesh.position.y + 0.52, pMesh.position.z + 1.15),
+            beamLerp
+          );
+
+          followHaloMesh3D.position.lerp(
+            new THREE.Vector3(pMesh.position.x, activePulledEntry.shelfTopY + 0.005, pMesh.position.z),
+            beamLerp
+          );
+          followHaloMesh3D.material.opacity += (0.85 - followHaloMesh3D.material.opacity) * beamLerp;
+
+          followBeamMesh3D.position.lerp(
+            new THREE.Vector3(pMesh.position.x, pMesh.position.y + 0.14, pMesh.position.z + 0.42),
+            beamLerp
+          );
+          followBeamMesh3D.material.opacity += (0.42 - followBeamMesh3D.material.opacity) * beamLerp;
+        } else {
+          const fadeLerp = 1 - Math.exp(-dt * 12.0);
+          followSpotLight3D.intensity += (0 - followSpotLight3D.intensity) * fadeLerp;
+          followHaloMesh3D.material.opacity += (0 - followHaloMesh3D.material.opacity) * fadeLerp;
+          followBeamMesh3D.material.opacity += (0 - followBeamMesh3D.material.opacity) * fadeLerp;
+        }
+      }
 
       try {
         renderer3D.render(scene3D, camera3D);
       } catch (e) {}
     }
 
+    // Raycast against 3D bottles and (during reorganize mode) empty rack hit boxes
     function get3DHit(clientX, clientY) {
       if (!renderer3D || !camera3D || !raycaster3D) return null;
       const rect = renderer3D.domElement.getBoundingClientRect();
+      if (!rect.width || !rect.height) return null;
       pointer3D.x = ((clientX - rect.left) / rect.width) * 2 - 1;
       pointer3D.y = -((clientY - rect.top) / rect.height) * 2 + 1;
       raycaster3D.setFromCamera(pointer3D, camera3D);
@@ -3245,6 +3831,7 @@
       return null;
     }
 
+    // Update the floating 3D bottle HUD banner
     function show3DHudForEntry(entry) {
       const hud = document.getElementById('three-hud-hover');
       if (!hud) return;
@@ -3255,10 +3842,12 @@
       hud.classList.remove('hidden');
     }
 
+    // Open the bottle detail modal for the currently focused 3D bottle
     function openFocusedBottleModal() {
       if (state.focusedBottle3D?.wine) openWineModal(state.focusedBottle3D.wine.id);
     }
 
+    // Bind mouse, wheel, touch, and resize interactions onto the 3D container
     function bind3DEvents(container) {
       if (threeEventsBound) return;
       threeEventsBound = true;
@@ -3390,17 +3979,10 @@
         else if (hit.type === 'empty') handleReorgSlotClick(hit.cellarId, hit.slot);
         return;
       }
-      if (hit.type === 'bottle') {
-        if (isTouch) {
-          if (state.focusedBottle3D && state.focusedBottle3D.slot === hit.entry.slot && state.focusedBottle3D.cellarId === hit.entry.cellarId) {
-            openWineModal(hit.entry.wine.id);
-          } else {
-            state.focusedBottle3D = hit.entry;
-            show3DHudForEntry(hit.entry);
-          }
-        } else {
-          openWineModal(hit.entry.wine.id);
-        }
+      if (hit.type === 'bottle' && hit.entry?.wine) {
+        state.focusedBottle3D = hit.entry;
+        show3DHudForEntry(hit.entry);
+        openWineModal(hit.entry.wine.id);
       }
     }
 
@@ -3458,7 +4040,7 @@
     }
 
     // =========================================================================
-    // 7. INVENTORY & WINE DETAIL MODAL
+    // 7. INVENTORY & WINE DETAIL MODAL (WITH ADDED-DATE SORT & TOTAL GAIN)
     // =========================================================================
     function toggleUnplacedFilter() {
       state.filterUnplacedOnly = !state.filterUnplacedOnly;
@@ -3480,6 +4062,8 @@
       const prov = document.getElementById('inv-provenance')?.value || '';
       const sort = document.getElementById('inv-sort')?.value || 'value-desc';
 
+      const orderIndexMap = new Map(state.wines.map((w, idx) => [w.id, idx]));
+
       let list = state.wines.filter(w => {
         if (col && w.couleur !== col) return false;
         if (ph && w.phase !== ph) return false;
@@ -3493,15 +4077,18 @@
         return true;
       });
 
-      const origIndexMap = new Map(state.wines.map((w, idx) => [w.id, idx]));
       list.sort((a, b) => {
-        if (sort === 'added-desc' || sort === 'added-asc') {
+        if (sort === 'added-desc') {
           const ta = Number(a.addedAt) || 0;
           const tb = Number(b.addedAt) || 0;
-          if (ta !== tb) return sort === 'added-desc' ? tb - ta : ta - tb;
-          const ia = origIndexMap.get(a.id) ?? 0;
-          const ib = origIndexMap.get(b.id) ?? 0;
-          return sort === 'added-desc' ? ia - ib : ib - ia;
+          if (ta !== tb) return tb - ta;
+          return (orderIndexMap.get(a.id) ?? 0) - (orderIndexMap.get(b.id) ?? 0);
+        }
+        if (sort === 'added-asc') {
+          const ta = Number(a.addedAt) || 0;
+          const tb = Number(b.addedAt) || 0;
+          if (ta !== tb) return ta - tb;
+          return (orderIndexMap.get(b.id) ?? 0) - (orderIndexMap.get(a.id) ?? 0);
         }
         if (sort === 'vintage-asc') return (a.millesime || 0) - (b.millesime || 0);
         if (sort === 'vintage-desc') return (b.millesime || 0) - (a.millesime || 0);
@@ -3857,11 +4444,36 @@
       if (!w) return;
       state.activeModalWineId = id;
       const qty = getWineTotalQty(w);
-      const unitVal = Number(w.valeurEstimee) || 0;
-      const diff = unitVal - (Number(w.prixAchat) || 0);
-      const totalDiff = diff * qty;
-      const totalLotVal = unitVal * qty;
+      const unitPurchase = Number(w.prixAchat) || 0;
+      const unitMarket = Number(w.valeurEstimee) || 0;
+      const diff = unitMarket - unitPurchase;
+      const totalMarket = unitMarket * qty;
+      const totalGain = diff * qty;
       const trendIcon = w.priceTrend === 'Hausse' ? '↗ Hausse' : w.priceTrend === 'Baisse' ? '↘ Baisse' : w.priceTrend === 'Stable' ? '→ Stable' : '';
+
+      const pastTastings = (state.tastings || []).filter(t =>
+        !t.pendingReminder && (
+          (t.wineId && String(t.wineId) === String(w.id)) ||
+          (normalizeWineKey(t.domaine, t.millesime) === normalizeWineKey(w.domaine, w.millesime))
+        )
+      );
+      const pastTastingsHtml = pastTastings.length
+        ? `<div class="rounded-2xl bg-obsidian/70 border border-white/10 p-4 space-y-2.5">
+            <p class="text-xs font-semibold text-gold uppercase tracking-wider flex items-center gap-1.5"><i data-lucide="history" class="w-3.5 h-3.5"></i> Mes dégustations passées sur ce vin (${pastTastings.length})</p>
+            <div class="space-y-2">
+              ${pastTastings.slice(0, 5).map(pt => `
+                <div class="rounded-xl bg-white/5 px-3 py-2 text-xs space-y-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-zinc-400 font-mono text-[11px]">${escapeHtml(pt.date || '')}</span>
+                    <span class="text-gold">${'★'.repeat(pt.rating || 0)}<span class="text-zinc-700">${'★'.repeat(Math.max(0, 5 - (pt.rating || 0)))}</span></span>
+                  </div>
+                  ${Array.isArray(pt.aromas) && pt.aromas.length ? `<div class="flex flex-wrap gap-1">${pt.aromas.map(a => `<span class="px-2 py-0.5 rounded-full bg-burgundy/25 text-[10px] text-rose-100">${escapeHtml(a)}</span>`).join('')}</div>` : ''}
+                  ${pt.comment ? `<p class="text-zinc-200 italic">"${escapeHtml(pt.comment)}"</p>` : ''}
+                </div>
+              `).join('')}
+            </div>
+          </div>`
+        : '';
 
       const locHtml = (w.placements && w.placements.length)
         ? w.placements.map(p => `<div class="flex flex-wrap items-center gap-1.5">
@@ -3924,13 +4536,14 @@
           </div>
           <div class="rounded-xl bg-obsidian/70 border border-white/10 p-3">
             <p class="text-[10px] uppercase text-zinc-400">Prix d'achat</p>
-            <p class="text-lg font-serif font-bold text-zinc-200 mt-0.5">${Number(w.prixAchat || 0).toFixed(2)} <span class="text-[10px]">CHF</span></p>
+            <p class="text-lg font-serif font-bold text-zinc-200 mt-0.5">${unitPurchase.toFixed(2)} <span class="text-[10px]">CHF</span></p>
+            ${qty > 1 ? `<p class="text-[10px] text-zinc-500 mt-0.5">Total (${qty}) : ${(unitPurchase * qty).toFixed(2)} CHF</p>` : ''}
           </div>
           <div class="rounded-xl bg-obsidian/70 border border-gold/30 p-3">
             <p class="text-[10px] uppercase text-gold">Valeur estimée</p>
-            <p class="text-lg font-serif font-bold text-gold mt-0.5">${unitVal.toFixed(2)} <span class="text-[10px]">CHF</span></p>
-            <p class="text-[10px] ${diff >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${diff >= 0 ? '+' : ''}${diff.toFixed(2)} CHF${qty > 1 ? ' / btl' : ''} ${trendIcon}</p>
-            ${qty > 1 ? `<p class="text-[10px] font-medium ${totalDiff >= 0 ? 'text-emerald-300' : 'text-rose-300'} mt-0.5">Total (${qty}) : ${totalDiff >= 0 ? '+' : ''}${totalDiff.toFixed(2)} CHF <span class="text-zinc-400 font-normal">(${totalLotVal.toFixed(0)} CHF)</span></p>` : ''}
+            <p class="text-lg font-serif font-bold text-gold mt-0.5">${unitMarket.toFixed(2)} <span class="text-[10px]">CHF</span></p>
+            <p class="text-[10px] ${diff >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${diff >= 0 ? '+' : ''}${diff.toFixed(2)} CHF / btl ${trendIcon}</p>
+            ${qty > 1 ? `<p class="text-[10px] font-semibold ${totalGain >= 0 ? 'text-emerald-300' : 'text-rose-300'} mt-0.5">Total (${qty}) : ${totalGain >= 0 ? '+' : ''}${totalGain.toFixed(2)} CHF (${totalMarket.toFixed(0)} CHF)</p>` : ''}
             ${w.priceUpdatedAt ? `<p class="text-[9px] text-zinc-500 mt-0.5">Cote ${escapeHtml(w.priceUpdatedAt)}</p>` : ''}
           </div>
         </div>
@@ -3944,6 +4557,8 @@
           <p class="text-[11px] uppercase tracking-wider text-zinc-400 mb-1.5">Courbe de vieillissement</p>
           ${buildEvolutionCurveSVG(w)}
         </div>
+
+        ${pastTastingsHtml}
 
         ${aiPortraitHtml}
 
@@ -3975,13 +4590,6 @@
     function closeWineModal() {
       state.activeModalWineId = null;
       document.getElementById('wine-modal').classList.add('hidden');
-    }
-
-    function searchGoogleImageForWine(wineId) {
-      const w = state.wines.find(x => x.id === wineId);
-      if (!w) return;
-      const q = encodeURIComponent(`${w.domaine} ${w.cuvee || ''} ${w.millesime} bouteille vin`);
-      window.open(`https://www.google.com/search?tbm=isch&q=${q}`, '_blank');
     }
 
     function handleModalPhotoUpload(event, wineId) {
@@ -4301,7 +4909,7 @@
     }
 
     // =========================================================================
-    // 9. GEMINI API ENGINE
+    // 9. GEMINI API ENGINE, BATCH INVOICE IMPORTER & PHOTO FINDER
     // =========================================================================
     async function callGeminiAPIWithMeta(parts, forceJson = false, useSearch = false) {
       const key = (state.geminiApiKey || APP_CONFIG.geminiApiKey || '').trim();
@@ -4315,7 +4923,6 @@
 
       for (const model of models) {
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
-
         const attempts = useSearch ? [true, false] : [false];
         for (const withTools of attempts) {
           const body = { contents: [{ parts }] };
@@ -4443,6 +5050,168 @@ Renvoie UNIQUEMENT un objet JSON valide (sans texte autour) :
       } finally {
         status.classList.add('hidden');
       }
+    }
+
+    let pendingInvoiceImageHiRes = '';
+
+    function handleInvoiceImageUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        pendingInvoiceImageHiRes = await resizeImageDataUrl(ev.target.result, 1400);
+        await analyzeInvoiceWithAI();
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
+    async function analyzeInvoiceWithAI() {
+      const textVal = (document.getElementById('invoice-text-input')?.value || '').trim();
+      if (!pendingInvoiceImageHiRes && !textVal) {
+        showToast('Photographie une facture ou colle le texte de ta commande', 'error');
+        return;
+      }
+
+      const status = document.getElementById('invoice-status');
+      const statusTxt = document.getElementById('invoice-status-text');
+      const btn = document.getElementById('btn-parse-invoice');
+      if (status) status.classList.remove('hidden');
+      if (statusTxt) statusTxt.textContent = 'Extraction des bouteilles, quantités et prix de la facture...';
+      if (btn) btn.disabled = true;
+
+      try {
+        const parts = [{
+          text: `Extrais toutes les lignes de vin/alcool de cette facture ou confirmation de commande.
+Pour chaque ligne, déduis :
+- domaine (château / domaine / producteur)
+- cuvee (si présente)
+- millesime (année entière, ex 2022)
+- couleur ("Rouge", "Blanc", "Rosé" ou "Effervescent")
+- quantite (nombre entier de bouteilles)
+- prixAchat (prix d'achat UNITAIRE en CHF — si seul un total de ligne est indiqué, divise par quantite)
+- provenanceDetail (nom du vendeur / site ex: QoQa, Qwine, Moevenpick, domaine)
+
+Renvoie UNIQUEMENT un objet JSON valide de la forme :
+{"provenanceDetail":"","items":[{"domaine":"","cuvee":"","millesime":2022,"couleur":"Rouge","quantite":1,"prixAchat":15.5}]}
+
+${textVal ? 'TEXTE DE COMMANDE :\n' + textVal.slice(0, 4500) : ''}`
+        }];
+
+        if (pendingInvoiceImageHiRes) {
+          parts.push({ inlineData: { mimeType: 'image/jpeg', data: pendingInvoiceImageHiRes.split(',')[1] } });
+        }
+
+        const raw = await callGeminiAPI(parts, true, false);
+        const parsed = parseJsonFromGemini(raw);
+        const items = Array.isArray(parsed.items) ? parsed.items : [];
+        if (!items.length) throw new Error('Aucune bouteille détectée sur cette facture');
+
+        const defaultProv = parsed.provenanceDetail || '';
+        state.invoiceDrafts = items.map((it, idx) => ({
+          _id: `inv_${Date.now()}_${idx}`,
+          checked: true,
+          domaine: it.domaine || 'Vin',
+          cuvee: it.cuvee || '',
+          millesime: parseInt(it.millesime, 10) || 2022,
+          couleur: ['Rouge', 'Blanc', 'Rosé', 'Effervescent'].includes(it.couleur) ? it.couleur : 'Rouge',
+          quantite: Math.max(1, parseInt(it.quantite, 10) || 1),
+          prixAchat: Math.max(0, parseFloat(it.prixAchat) || 0),
+          provenanceDetail: it.provenanceDetail || defaultProv
+        }));
+
+        pendingInvoiceImageHiRes = '';
+        renderInvoiceDrafts();
+        showToast(`${state.invoiceDrafts.length} ligne(s) extraite(s) — vérifie et importe !`);
+      } catch (e) {
+        showToast(`Facture IA : ${e.message}`, 'error');
+      } finally {
+        if (status) status.classList.add('hidden');
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    function renderInvoiceDrafts() {
+      const wrap = document.getElementById('invoice-drafts-wrap');
+      const summary = document.getElementById('invoice-drafts-summary');
+      const list = document.getElementById('invoice-drafts-list');
+      if (!wrap || !summary || !list) return;
+
+      if (!state.invoiceDrafts.length) {
+        wrap.classList.add('hidden');
+        list.innerHTML = '';
+        return;
+      }
+
+      wrap.classList.remove('hidden');
+      const activeDrafts = state.invoiceDrafts.filter(d => d.checked);
+      const totalBtl = activeDrafts.reduce((s, d) => s + (parseInt(d.quantite, 10) || 1), 0);
+      const totalCost = activeDrafts.reduce((s, d) => s + (parseInt(d.quantite, 10) || 1) * (parseFloat(d.prixAchat) || 0), 0);
+      summary.textContent = `${activeDrafts.length} ligne(s) cochée(s) • ${totalBtl} btl • ${totalCost.toFixed(2)} CHF`;
+
+      list.innerHTML = state.invoiceDrafts.map((d, idx) => `
+        <div class="rounded-xl bg-obsidian/80 border ${d.checked ? 'border-gold/35' : 'border-white/10 opacity-60'} p-2.5 flex flex-wrap sm:flex-nowrap items-center gap-2 text-xs">
+          <input type="checkbox" ${d.checked ? 'checked' : ''} onchange="state.invoiceDrafts[${idx}].checked = this.checked; renderInvoiceDrafts();" class="w-4 h-4 accent-amber-500 shrink-0" />
+          <input type="text" value="${escapeHtml(d.domaine)}" oninput="state.invoiceDrafts[${idx}].domaine = this.value;" class="input-dark py-1.5 px-2.5 text-xs flex-1 min-w-[130px]" placeholder="Domaine" />
+          <input type="number" value="${d.millesime}" oninput="state.invoiceDrafts[${idx}].millesime = parseInt(this.value,10)||2022;" class="input-dark py-1.5 px-2 text-xs w-20 font-mono" placeholder="Année" />
+          <input type="number" min="1" value="${d.quantite}" oninput="state.invoiceDrafts[${idx}].quantite = Math.max(1,parseInt(this.value,10)||1); renderInvoiceDrafts();" class="input-dark py-1.5 px-2 text-xs w-16 font-mono" title="Quantité" />
+          <input type="number" step="0.05" min="0" value="${d.prixAchat}" oninput="state.invoiceDrafts[${idx}].prixAchat = parseFloat(this.value)||0; renderInvoiceDrafts();" class="input-dark py-1.5 px-2 text-xs w-24 font-mono" title="Prix unitaire CHF" />
+        </div>
+      `).join('');
+    }
+
+    function clearInvoiceDrafts() {
+      state.invoiceDrafts = [];
+      pendingInvoiceImageHiRes = '';
+      renderInvoiceDrafts();
+    }
+
+    function importSelectedInvoiceDrafts() {
+      const selected = state.invoiceDrafts.filter(d => d.checked && d.domaine.trim());
+      if (!selected.length) {
+        showToast('Coche au moins une ligne à importer', 'error');
+        return;
+      }
+
+      const nowTs = Date.now();
+      selected.forEach((d, i) => {
+        const unitPrice = Math.max(0, parseFloat(d.prixAchat) || 0);
+        const qty = Math.max(1, parseInt(d.quantite, 10) || 1);
+        const wineObj = {
+          id: `${nowTs}_${i}_${Math.random().toString(36).slice(2, 5)}`,
+          addedAt: nowTs + i,
+          domaine: d.domaine.trim(),
+          cuvee: (d.cuvee || '').trim(),
+          appellation: '',
+          region: '',
+          pays: 'FR',
+          millesime: parseInt(d.millesime, 10) || 2022,
+          couleur: ['Rouge', 'Blanc', 'Rosé', 'Effervescent'].includes(d.couleur) ? d.couleur : 'Rouge',
+          phase: 'Maturité',
+          contenance: '75 cl',
+          alcool: '',
+          cepages: '',
+          prixAchat: unitPrice,
+          valeurEstimee: unitPrice,
+          quantite: qty,
+          placements: [],
+          provenanceType: d.provenanceDetail ? 'En ligne' : '',
+          provenanceDetail: (d.provenanceDetail || '').trim(),
+          notes: '',
+          photo: ''
+        };
+        state.wines.unshift(wineObj);
+        recordMovement('in', wineObj, qty);
+      });
+
+      const countImported = selected.length;
+      clearInvoiceDrafts();
+      const txtInp = document.getElementById('invoice-text-input');
+      if (txtInp) txtInp.value = '';
+      saveToCloud();
+      renderInventory();
+      showToast(`${countImported} référence(s) importée(s) dans ta cave !`);
+      switchTab('inventory');
     }
 
     function applyAiEnrichmentToWine(w, data, allowOverwritePrice = false) {
@@ -4665,10 +5434,6 @@ ${listText}`
       showToast('Arrêt demandé après le lot en cours...');
     }
 
-    async function aiEstimatePrice(wineId) {
-      return aiUpdatePriceWeb(wineId);
-    }
-
     async function aiGeneratePairings(wineId) {
       const w = state.wines.find(x => x.id === wineId);
       if (!w) return;
@@ -4686,7 +5451,7 @@ ${listText}`
     }
 
     // =========================================================================
-    // 9B. CHERCHEUR AUTOMATIQUE DE PHOTOS IA (AVEC VALIDATION & MODE LOT)
+    // 9B. CHERCHEUR AUTOMATIQUE DE PHOTOS IA
     // =========================================================================
     const photoFinderState = {
       mode: 'wine',
@@ -5233,7 +5998,7 @@ Renvoie UNIQUEMENT un objet JSON valide (sans texte autour) listant les vraies U
     }
 
     // =========================================================================
-    // 10. SOMMELIER CHAT, TASTINGS & STATS
+    // 10. SOMMELIER CHAT, TASTINGS (AROMA WHEEL, REMINDERS, ARCHIVES) & STATS
     // =========================================================================
     function formatSommelierHTML(rawText) {
       const foundIds = new Set();
@@ -5358,49 +6123,251 @@ Réponds directement à ${state.ownerName} en français :`
       }
     }
 
+    function snoozeDueReminder(hours = 24) {
+      const due = getDueTastingReminders();
+      if (!due.length) return;
+      const t = due[0];
+      t.remindAt = Date.now() + hours * 3600 * 1000;
+      saveToCloud();
+      checkTastingRemindersBanner();
+      renderTastings();
+      showToast(`Rappel reporté de ${hours}h`);
+    }
+
+    function renderAromaWheelSVG() {
+      const container = document.getElementById('aroma-wheel-container');
+      if (!container) return;
+      const cx = 96, cy = 96, rOuter = 88, rInner = 34;
+      const n = AROMA_WHEEL_FAMILIES.length;
+      const step = (Math.PI * 2) / n;
+
+      const polar = (r, rad) => [cx + r * Math.cos(rad), cy + r * Math.sin(rad)];
+
+      const slices = AROMA_WHEEL_FAMILIES.map((fam, idx) => {
+        const a0 = -Math.PI / 2 + idx * step + 0.03;
+        const a1 = -Math.PI / 2 + (idx + 1) * step - 0.03;
+        const [x0, y0] = polar(rOuter, a0);
+        const [x1, y1] = polar(rOuter, a1);
+        const [ix1, iy1] = polar(rInner, a1);
+        const [ix0, iy0] = polar(rInner, a0);
+        const selected = state.activeDrinkAromaFamily === fam.id;
+        const hasPicked = fam.aromas.some(ar => state.activeDrinkAromas.includes(ar));
+
+        const mid = (a0 + a1) / 2;
+        const [lx, ly] = polar((rOuter + rInner) / 2, mid);
+        const shortLabel = fam.label.split(' ')[0];
+
+        const d = `M ${x0.toFixed(1)} ${y0.toFixed(1)} A ${rOuter} ${rOuter} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)} L ${ix1.toFixed(1)} ${iy1.toFixed(1)} A ${rInner} ${rInner} 0 0 0 ${ix0.toFixed(1)} ${iy0.toFixed(1)} Z`;
+
+        return `<g onclick="selectAromaFamily('${fam.id}')" class="cursor-pointer transition-transform">
+          <path d="${d}" fill="${fam.color}" fill-opacity="${selected ? '0.92' : '0.42'}" stroke="${selected ? '#FDE68A' : fam.color}" stroke-width="${selected ? '2.5' : '1.2'}" />
+          ${hasPicked ? `<circle cx="${polar(rOuter - 10, mid)[0].toFixed(1)}" cy="${polar(rOuter - 10, mid)[1].toFixed(1)}" r="3.5" fill="#FDE68A" />` : ''}
+          <text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" fill="#FFFFFF" font-size="8" font-weight="${selected ? '700' : '600'}" text-anchor="middle" dominant-baseline="middle" style="pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,0.85);">${escapeHtml(shortLabel)}</text>
+        </g>`;
+      }).join('');
+
+      container.innerHTML = `<svg viewBox="0 0 192 192" class="w-44 h-44 select-none drop-shadow-lg">
+        ${slices}
+        <circle cx="${cx}" cy="${cy}" r="${rInner - 2}" fill="#141218" stroke="#D4AF37" stroke-width="1.5" />
+        <text x="${cx}" y="${cy}" fill="#D4AF37" font-size="8.5" font-weight="700" text-anchor="middle" dominant-baseline="middle">${state.activeDrinkAromas.length ? state.activeDrinkAromas.length + ' note(s)' : 'ARÔMES'}</text>
+      </svg>`;
+    }
+
+    function selectAromaFamily(famId) {
+      state.activeDrinkAromaFamily = famId;
+      renderAromaWheelUI();
+    }
+
+    function toggleDrinkAroma(aroma) {
+      const idx = state.activeDrinkAromas.indexOf(aroma);
+      if (idx >= 0) state.activeDrinkAromas.splice(idx, 1);
+      else state.activeDrinkAromas.push(aroma);
+      markDrinkModalDirty();
+      renderAromaWheelUI();
+    }
+
+    function renderAromaWheelUI() {
+      renderAromaWheelSVG();
+      const fam = AROMA_WHEEL_FAMILIES.find(f => f.id === state.activeDrinkAromaFamily) || AROMA_WHEEL_FAMILIES[0];
+      const titleEl = document.getElementById('aroma-family-title');
+      const pillsEl = document.getElementById('aroma-family-pills');
+      const selWrap = document.getElementById('aroma-selected-wrap');
+      const selChips = document.getElementById('aroma-selected-chips');
+
+      if (titleEl) {
+        titleEl.innerHTML = `<span class="inline-block w-2.5 h-2.5 rounded-full mr-1.5" style="background:${fam.color}"></span>${escapeHtml(fam.label)}`;
+      }
+      if (pillsEl) {
+        pillsEl.innerHTML = fam.aromas.map(ar => {
+          const picked = state.activeDrinkAromas.includes(ar);
+          return `<button type="button" onclick="toggleDrinkAroma('${ar.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-full text-[11px] font-medium border transition ${
+            picked
+              ? 'bg-gold text-obsidian border-gold font-semibold shadow-sm'
+              : 'bg-white/5 hover:bg-white/10 border-white/10 text-zinc-300'
+          }">${escapeHtml(ar)}</button>`;
+        }).join('');
+      }
+      if (selWrap && selChips) {
+        selWrap.classList.toggle('hidden', state.activeDrinkAromas.length === 0);
+        selChips.innerHTML = state.activeDrinkAromas.map(ar =>
+          `<button type="button" onclick="toggleDrinkAroma('${ar.replace(/'/g, "\\'")}')" class="px-2 py-0.5 rounded-full bg-gold/15 border border-gold/40 text-[10px] text-gold font-medium">${escapeHtml(ar)} ×</button>`
+        ).join('');
+      }
+    }
+
+    function setDrinkProfileValue(key, val) {
+      state.activeDrinkProfile[key] = state.activeDrinkProfile[key] === val ? '' : val;
+      markDrinkModalDirty();
+      renderDrinkProfilePills();
+    }
+
+    function renderDrinkProfilePills() {
+      const box = document.getElementById('drink-profile-pills');
+      if (!box) return;
+      box.innerHTML = TASTING_PROFILE_GROUPS.map(grp => `
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-zinc-400 w-16 shrink-0">${grp.label}</span>
+          <div class="flex flex-wrap gap-1 justify-end">
+            ${grp.options.map(opt => {
+              const active = state.activeDrinkProfile[grp.key] === opt;
+              return `<button type="button" onclick="setDrinkProfileValue('${grp.key}','${opt.replace(/'/g, "\\'")}')" class="px-2 py-0.5 rounded-lg border text-[10px] transition ${
+                active ? 'bg-gold text-obsidian border-gold font-semibold' : 'bg-white/5 border-white/10 text-zinc-300 hover:border-gold/40'
+              }">${escapeHtml(opt)}</button>`;
+            }).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
     function markDrinkModalDirty() {
       state.drinkModalDirty = true;
     }
 
-    function openDrinkModal(wineId) {
-      const w = state.wines.find(x => x.id === wineId);
-      if (!w) return;
-      state.activeDrinkWineId = wineId;
+    function openDrinkModal(wineId, existingTastingId = null) {
+      state.activeDrinkWineId = wineId || null;
+      state.editingTastingId = existingTastingId || null;
       state.activeDrinkRating = 4;
+      state.activeDrinkAromas = [];
+      state.activeDrinkAromaFamily = 'fruits_rouges';
+      state.activeDrinkProfile = { body: '', structure: '', length: '' };
+      state.activeDrinkWishlist = false;
       state.drinkModalDirty = false;
-      document.getElementById('drink-wine-name').textContent = `${w.domaine} ${w.cuvee || ''} ${w.millesime}`;
-      document.getElementById('drink-companions').value = '';
-      document.getElementById('drink-comment').value = '';
 
-      const sel = document.getElementById('drink-slot-select');
-      const opts = [];
-      (w.placements || []).forEach(p => {
-        p.slots.forEach(s => opts.push(`<option value="${escapeHtml(p.cellar)}|${escapeHtml(s)}">${escapeHtml(p.cellar)} — Case ${escapeHtml(s)}</option>`));
-      });
-      if (getWineUnplacedCount(w) > 0 || !opts.length) {
-        opts.push(`<option value="__unplaced__">Stock non rangé</option>`);
+      const slotWrap = document.getElementById('drink-slot-wrap');
+      const remindBox = document.getElementById('drink-remind-box');
+      const titleEl = document.getElementById('drink-modal-title');
+      const nameEl = document.getElementById('drink-wine-name');
+      const hintEl = document.getElementById('drink-wishlist-hint');
+      const wishCheck = document.getElementById('drink-wishlist-check');
+      const confirmBtn = document.getElementById('btn-confirm-drink');
+
+      if (existingTastingId) {
+        const t = (state.tastings || []).find(x => x.id === existingTastingId);
+        if (!t) return;
+        if (slotWrap) slotWrap.classList.add('hidden');
+        if (remindBox) remindBox.classList.add('hidden');
+        if (titleEl) titleEl.textContent = t.pendingReminder ? 'Noter la dégustation' : 'Modifier la dégustation';
+        if (nameEl) nameEl.textContent = `${t.domaine} ${t.cuvee || ''} ${t.millesime || ''}`.trim();
+        state.activeDrinkRating = t.rating || 4;
+        state.activeDrinkAromas = Array.isArray(t.aromas) ? [...t.aromas] : [];
+        state.activeDrinkProfile = {
+          body: t.profile?.body || '',
+          structure: t.profile?.structure || '',
+          length: t.profile?.length || ''
+        };
+        state.activeDrinkWishlist = isWineInWishlist(t.domaine, t.millesime);
+        document.getElementById('drink-companions').value = t.companions || '';
+        document.getElementById('drink-comment').value = t.comment || '';
+        if (hintEl) {
+          hintEl.textContent = t.prixAchat
+            ? `Acheté ${Number(t.prixAchat).toFixed(2)} CHF${t.provenance ? ' (' + t.provenance + ')' : ''}`
+            : 'Ajoute à ta liste de réassort pour retrouver facilement ce vin.';
+        }
+        if (confirmBtn) confirmBtn.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5"></i> Enregistrer la note`;
+      } else {
+        const w = state.wines.find(x => x.id === wineId);
+        if (!w) return;
+        if (slotWrap) slotWrap.classList.remove('hidden');
+        if (remindBox) remindBox.classList.remove('hidden');
+        if (titleEl) titleEl.textContent = 'Boire une bouteille';
+        if (nameEl) nameEl.textContent = `${w.domaine} ${w.cuvee || ''} ${w.millesime || ''}`.trim();
+        document.getElementById('drink-companions').value = '';
+        document.getElementById('drink-comment').value = '';
+
+        const isLastBottle = getWineTotalQty(w) <= 1;
+        state.activeDrinkWishlist = isLastBottle && (w.phase === 'Apogée' || Number(w.valeurEstimee) >= 25);
+        if (hintEl) {
+          const refP = Number(w.prixAchat) > 0 ? `Prix d'achat : ${Number(w.prixAchat).toFixed(2)} CHF` : 'Prix d’achat non renseigné';
+          hintEl.textContent = `${refP}${isLastBottle ? ' • Dernière bouteille en cave !' : ''}`;
+        }
+        if (confirmBtn) confirmBtn.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5"></i> Valider la dégustation`;
+
+        const sel = document.getElementById('drink-slot-select');
+        const opts = [];
+        (w.placements || []).forEach(p => {
+          p.slots.forEach(s => opts.push(`<option value="${escapeHtml(p.cellar)}|${escapeHtml(s)}">${escapeHtml(p.cellar)} — Case ${escapeHtml(s)}</option>`));
+        });
+        if (getWineUnplacedCount(w) > 0 || !opts.length) {
+          opts.push(`<option value="__unplaced__">Stock non rangé</option>`);
+        }
+        sel.innerHTML = opts.join('');
       }
-      sel.innerHTML = opts.join('');
+
+      if (wishCheck) wishCheck.checked = Boolean(state.activeDrinkWishlist);
       renderDrinkStars();
+      renderDrinkProfilePills();
+      renderAromaWheelUI();
       document.getElementById('drink-modal').classList.remove('hidden');
       lucide.createIcons();
     }
 
     function closeDrinkModal() {
       state.drinkModalDirty = false;
+      state.editingTastingId = null;
       document.getElementById('drink-modal').classList.add('hidden');
     }
 
     function renderDrinkStars() {
       const box = document.getElementById('drink-stars');
       box.innerHTML = [1, 2, 3, 4, 5].map(n =>
-        `<button type="button" onclick="state.activeDrinkRating=${n}; markDrinkModalDirty(); renderDrinkStars();" class="text-xl ${n <= state.activeDrinkRating ? 'text-gold' : 'text-zinc-600'}">★</button>`
+        `<button type="button" onclick="state.activeDrinkRating=${n}; markDrinkModalDirty(); renderDrinkStars();" class="text-2xl transition ${n <= state.activeDrinkRating ? 'text-gold scale-105' : 'text-zinc-600'}">★</button>`
       ).join('');
     }
 
-    function confirmDrinkBottle() {
+    function confirmDrinkBottle(remindHours = 0) {
+      const isRemindOnly = Number(remindHours) > 0;
+      const wishChecked = Boolean(document.getElementById('drink-wishlist-check')?.checked);
+      const companions = document.getElementById('drink-companions').value.trim();
+      const comment = document.getElementById('drink-comment').value.trim();
+      const profile = { ...state.activeDrinkProfile };
+      const aromas = [...state.activeDrinkAromas];
+
+      if (state.editingTastingId) {
+        const t = (state.tastings || []).find(x => x.id === state.editingTastingId);
+        if (t) {
+          t.rating = state.activeDrinkRating;
+          t.aromas = aromas;
+          t.profile = profile;
+          t.companions = companions;
+          t.comment = comment;
+          t.pendingReminder = false;
+          t.remindAt = null;
+          if (wishChecked) {
+            addWineToWishlistFromData({ ...t, rating: state.activeDrinkRating });
+          }
+        }
+        state.drinkModalDirty = false;
+        closeDrinkModal();
+        saveToCloud();
+        checkTastingRemindersBanner();
+        renderTastings();
+        showToast('Dégustation enregistrée dans les archives ✓');
+        return;
+      }
+
       const w = state.wines.find(x => x.id === state.activeDrinkWineId);
       if (!w) return;
+
       const choice = document.getElementById('drink-slot-select').value;
       if (choice !== '__unplaced__' && choice.includes('|')) {
         const [cId, slot] = choice.split('|');
@@ -5408,21 +6375,38 @@ Réponds directement à ${state.ownerName} en français :`
       }
       w.quantite = Math.max(0, getWineTotalQty(w) - 1);
 
-      state.tastings.unshift({
+      const provText = [w.provenanceType, w.provenanceDetail].filter(Boolean).join(' — ');
+      const tastingRecord = {
         id: String(Date.now()),
+        wineId: w.id,
         date: new Date().toLocaleDateString('fr-CH'),
+        isoDate: getCurrentMonthKey() + '-' + String(new Date().getDate()).padStart(2, '0'),
         timestamp: Date.now(),
         domaine: w.domaine,
         cuvee: w.cuvee || '',
         millesime: w.millesime,
         couleur: w.couleur,
         appellation: w.appellation || '',
-        rating: state.activeDrinkRating,
-        companions: document.getElementById('drink-companions').value.trim(),
-        comment: document.getElementById('drink-comment').value.trim()
-      });
+        region: w.region || '',
+        pays: w.pays || 'FR',
+        prixAchat: Number(w.prixAchat) || 0,
+        valeurEstimee: Number(w.valeurEstimee) || 0,
+        provenance: provText,
+        rating: isRemindOnly ? 0 : state.activeDrinkRating,
+        aromas,
+        profile,
+        companions,
+        comment,
+        pendingReminder: isRemindOnly,
+        remindAt: isRemindOnly ? (Date.now() + Number(remindHours) * 3600 * 1000) : null
+      };
 
+      state.tastings.unshift(tastingRecord);
       recordMovement('out', w, 1);
+
+      if (wishChecked) {
+        addWineToWishlistFromData({ ...w, rating: state.activeDrinkRating });
+      }
 
       if (getWineTotalQty(w) === 0) {
         state.wines = state.wines.filter(x => x.id !== w.id);
@@ -5432,35 +6416,313 @@ Réponds directement à ${state.ownerName} en français :`
       closeDrinkModal();
       closeWineModal();
       saveToCloud();
+      checkTastingRemindersBanner();
       renderInventory();
       if (state.activeTab === 'cellar3d') {
         renderCellarPills();
         if (state.cellarViewMode === '3d') initOrRebuild3D();
         else render2DRack();
       }
-      showToast('Santé ! Bouteille archivée dans le journal.');
+      if (state.activeTab === 'tastings') {
+        renderTastings();
+      }
+
+      if (isRemindOnly) {
+        const label = remindHours === 24 ? '24h' : remindHours === 48 ? '48h' : '1 semaine';
+        showToast(`Bouteille sortie du stock — rappel programmé dans ${label}`);
+      } else {
+        showToast('Santé ! Bouteille archivée dans tes dégustations.');
+      }
+    }
+
+    function switchTastingsSubTab(sub) {
+      state.tastingsSubTab = sub;
+      renderTastings();
+    }
+
+    function setTastingConsPeriod(period) {
+      state.tastingConsPeriod = period;
+      renderConsumptionChart();
+    }
+
+    let chartConsumption = null;
+
+    function parseTastingDate(t) {
+      if (t.timestamp) {
+        const d = new Date(t.timestamp);
+        if (!isNaN(d.getTime())) return d;
+      }
+      if (t.date) {
+        const parts = String(t.date).split(/[.\-\/]/);
+        if (parts.length === 3) {
+          const p0 = parseInt(parts[0], 10), p1 = parseInt(parts[1], 10), p2 = parseInt(parts[2], 10);
+          const d = p2 > 31 ? new Date(p2, p1 - 1, p0) : new Date(p0, p1 - 1, p2);
+          if (!isNaN(d.getTime())) return d;
+        }
+      }
+      return null;
+    }
+
+    function getISOWeekKey(d) {
+      const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+      const dayNum = date.getUTCDay() || 7;
+      date.setUTCDate(date.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+      const weekNo = Math.ceil((((date - yearStart) / 86400000) + 1) / 7);
+      return `${date.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+    }
+
+    function renderConsumptionChart() {
+      document.querySelectorAll('#cons-period-pills button').forEach(b => {
+        const active = b.dataset.cperiod === state.tastingConsPeriod;
+        b.className = `px-2.5 py-1 rounded-lg font-medium transition ${active ? 'gold-btn' : 'text-zinc-400 hover:text-white'}`;
+      });
+
+      const canvas = document.getElementById('chart-consumption');
+      if (!canvas || !window.Chart) return;
+
+      const consumed = (state.tastings || []).filter(t => !t.pendingReminder);
+      const now = new Date();
+      const buckets = [];
+
+      if (state.tastingConsPeriod === 'week') {
+        for (let i = 7; i >= 0; i--) {
+          const ref = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i * 7);
+          const key = getISOWeekKey(ref);
+          const wNum = key.split('-W')[1];
+          buckets.push({ key, label: `S${wNum}`, count: 0 });
+        }
+      } else if (state.tastingConsPeriod === 'year') {
+        for (let i = 3; i >= 0; i--) {
+          const y = now.getFullYear() - i;
+          buckets.push({ key: String(y), label: String(y), count: 0 });
+        }
+      } else {
+        for (let i = 5; i >= 0; i--) {
+          const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+          const key = getCurrentMonthKey(d);
+          buckets.push({ key, label: formatMonthLabelFR(key), count: 0 });
+        }
+      }
+
+      const map = new Map(buckets.map(b => [b.key, b]));
+      consumed.forEach(t => {
+        const d = parseTastingDate(t);
+        if (!d) return;
+        const key = state.tastingConsPeriod === 'week'
+          ? getISOWeekKey(d)
+          : state.tastingConsPeriod === 'year'
+            ? String(d.getFullYear())
+            : getCurrentMonthKey(d);
+        const b = map.get(key);
+        if (b) b.count += 1;
+      });
+
+      if (chartConsumption) chartConsumption.destroy();
+      const light = isLightTheme();
+      const tickColor = light ? '#52525B' : '#A1A1AA';
+      const gridColor = light ? 'rgba(24,24,27,0.08)' : 'rgba(255,255,255,0.06)';
+      const tipBg = light ? 'rgba(255, 253, 249, 0.97)' : 'rgba(20, 18, 24, 0.96)';
+      const tipText = light ? '#1C1917' : '#F4F1EA';
+
+      chartConsumption = new Chart(canvas, {
+        type: 'bar',
+        data: {
+          labels: buckets.map(b => b.label),
+          datasets: [{
+            label: 'Bouteilles bues',
+            data: buckets.map(b => b.count),
+            backgroundColor: 'rgba(139, 30, 63, 0.85)',
+            borderColor: '#D4AF37',
+            borderWidth: 1,
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: tipBg,
+              titleColor: tipText,
+              bodyColor: tipText,
+              borderColor: 'rgba(212, 175, 55, 0.4)',
+              borderWidth: 1,
+              callbacks: { label: (ctx) => `${ctx.parsed.y} bouteille(s) bue(s)` }
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: tickColor, font: { size: 10 } } },
+            y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: tickColor, font: { size: 10 }, precision: 0 } }
+          }
+        }
+      });
     }
 
     function renderTastings() {
-      const list = document.getElementById('tastings-list');
-      document.getElementById('tastings-count').textContent = `${state.tastings.length} bue(s)`;
-      if (!state.tastings.length) {
-        list.innerHTML = `<div class="glass-card rounded-2xl p-10 text-center text-zinc-400 text-sm">Aucune bouteille archivée pour l'instant. Ouvre une fiche et clique sur « Boire 1 bouteille ».</div>`;
-        return;
+      const sub = state.tastingsSubTab || 'journal';
+      const allTastings = state.tastings || [];
+      const consumed = allTastings.filter(t => !t.pendingReminder);
+      const pending = allTastings.filter(t => t.pendingReminder);
+      const wishList = state.wishlist || [];
+
+      const bJournal = document.getElementById('subtab-btn-journal');
+      const bRem = document.getElementById('subtab-btn-reminders');
+      const bWish = document.getElementById('subtab-btn-wishlist');
+      if (bJournal) bJournal.className = `px-3 py-1.5 rounded-lg font-medium transition ${sub === 'journal' ? 'gold-btn' : 'text-zinc-400 hover:text-white'}`;
+      if (bRem) bRem.className = `px-3 py-1.5 rounded-lg font-medium transition flex items-center gap-1.5 ${sub === 'reminders' ? 'gold-btn' : 'text-zinc-400 hover:text-white'}`;
+      if (bWish) bWish.className = `px-3 py-1.5 rounded-lg font-medium transition ${sub === 'wishlist' ? 'gold-btn' : 'text-zinc-400 hover:text-white'}`;
+
+      const numJ = document.getElementById('tastings-count-num');
+      const numR = document.getElementById('reminders-badge-num');
+      const numW = document.getElementById('wishlist-count-num');
+      if (numJ) numJ.textContent = String(consumed.length);
+      if (numR) {
+        numR.textContent = String(pending.length);
+        numR.classList.toggle('hidden', pending.length === 0);
       }
-      list.innerHTML = state.tastings.map(t => `
-        <div class="glass-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div class="space-y-1">
-            <div class="flex items-center gap-2">
-              <span class="w-2.5 h-2.5 rounded-full" style="background:${getColorDot(t.couleur)}"></span>
-              <h3 class="font-serif font-bold text-white">${escapeHtml(t.domaine)} ${t.cuvee ? '— ' + escapeHtml(t.cuvee) : ''} <span class="text-gold">${t.millesime}</span></h3>
+      if (numW) numW.textContent = String(wishList.length);
+
+      document.getElementById('tastings-sub-journal')?.classList.toggle('hidden', sub !== 'journal');
+      document.getElementById('tastings-sub-reminders')?.classList.toggle('hidden', sub !== 'reminders');
+      document.getElementById('tastings-sub-wishlist')?.classList.toggle('hidden', sub !== 'wishlist');
+
+      const curMonthKey = getCurrentMonthKey();
+      const monthConsumed = consumed.filter(t => {
+        const d = parseTastingDate(t);
+        return d && getCurrentMonthKey(d) === curMonthKey;
+      });
+      const totalSpent = consumed.reduce((s, t) => s + (Number(t.prixAchat) || 0), 0);
+      const rated = consumed.filter(t => Number(t.rating) > 0);
+      const avgRating = rated.length ? (rated.reduce((s, t) => s + Number(t.rating), 0) / rated.length).toFixed(1) : '—';
+
+      const kTot = document.getElementById('cons-kpi-total');
+      const kMon = document.getElementById('cons-kpi-month');
+      const kSp = document.getElementById('cons-kpi-spent');
+      const kAv = document.getElementById('cons-kpi-avg');
+      if (kTot) kTot.textContent = `${consumed.length} btl`;
+      if (kMon) kMon.textContent = `${monthConsumed.length} btl`;
+      if (kSp) kSp.textContent = `${Math.round(totalSpent).toLocaleString('fr-CH')} CHF`;
+      if (kAv) kAv.textContent = avgRating === '—' ? '—' : `${avgRating}/5`;
+
+      if (sub === 'journal') {
+        renderConsumptionChart();
+        const q = (document.getElementById('tastings-search')?.value || '').trim().toLowerCase();
+        const flt = document.getElementById('tastings-filter')?.value || 'all';
+
+        let filtered = consumed.filter(t => {
+          if (flt === 'top' && (Number(t.rating) || 0) < 4) return false;
+          if (q) {
+            const hay = `${t.domaine || ''} ${t.cuvee || ''} ${t.millesime || ''} ${t.comment || ''} ${t.companions || ''} ${t.provenance || ''} ${(t.aromas || []).join(' ')}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        const listBox = document.getElementById('tastings-list');
+        if (!listBox) return;
+        if (!filtered.length) {
+          listBox.innerHTML = `<div class="glass-card rounded-2xl p-10 text-center text-zinc-400 text-sm">Aucune bouteille archivée dans ce filtre. Ouvre une fiche et clique sur « Boire 1 bouteille ».</div>`;
+          return;
+        }
+
+        listBox.innerHTML = filtered.map(t => {
+          const profTags = [];
+          if (t.profile?.body) profTags.push(t.profile.body);
+          if (t.profile?.structure) profTags.push(t.profile.structure);
+          if (t.profile?.length) profTags.push(`Longueur : ${t.profile.length}`);
+          const purchaseVal = Number(t.prixAchat) || 0;
+          const inWish = isWineInWishlist(t.domaine, t.millesime);
+
+          return `<div class="glass-card rounded-2xl p-4 space-y-2.5 border-white/10">
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+              <div class="space-y-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${getColorDot(t.couleur)}"></span>
+                  <h3 class="font-serif font-bold text-white">${escapeHtml(t.domaine)} ${t.cuvee ? '— ' + escapeHtml(t.cuvee) : ''} <span class="text-gold font-mono">${escapeHtml(t.millesime || '')}</span></h3>
+                  ${purchaseVal > 0 ? `<span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-zinc-300">Payé : ${purchaseVal.toFixed(2)} CHF</span>` : ''}
+                  ${t.provenance ? `<span class="text-[10px] text-zinc-400">(${escapeHtml(t.provenance)})</span>` : ''}
+                </div>
+                <p class="text-xs text-zinc-400">Bu le ${escapeHtml(t.date || '')} ${t.companions ? '• ' + escapeHtml(t.companions) : ''}</p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-gold text-sm">${'★'.repeat(t.rating || 0)}<span class="text-zinc-700">${'★'.repeat(Math.max(0, 5 - (t.rating || 0)))}</span></span>
+                <button type="button" onclick="openDrinkModal(null, '${t.id}')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-[11px] text-zinc-300 transition">Modifier</button>
+              </div>
             </div>
-            <p class="text-xs text-zinc-400">${escapeHtml(t.date)} ${t.companions ? '• ' + escapeHtml(t.companions) : ''}</p>
-            ${t.comment ? `<p class="text-xs text-zinc-200 italic pt-1">"${escapeHtml(t.comment)}"</p>` : ''}
+
+            ${(profTags.length || (Array.isArray(t.aromas) && t.aromas.length)) ? `<div class="flex flex-wrap items-center gap-1.5">
+              ${profTags.map(pt => `<span class="px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-[10px] text-zinc-300">${escapeHtml(pt)}</span>`).join('')}
+              ${(t.aromas || []).map(ar => `<span class="px-2 py-0.5 rounded-full bg-burgundy/25 border border-burgundy/40 text-[10px] text-rose-100">${escapeHtml(ar)}</span>`).join('')}
+            </div>` : ''}
+
+            ${t.comment ? `<p class="text-xs text-zinc-200 italic">"${escapeHtml(t.comment)}"</p>` : ''}
+
+            <div class="pt-1 flex items-center justify-end gap-2 text-[11px]">
+              ${inWish
+                ? `<span class="text-gold font-medium">♥ Dans le réassort</span>`
+                : `<button type="button" onclick="addTastingToWishlist('${t.id}')" class="text-zinc-400 hover:text-gold transition">+ Ajouter au réassort</button>`
+              }
+            </div>
+          </div>`;
+        }).join('');
+      } else if (sub === 'reminders') {
+        const remBox = document.getElementById('reminders-list');
+        if (!remBox) return;
+        if (!pending.length) {
+          remBox.innerHTML = `<div class="glass-card rounded-2xl p-10 text-center text-zinc-400 text-sm">Aucun rappel de dégustation en attente.</div>`;
+          return;
+        }
+        remBox.innerHTML = pending.map(p => {
+          const dueNow = !p.remindAt || p.remindAt <= Date.now();
+          const whenText = dueNow ? 'À noter maintenant' : `Prévu le ${new Date(p.remindAt).toLocaleString('fr-CH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`;
+          return `<div class="glass-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-gold/25">
+            <div class="space-y-0.5 min-w-0">
+              <p class="font-serif font-bold text-white truncate">${escapeHtml(p.domaine)} <span class="text-gold font-mono">${escapeHtml(p.millesime || '')}</span></p>
+              <p class="text-xs ${dueNow ? 'text-amber-300' : 'text-zinc-400'}">${escapeHtml(whenText)} • Sorti le ${escapeHtml(p.date || '')}</p>
+            </div>
+            <button type="button" onclick="openDrinkModal(null, '${p.id}')" class="gold-btn px-4 py-2 rounded-xl text-xs shrink-0">Noter maintenant</button>
+          </div>`;
+        }).join('');
+      } else if (sub === 'wishlist') {
+        const wishBox = document.getElementById('wishlist-list');
+        if (!wishBox) return;
+        if (!wishList.length) {
+          wishBox.innerHTML = `<div class="glass-card rounded-2xl p-10 text-center text-zinc-400 text-sm">Ta liste de réassort est vide. Coche « Ajouter à ma liste d'envies / Réassort » lorsque tu bois une bouteille !</div>`;
+          return;
+        }
+        wishBox.innerHTML = wishList.map(w => `
+          <div class="glass-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-gold/20">
+            <div class="space-y-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${getColorDot(w.couleur)}"></span>
+                <h3 class="font-serif font-bold text-white truncate">${escapeHtml(w.domaine)} ${w.cuvee ? '— ' + escapeHtml(w.cuvee) : ''} <span class="text-gold font-mono">${escapeHtml(w.millesime || '')}</span></h3>
+              </div>
+              <p class="text-xs text-zinc-400">
+                ${w.prixAchatRef > 0 ? `<strong class="text-emerald-400">Prix payé : ${Number(w.prixAchatRef).toFixed(2)} CHF</strong>` : 'Prix d’achat non noté'}
+                ${w.provenance ? ` • ${escapeHtml(w.provenance)}` : ''}
+                ${w.lastRating > 0 ? ` • Note : ${'★'.repeat(w.lastRating)}` : ''}
+              </p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" onclick="reorderFromWishlist('${w.id}')" class="gold-btn px-3.5 py-2 rounded-xl text-xs flex items-center gap-1"><i data-lucide="plus" class="w-3.5 h-3.5"></i> Racheter</button>
+              <button type="button" onclick="toggleWishlistItemById('${w.id}')" class="px-3 py-2 rounded-xl bg-white/5 hover:bg-rose-500/20 text-xs text-zinc-400 hover:text-rose-300 transition">Retirer</button>
+            </div>
           </div>
-          <div class="text-gold text-base shrink-0">${'★'.repeat(t.rating || 4)}<span class="text-zinc-700">${'★'.repeat(5 - (t.rating || 4))}</span></div>
-        </div>
-      `).join('');
+        `).join('');
+      }
+
+      lucide.createIcons();
+    }
+
+    function addTastingToWishlist(tastingId) {
+      const t = (state.tastings || []).find(x => x.id === tastingId);
+      if (!t) return;
+      addWineToWishlistFromData(t);
+      saveToCloud();
+      renderTastings();
+      showToast('Ajouté à la liste de réassort ♥');
     }
 
     function renderBarList(elId, counts) {
@@ -5482,7 +6744,7 @@ Réponds directement à ${state.ownerName} en français :`
     }
 
     // =========================================================================
-    // 10B. ÉTAPE 3 — ENRICHED STATISTICS (LEAFLET MAP, CHARTS, GUARD & RECENTS)
+    // 10B. ENRICHED STATISTICS (LEAFLET MAP, CHARTS, GUARD & RECENTS)
     // =========================================================================
     let statsLeafletMap = null;
     let statsLeafletLayer = null;
@@ -6154,7 +7416,7 @@ Réponds directement à ${state.ownerName} en français :`
     }
 
     // =========================================================================
-    // 10C. ÉTAPE 4 — MODE CARTE INVITÉS (SANS PRIX) & STUDIO D'EXPORT PDF
+    // 10C. GUEST WINE MENU & PDF EXPORT STUDIO
     // =========================================================================
     const GUEST_COLOR_ORDER = ['Effervescent', 'Blanc', 'Rosé', 'Rouge'];
     const GUEST_COLOR_TITLES = {
@@ -6801,7 +8063,7 @@ Réponds directement à ${state.ownerName} en français :`
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet" />
   <style>
     @page { size: ${pageRule}; margin: 10mm; }
-- { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    *, *::before, *::after { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     body { margin: 0; background: #FFFFFF; color: #1C1917; }
   </style>
 </head>
@@ -6819,49 +8081,14 @@ Réponds directement à ${state.ownerName} en français :`
     }
 
     // =========================================================================
-    // 11. SETTINGS, THEMES (ÉTAPE 5), BACKUP & PRIVATE IMPORT
+    // 11. SETTINGS, THEMES, BACKUP & PRIVATE IMPORT
     // =========================================================================
     const APP_THEMES = [
-      {
-        id: 'obsidian',
-        name: 'Obsidienne & Or',
-        desc: 'Sombre élégant, or & bordeaux',
-        mode: 'dark',
-        themeColor: '#0A090C',
-        swatches: ['#0A090C', '#141218', '#8B1E3F', '#D4AF37']
-      },
-      {
-        id: 'ivory',
-        name: 'Classique Ivoire',
-        desc: 'Clair raffiné, esprit Viniou+',
-        mode: 'light',
-        themeColor: '#F7F4EE',
-        swatches: ['#F7F4EE', '#FFFDF9', '#7A1C34', '#A47924']
-      },
-      {
-        id: 'bordeaux',
-        name: 'Bordeaux Grand Cru',
-        desc: 'Sombre chaleureux, lie-de-vin & cuivre',
-        mode: 'dark',
-        themeColor: '#13080C',
-        swatches: ['#13080C', '#220F16', '#9E1F44', '#D98B5F']
-      },
-      {
-        id: 'emerald',
-        name: 'Émeraude & Champagne',
-        desc: 'Vert forêt nuit & reflets champagne',
-        mode: 'dark',
-        themeColor: '#07100D',
-        swatches: ['#07100D', '#0E1D18', '#1F6E56', '#E8D59E']
-      },
-      {
-        id: 'slate',
-        name: 'Ardoise & Cuivre',
-        desc: 'Clair moderne, gris perle & ambre',
-        mode: 'light',
-        themeColor: '#F1F4F8',
-        swatches: ['#F1F4F8', '#FFFFFF', '#334155', '#B4632A']
-      }
+      { id: 'obsidian', name: 'Obsidienne & Or', desc: 'Sombre élégant, or & bordeaux', mode: 'dark', themeColor: '#0A090C', swatches: ['#0A090C', '#141218', '#8B1E3F', '#D4AF37'] },
+      { id: 'ivory', name: 'Classique Ivoire', desc: 'Clair raffiné, esprit Viniou+', mode: 'light', themeColor: '#F7F4EE', swatches: ['#F7F4EE', '#FFFDF9', '#7A1C34', '#A47924'] },
+      { id: 'bordeaux', name: 'Bordeaux Grand Cru', desc: 'Sombre chaleureux, lie-de-vin & cuivre', mode: 'dark', themeColor: '#13080C', swatches: ['#13080C', '#220F16', '#9E1F44', '#D98B5F'] },
+      { id: 'emerald', name: 'Émeraude & Champagne', desc: 'Vert forêt nuit & reflets champagne', mode: 'dark', themeColor: '#07100D', swatches: ['#07100D', '#0E1D18', '#1F6E56', '#E8D59E'] },
+      { id: 'slate', name: 'Ardoise & Cuivre', desc: 'Clair moderne, gris perle & ambre', mode: 'light', themeColor: '#F1F4F8', swatches: ['#F1F4F8', '#FFFFFF', '#334155', '#B4632A'] }
     ];
 
     function getThemeMeta(themeId) {
@@ -6892,6 +8119,9 @@ Réponds directement à ${state.ownerName} en français :`
         renderValueMonthlyChart();
         renderStockEvolutionChart();
         renderIOFlowChart();
+      }
+      if (state.activeTab === 'tastings') {
+        renderConsumptionChart();
       }
 
       if (persist) {
@@ -6937,7 +8167,7 @@ Réponds directement à ${state.ownerName} en français :`
     }
 
     // =========================================================================
-    // 11B. NETFLIX-STYLE AVATAR SYSTEM (55 AVATARS — BATCAVE & ŒNOLOGIE)
+    // 11B. NETFLIX-STYLE AVATAR SYSTEM (55 AVATARS)
     // =========================================================================
     const AVATAR_SVGS = {
       bat: (accent) => `<svg viewBox="0 0 64 64" class="w-4/5 h-4/5" fill="none"><path d="M32 24c-2.5 0-4.2 1.8-5 3.2-.8-1.6-2.5-6.2-2.5-6.2s-1.2 4.8-3.8 6.4C17.2 29.6 10 27 6 22c2 7.5 6.8 11.4 10.6 12.6-2.4 1.6-3.8 4.4-4 6.6 3.5-2.6 8.2-3 11.8-.4 3 2.1 5.4 5.8 7.6 9.2 2.2-3.4 4.6-7.1 7.6-9.2 3.6-2.6 8.3-2.2 11.8.4-.2-2.2-1.6-5-4-6.6C51.2 33.4 56 29.5 58 22c-4 5-11.2 7.6-14.7 5.4-2.6-1.6-3.8-6.4-3.8-6.4s-1.7 4.6-2.5 6.2c-.8-1.4-2.5-3.2-5-3.2z" fill="${accent}"/></svg>`,
@@ -7250,7 +8480,8 @@ Réponds directement à ${state.ownerName} en français :`
         ownerName: state.ownerName,
         cellars: state.cellars,
         wines: state.wines,
-        tastings: state.tastings
+        tastings: state.tastings,
+        wishlist: state.wishlist
       }, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
@@ -7280,6 +8511,7 @@ Réponds directement à ${state.ownerName} en français :`
           if (Array.isArray(d.wines)) state.wines = d.wines;
           if (Array.isArray(d.cellars) && d.cellars.length) state.cellars = d.cellars;
           if (Array.isArray(d.tastings)) state.tastings = d.tastings;
+          if (Array.isArray(d.wishlist)) state.wishlist = d.wishlist;
           if (d.ownerName) state.ownerName = d.ownerName;
           updateOwnerUI();
           saveToCloud();
@@ -7619,6 +8851,7 @@ Réponds directement à ${state.ownerName} en français :`
         state.accountLabel = 'Mode hors-ligne';
         state.wines = [];
         state.tastings = [];
+        state.wishlist = [];
         state.movements = [];
         state.monthlySnapshots = {};
         state.pendingCloudSync = false;
@@ -7675,6 +8908,7 @@ Réponds directement à ${state.ownerName} en français :`
       setupOfflineSyncListeners();
       updateOwnerUI();
       populateCellarSelects();
+      checkTastingRemindersBanner();
       lucide.createIcons();
 
       if (!navigator.onLine && state.wines.length > 0) {
@@ -7691,6 +8925,7 @@ Réponds directement à ${state.ownerName} en français :`
             await loadFromCloud(user);
             applyTheme(state.theme, false);
             updateOwnerUI();
+            checkTastingRemindersBanner();
             closeAuthModal();
             switchTab(state.activeTab);
           } else {
