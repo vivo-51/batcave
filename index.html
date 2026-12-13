@@ -2973,12 +2973,14 @@
       state.vinLocate.query = val || '';
       updateVinLocateUI();
       if (state.cellarViewMode === '2d') render2DRack();
+      else requestRender3D();
     }
 
     function setVinLocatePreset(preset) {
       state.vinLocate.preset = state.vinLocate.preset === preset ? '' : preset;
       updateVinLocateUI();
       if (state.cellarViewMode === '2d') render2DRack();
+      else requestRender3D();
     }
 
     function clearVinLocate() {
@@ -2988,6 +2990,7 @@
       if (inp) inp.value = '';
       updateVinLocateUI();
       if (state.cellarViewMode === '2d') render2DRack();
+      else requestRender3D();
     }
 
     function renderCellarPills() {
@@ -3232,6 +3235,8 @@
     let ambientLight3D = null, keyLight3D = null, fillLight3D = null, rimLight3D = null, interiorGlow3D = null;
     let followSpotLight3D = null, followHaloMesh3D = null, followBeamMesh3D = null;
     let locateLights3D = [];
+    let sharedPinMatOn3D = null, sharedPinMatOff3D = null, sharedSlotHaloMat3D = null, sharedSlotBeamMat3D = null;
+    let tmpBaseColor3D = null;
     let cachedSpotBeamTex = null, cachedShelfHaloTex = null;
     let raycaster3D = null, pointer3D = null;
     let camState = {
@@ -3245,15 +3250,31 @@
     let lastFrameTime3D = 0;
     let cachedWoodTexDark = null, cachedWoodTexShelf = null;
 
+    function isMobile3DDevice() {
+      return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 768;
+    }
+
+    // On-demand render trigger: starts the RAF loop only when needed
+    function requestRender3D() {
+      if (!renderer3D || !scene3D || !camera3D) return;
+      if (state.activeTab !== 'cellar3d' || state.cellarViewMode !== '3d') return;
+      if (!animId3D) {
+        lastFrameTime3D = performance.now();
+        animId3D = requestAnimationFrame(animate3D);
+      }
+    }
+
     function createSafeWebGLRenderer(w, h) {
+      const mobile = isMobile3DDevice();
+      const maxDpr = mobile ? 1.5 : 2;
       const configs = [
-        { antialias: true, alpha: true, powerPreference: 'default' },
+        { antialias: !mobile, alpha: true, powerPreference: 'high-performance' },
         { antialias: false, alpha: true, failIfMajorPerformanceCaveat: false }
       ];
       for (const cfg of configs) {
         try {
           const renderer = new THREE.WebGLRenderer(cfg);
-          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
           renderer.setSize(w, h);
           renderer.toneMapping = THREE.NoToneMapping;
           return renderer;
@@ -3319,49 +3340,6 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(String(rowChar || ''), 64, 68);
-      return new THREE.CanvasTexture(c);
-    }
-
-    function createSpotBeamTexture() {
-      const c = document.createElement('canvas');
-      c.width = 128;
-      c.height = 256;
-      const ctx = c.getContext('2d');
-      // Soft cone that fades out vertically so it never washes out the label below
-      const vGrad = ctx.createLinearGradient(0, 0, 0, 256);
-      vGrad.addColorStop(0.0, 'rgba(255, 224, 150, 0.34)');
-      vGrad.addColorStop(0.35, 'rgba(255, 214, 130, 0.14)');
-      vGrad.addColorStop(0.75, 'rgba(255, 204, 115, 0.03)');
-      vGrad.addColorStop(1.0, 'rgba(255, 204, 115, 0.0)');
-
-      ctx.fillStyle = vGrad;
-      ctx.fillRect(0, 0, 128, 256);
-
-      // Horizontal soft edge mask
-      ctx.globalCompositeOperation = 'destination-in';
-      const hGrad = ctx.createLinearGradient(0, 0, 128, 0);
-      hGrad.addColorStop(0.0, 'rgba(0,0,0,0)');
-      hGrad.addColorStop(0.25, 'rgba(0,0,0,0.65)');
-      hGrad.addColorStop(0.5, 'rgba(0,0,0,1)');
-      hGrad.addColorStop(0.75, 'rgba(0,0,0,0.65)');
-      hGrad.addColorStop(1.0, 'rgba(0,0,0,0)');
-      ctx.fillStyle = hGrad;
-      ctx.fillRect(0, 0, 128, 256);
-
-      return new THREE.CanvasTexture(c);
-    }
-
-    function createShelfHaloTexture() {
-      const c = document.createElement('canvas');
-      c.width = 128;
-      c.height = 128;
-      const ctx = c.getContext('2d');
-      const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
-      g.addColorStop(0.0, 'rgba(255, 222, 145, 0.55)');
-      g.addColorStop(0.45, 'rgba(212, 175, 55, 0.20)');
-      g.addColorStop(1.0, 'rgba(212, 175, 55, 0.0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, 128, 128);
       return new THREE.CanvasTexture(c);
     }
 
@@ -3448,23 +3426,69 @@
     }
 
     function createLabelTexture(wine) {
-      const size = 512;
+      const size = isMobile3DDevice() ? 384 : 512;
       const c = document.createElement('canvas');
       c.width = size;
       c.height = size;
       const ctx = c.getContext('2d');
-
       drawClassicParchmentLabel(ctx, wine, size);
 
       const tex = new THREE.CanvasTexture(c);
       if (renderer3D) {
         const maxAniso = renderer3D.capabilities.getMaxAnisotropy ? renderer3D.capabilities.getMaxAnisotropy() : 1;
-        tex.anisotropy = Math.max(1, Math.min(4, maxAniso || 1));
+        tex.anisotropy = Math.max(1, Math.min(isMobile3DDevice() ? 2 : 4, maxAniso || 1));
       }
       tex.needsUpdate = true;
       return tex;
     }
 
+    function createSpotBeamTexture() {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      const grad = ctx.createLinearGradient(0, 0, 0, 256);
+      grad.addColorStop(0.0, 'rgba(255, 240, 195, 0.34)');
+      grad.addColorStop(0.28, 'rgba(255, 224, 150, 0.14)');
+      grad.addColorStop(0.62, 'rgba(212, 175, 55, 0.03)');
+      grad.addColorStop(1.0, 'rgba(212, 175, 55, 0.0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(56, 0);
+      ctx.lineTo(72, 0);
+      ctx.lineTo(126, 256);
+      ctx.lineTo(2, 256);
+      ctx.closePath();
+      ctx.fill();
+      return new THREE.CanvasTexture(c);
+    }
+
+    function createShelfHaloTexture() {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 128;
+      const ctx = c.getContext('2d');
+      const grad = ctx.createRadialGradient(64, 64, 4, 64, 64, 60);
+      grad.addColorStop(0.0, 'rgba(255, 232, 168, 0.55)');
+      grad.addColorStop(0.45, 'rgba(212, 175, 55, 0.20)');
+      grad.addColorStop(1.0, 'rgba(212, 175, 55, 0.0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 128, 128);
+      return new THREE.CanvasTexture(c);
+    }
+
+    // Shared caches for geometries, textures & materials across bottles and slots
+    const bottleGeometryCache = {};
+    const bottleMaterialCache = {
+      glass: {},
+      capsule: {},
+      label: {},
+      ring: {},
+      rowTag: {},
+      foil: null,
+      trim: null,
+      wood: null
+    };
     const BOTTLE_SPECS = {
       bordelaise: {
         bodyRadius: 0.31,
@@ -3507,8 +3531,6 @@
       }
     };
 
-    const bottleGeometryCache = {};
-
     function detectBottleShape(wine) {
       const hay = `${wine.couleur || ''} ${wine.appellation || ''} ${wine.region || ''} ${wine.cuvee || ''} ${wine.cepages || ''}`.toLowerCase();
       if (
@@ -3536,11 +3558,95 @@
     function getBottleLatheGeometry(shapeKey) {
       const key = BOTTLE_SPECS[shapeKey] ? shapeKey : 'bordelaise';
       if (bottleGeometryCache[key]) return bottleGeometryCache[key];
+      const segs = isMobile3DDevice() ? 18 : 26;
       const pts = BOTTLE_SPECS[key].points.map(([x, y]) => new THREE.Vector2(x, y));
-      const geo = new THREE.LatheGeometry(pts, 28);
+      const geo = new THREE.LatheGeometry(pts, segs);
       geo.rotateX(Math.PI / 2);
       bottleGeometryCache[key] = geo;
       return geo;
+    }
+
+    function getBottlePartGeometry(part, shapeKey) {
+      const key = `${part}_${shapeKey}`;
+      if (bottleGeometryCache[key]) return bottleGeometryCache[key];
+      const spec = BOTTLE_SPECS[shapeKey] || BOTTLE_SPECS.bordelaise;
+      const segs = isMobile3DDevice() ? 16 : 24;
+      let geo = null;
+      if (part === 'label') {
+        geo = new THREE.CylinderGeometry(spec.labelRadius, spec.labelRadius, spec.labelHeight, segs, 1, true, -Math.PI * 0.36, Math.PI * 0.72);
+        geo.rotateX(-Math.PI / 2);
+      } else if (part === 'cap') {
+        geo = new THREE.CircleGeometry(spec.capRadius, segs);
+      } else if (part === 'ring') {
+        geo = new THREE.RingGeometry(spec.capRadius + 0.008, spec.capRadius + 0.042, segs);
+      } else if (part === 'foil') {
+        geo = new THREE.CylinderGeometry(0.146, 0.205, 0.56, segs);
+        geo.rotateX(Math.PI / 2);
+      } else if (part === 'pin') {
+        geo = new THREE.CylinderGeometry(0.035, 0.042, 0.025, 10);
+      } else if (part === 'slotHalo') {
+        geo = new THREE.PlaneGeometry(0.84, 0.84);
+        geo.rotateX(-Math.PI / 2);
+      } else if (part === 'slotBeam') {
+        geo = new THREE.PlaneGeometry(0.68, 0.88);
+      } else if (part === 'rowTag') {
+        geo = new THREE.PlaneGeometry(0.16, 0.16);
+      }
+      bottleGeometryCache[key] = geo;
+      return geo;
+    }
+
+    function getGlassColorHex(couleur) {
+      if (couleur === 'Blanc') return 0x627730;
+      if (couleur === 'Rosé') return 0xB56E7C;
+      if (couleur === 'Effervescent') return 0x1F3E22;
+      return 0x19331E;
+    }
+
+    function getSharedGlassMaterial(couleur, dimmed = false) {
+      const colorKey = couleur || 'Rouge';
+      const cacheKey = `${colorKey}_${dimmed ? 'dim' : 'normal'}`;
+      if (!bottleMaterialCache.glass[cacheKey]) {
+        bottleMaterialCache.glass[cacheKey] = new THREE.MeshStandardMaterial({
+          color: getGlassColorHex(colorKey),
+          roughness: 0.14,
+          metalness: 0.18
+        });
+      }
+      return bottleMaterialCache.glass[cacheKey];
+    }
+
+    function getSharedCapsuleMaterial(millesime, couleur, isApogee) {
+      const cacheKey = `${millesime || ''}_${couleur || 'Rouge'}_${isApogee ? '1' : '0'}`;
+      if (!bottleMaterialCache.capsule[cacheKey]) {
+        bottleMaterialCache.capsule[cacheKey] = new THREE.MeshBasicMaterial({
+          map: createCapsuleTexture(millesime, couleur, isApogee)
+        });
+      }
+      return bottleMaterialCache.capsule[cacheKey];
+    }
+
+    function getSharedLabelMaterial(wine) {
+      const cacheKey = `${wine.id}_${wine.domaine || ''}_${wine.cuvee || ''}_${wine.millesime || ''}_${wine.couleur || ''}`;
+      if (!bottleMaterialCache.label[cacheKey]) {
+        bottleMaterialCache.label[cacheKey] = new THREE.MeshStandardMaterial({
+          map: createLabelTexture(wine),
+          roughness: 0.72,
+          metalness: 0.02
+        });
+      }
+      return bottleMaterialCache.label[cacheKey];
+    }
+
+    function getSharedRingMaterial(isSel) {
+      const cacheKey = isSel ? 'selected' : 'apogee';
+      if (!bottleMaterialCache.ring[cacheKey]) {
+        bottleMaterialCache.ring[cacheKey] = new THREE.MeshBasicMaterial({
+          color: isSel ? 0x38BDF8 : 0xE8C766,
+          side: THREE.DoubleSide
+        });
+      }
+      return bottleMaterialCache.ring[cacheKey];
     }
 
     function buildBottleMesh(wine, slot, cellarId) {
@@ -3549,51 +3655,38 @@
       const spec = BOTTLE_SPECS[shapeKey];
       const fmt = detectBottleFormat(wine);
 
-      const glassColor = wine.couleur === 'Blanc'
-        ? 0x627730
-        : wine.couleur === 'Rosé'
-          ? 0xB56E7C
-          : wine.couleur === 'Effervescent'
-            ? 0x1F3E22
-            : 0x19331E;
-      const glassMat = new THREE.MeshStandardMaterial({
-        color: glassColor, roughness: 0.14, metalness: 0.18
-      });
-      const body = new THREE.Mesh(getBottleLatheGeometry(shapeKey), glassMat);
+      const glassMatNormal = getSharedGlassMaterial(wine.couleur, false);
+      const glassMatDim = getSharedGlassMaterial(wine.couleur, true);
+      const body = new THREE.Mesh(getBottleLatheGeometry(shapeKey), glassMatNormal);
       group.add(body);
 
       let foilMat = null;
       if (shapeKey === 'champenoise') {
-        const foilGeo = new THREE.CylinderGeometry(0.146, 0.205, 0.56, 24);
-        foilGeo.rotateX(Math.PI / 2);
-        foilMat = new THREE.MeshStandardMaterial({ color: 0xD4AF37, roughness: 0.28, metalness: 0.78 });
-        const foil = new THREE.Mesh(foilGeo, foilMat);
+        if (!bottleMaterialCache.foil) {
+          bottleMaterialCache.foil = new THREE.MeshStandardMaterial({ color: 0xD4AF37, roughness: 0.28, metalness: 0.78 });
+        }
+        foilMat = bottleMaterialCache.foil;
+        const foil = new THREE.Mesh(getBottlePartGeometry('foil', 'champenoise'), foilMat);
         foil.position.z = 0.95;
         group.add(foil);
       }
 
-      const labelGeo = new THREE.CylinderGeometry(spec.labelRadius, spec.labelRadius, spec.labelHeight, 24, 1, true, -Math.PI * 0.36, Math.PI * 0.72);
-      labelGeo.rotateX(-Math.PI / 2);
-      const labelMat = new THREE.MeshStandardMaterial({
-        map: createLabelTexture(wine), roughness: 0.72, metalness: 0.02
-      });
-      const labelMesh = new THREE.Mesh(labelGeo, labelMat);
+      const labelMat = getSharedLabelMaterial(wine);
+      const labelMesh = new THREE.Mesh(getBottlePartGeometry('label', shapeKey), labelMat);
       labelMesh.position.z = spec.labelZ;
       group.add(labelMesh);
 
       const isApogee = wine.phase === 'Apogée';
-      const capGeo = new THREE.CircleGeometry(spec.capRadius, 28);
-      const capMat = new THREE.MeshBasicMaterial({ map: createCapsuleTexture(wine.millesime, wine.couleur, isApogee) });
-      const capMesh = new THREE.Mesh(capGeo, capMat);
+      const capMat = getSharedCapsuleMaterial(wine.millesime, wine.couleur, isApogee);
+      const capMesh = new THREE.Mesh(getBottlePartGeometry('cap', shapeKey), capMat);
       capMesh.position.z = spec.tipZ + 0.008;
       group.add(capMesh);
 
       const isSel = state.reorgMode && state.reorgSelected?.fromCellar === cellarId && state.reorgSelected?.fromSlot === slot;
       let ringMat = null;
       if (isApogee || isSel) {
-        const ringGeo = new THREE.RingGeometry(spec.capRadius + 0.008, spec.capRadius + 0.042, 30);
-        ringMat = new THREE.MeshBasicMaterial({ color: isSel ? 0x38BDF8 : 0xE8C766, side: THREE.DoubleSide });
-        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ringMat = getSharedRingMaterial(isSel);
+        const ring = new THREE.Mesh(getBottlePartGeometry('ring', shapeKey), ringMat);
         ring.position.z = spec.tipZ + 0.012;
         group.add(ring);
       }
@@ -3602,7 +3695,7 @@
       const effectiveRadius = spec.bodyRadius * fmt.scaleXY;
       group.userData = {
         wine, slot, cellarId, shapeKey, formatLabel: fmt.label, effectiveRadius,
-        glassMat, labelMat, foilMat, ringMat
+        bodyMesh: body, glassMatNormal, glassMatDim, labelMat, foilMat, ringMat
       };
       return group;
     }
@@ -3642,20 +3735,20 @@
       scene3D = new THREE.Scene();
       camera3D = new THREE.PerspectiveCamera(40, w / h, 0.1, 100);
 
-      ambientLight3D = new THREE.HemisphereLight(0xFFF6E8, 0x1D1318, 0.80);
+      ambientLight3D = new THREE.HemisphereLight(0xFFF6E8, 0x1D1318, 0.52);
       scene3D.add(ambientLight3D);
-      keyLight3D = new THREE.DirectionalLight(0xFFEBD0, 0.90);
+      keyLight3D = new THREE.DirectionalLight(0xFFEBD0, 0.58);
       keyLight3D.position.set(4.5, 9, 11);
       scene3D.add(keyLight3D);
-      fillLight3D = new THREE.DirectionalLight(0xFFE1B8, 0.40);
+      fillLight3D = new THREE.DirectionalLight(0xFFE1B8, 0.22);
       fillLight3D.position.set(-5, 4, 8);
       scene3D.add(fillLight3D);
-      rimLight3D = new THREE.DirectionalLight(0x9E2A4A, 0.35);
+      rimLight3D = new THREE.DirectionalLight(0x9E2A4A, 0.24);
       rimLight3D.position.set(-6, 3, -5);
       scene3D.add(rimLight3D);
 
       // Follow spotlight that tracks any pulled-out bottle so its label stays richly lit in front
-      followSpotLight3D = new THREE.PointLight(0xFFE7B3, 0, 6.5);
+      followSpotLight3D = new THREE.PointLight(0xFFE7B3, 0, 5.2);
       followSpotLight3D.position.set(0, 1.5, 2.2);
       scene3D.add(followSpotLight3D);
 
@@ -3684,13 +3777,16 @@
       const cabH = cellar.rows * spacingY + 0.72 + topHeadroom;
       const cabD = 2.75;
 
-      interiorGlow3D = new THREE.PointLight(0xFFE4B5, 0.65, Math.max(cabW, cabH) * 2.2);
+      interiorGlow3D = new THREE.PointLight(0xFFE4B5, 0.34, Math.max(cabW, cabH) * 2.2);
       interiorGlow3D.position.set(0, cabH / 2 - 0.35, cabD / 2 - 0.1);
       scene3D.add(interiorGlow3D);
 
-      const woodMat = new THREE.MeshStandardMaterial({
-        map: cachedWoodTexDark, roughness: 0.72, metalness: 0.08
-      });
+      if (!bottleMaterialCache.wood) {
+        bottleMaterialCache.wood = new THREE.MeshStandardMaterial({
+          map: cachedWoodTexDark, roughness: 0.72, metalness: 0.08
+        });
+      }
+      const woodMat = bottleMaterialCache.wood;
       const ceilingMat = new THREE.MeshStandardMaterial({
         map: cachedWoodTexDark, roughness: 0.72, metalness: 0.08, transparent: true, opacity: state.shelfTransparent ? 0.14 : 0.98
       });
@@ -3727,17 +3823,47 @@
       shelfMaterials3D = [];
       locateLights3D = [];
       const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-      const trimMat = new THREE.MeshStandardMaterial({ color: 0xC6A044, roughness: 0.3, metalness: 0.72 });
+      if (!bottleMaterialCache.trim) {
+        bottleMaterialCache.trim = new THREE.MeshStandardMaterial({ color: 0xC6A044, roughness: 0.3, metalness: 0.72 });
+      }
+      const trimMat = bottleMaterialCache.trim;
+
+      // One shared shelf material for all rows (all shelves share the same transparency state)
+      const sharedShelfMat = new THREE.MeshStandardMaterial({
+        map: cachedWoodTexShelf, roughness: 0.64, metalness: 0.06, transparent: true, opacity: state.shelfTransparent ? 0.16 : 0.96
+      });
+      shelfMaterials3D.push(sharedShelfMat);
+
+      // Fixed pool of 4 reusable PointLights for VinLocate (instead of 1 light per bottle!)
+      const MAX_LOCATE_LIGHTS = 4;
+      for (let i = 0; i < MAX_LOCATE_LIGHTS; i++) {
+        const pl = new THREE.PointLight(0xFFF0C8, 0, 4.2);
+        pl.position.set(0, 0, 1.0);
+        scene3D.add(pl);
+        locateLights3D.push(pl);
+      }
+
+      // Shared materials for LED pins, halos & beams across all slots (cuts draw/material overhead)
+      sharedPinMatOff3D = new THREE.MeshBasicMaterial({ color: 0xFFE6A8, transparent: true, opacity: 0.08 });
+      sharedPinMatOn3D = new THREE.MeshBasicMaterial({ color: 0xFFE6A8, transparent: true, opacity: 0.95 });
+      sharedSlotHaloMat3D = new THREE.MeshBasicMaterial({
+        map: cachedShelfHaloTex, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending
+      });
+      sharedSlotBeamMat3D = new THREE.MeshBasicMaterial({
+        map: cachedSpotBeamTex, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending
+      });
+      if (!tmpBaseColor3D) tmpBaseColor3D = new THREE.Color();
+
+      const pinGeo = getBottlePartGeometry('pin', 'shared');
+      const slotHaloGeo = getBottlePartGeometry('slotHalo', 'shared');
+      const slotBeamGeo = getBottlePartGeometry('slotBeam', 'shared');
+      const tagGeo = getBottlePartGeometry('rowTag', 'shared');
 
       for (let r = 0; r < cellar.rows; r++) {
         const yCenter = (cabH / 2 - 0.54 - topHeadroom) - r * spacingY;
-        const shelfMat = new THREE.MeshStandardMaterial({
-          map: cachedWoodTexShelf, roughness: 0.64, metalness: 0.06, transparent: true, opacity: state.shelfTransparent ? 0.16 : 0.96
-        });
-        shelfMaterials3D.push(shelfMat);
 
         const shelfY = yCenter - 0.42;
-        const shelf = new THREE.Mesh(new THREE.BoxGeometry(cabW - 0.36, 0.06, cabD - 0.16), shelfMat);
+        const shelf = new THREE.Mesh(new THREE.BoxGeometry(cabW - 0.36, 0.06, cabD - 0.16), sharedShelfMat);
         shelf.position.set(0, shelfY, 0);
         scene3D.add(shelf);
 
@@ -3746,9 +3872,10 @@
         scene3D.add(trim);
 
         const rowChar = letters[r] || String(r + 1);
-        const tagGeo = new THREE.PlaneGeometry(0.16, 0.16);
-        const tagMat = new THREE.MeshBasicMaterial({ map: createRowTagTexture(rowChar) });
-        const tagMesh = new THREE.Mesh(tagGeo, tagMat);
+        if (!bottleMaterialCache.rowTag[rowChar]) {
+          bottleMaterialCache.rowTag[rowChar] = new THREE.MeshBasicMaterial({ map: createRowTagTexture(rowChar) });
+        }
+        const tagMesh = new THREE.Mesh(tagGeo, bottleMaterialCache.rowTag[rowChar]);
         tagMesh.position.set(-cabW / 2 + 0.09, yCenter - 0.05, cabD / 2 + 0.006);
         scene3D.add(tagMesh);
 
@@ -3763,35 +3890,20 @@
             mesh.position.set(xPos, bottleY, 0.08);
             scene3D.add(mesh);
 
-            // Micro recessed LED pin + warm halo on shelf for each slot
-            const pinGeo = new THREE.CylinderGeometry(0.035, 0.042, 0.025, 16);
-            const pinMat = new THREE.MeshBasicMaterial({ color: 0xFFE6A8, transparent: true, opacity: 0.12 });
-            const pin = new THREE.Mesh(pinGeo, pinMat);
-            pin.position.set(xPos, yCenter + 0.50, 0.12);
-            scene3D.add(pin);
+            // Micro recessed LED pin + shared halo/beam (hidden when off -> zero overdraw)
+            const pinMesh = new THREE.Mesh(pinGeo, sharedPinMatOff3D);
+            pinMesh.position.set(xPos, yCenter + 0.50, 0.12);
+            scene3D.add(pinMesh);
 
-            const slotHaloGeo = new THREE.PlaneGeometry(0.84, 0.84);
-            slotHaloGeo.rotateX(-Math.PI / 2);
-            const slotHaloMat = new THREE.MeshBasicMaterial({
-              map: cachedShelfHaloTex, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending
-            });
-            const slotHalo = new THREE.Mesh(slotHaloGeo, slotHaloMat);
-            slotHalo.position.set(xPos, shelfTopY + 0.004, 0.05);
-            scene3D.add(slotHalo);
+            const slotHaloMesh = new THREE.Mesh(slotHaloGeo, sharedSlotHaloMat3D);
+            slotHaloMesh.position.set(xPos, shelfTopY + 0.004, 0.05);
+            slotHaloMesh.visible = false;
+            scene3D.add(slotHaloMesh);
 
-            const slotBeamGeo = new THREE.PlaneGeometry(0.68, 0.88);
-            const slotBeamMat = new THREE.MeshBasicMaterial({
-              map: cachedSpotBeamTex, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending
-            });
-            const slotBeam = new THREE.Mesh(slotBeamGeo, slotBeamMat);
-            slotBeam.position.set(xPos, yCenter + 0.08, 0.44);
-            scene3D.add(slotBeam);
-
-            // Dedicated warm spotlight right above & slightly forward of each slot's label
-            const spotLight = new THREE.PointLight(0xFFF0C8, 0, 3.6);
-            spotLight.position.set(xPos, yCenter + 0.44, 0.78);
-            scene3D.add(spotLight);
-            locateLights3D.push(spotLight);
+            const slotBeamMesh = new THREE.Mesh(slotBeamGeo, sharedSlotBeamMat3D);
+            slotBeamMesh.position.set(xPos, yCenter + 0.08, 0.44);
+            slotBeamMesh.visible = false;
+            scene3D.add(slotBeamMesh);
 
             bottleEntries3D.push({
               mesh,
@@ -3803,10 +3915,9 @@
               wine,
               slot,
               cellarId: cellar.id,
-              pinMat,
-              slotHaloMat,
-              slotBeamMat,
-              spotLight
+              pinMesh,
+              slotHaloMesh,
+              slotBeamMesh
             });
           } else if (state.reorgMode) {
             const hitGeo = new THREE.BoxGeometry(0.66, 0.66, 0.25);
@@ -3835,12 +3946,15 @@
       camState.panX = 0; camState.targetPanX = 0;
       camState.panY = 0; camState.targetPanY = 0;
 
-      lastFrameTime3D = performance.now();
-      if (!animId3D) animate3D();
+      if (animId3D) {
+        cancelAnimationFrame(animId3D);
+        animId3D = null;
+      }
+      requestRender3D();
     }
 
     function animate3D(now) {
-      animId3D = requestAnimationFrame(animate3D);
+      animId3D = null;
       if (!renderer3D || !scene3D || !camera3D) return;
       if (state.activeTab !== 'cellar3d' || state.cellarViewMode !== '3d') return;
       const gl = renderer3D.getContext && renderer3D.getContext();
@@ -3855,35 +3969,66 @@
       const matLerp = 1 - Math.exp(-dt * 8.0);
       const dimLerp = 1 - Math.exp(-dt * 6.5);
 
-      camState.theta += (camState.targetTheta - camState.theta) * camLerp;
-      camState.phi += (camState.targetPhi - camState.phi) * camLerp;
-      camState.radius += (camState.targetRadius - camState.radius) * camLerp;
-      camState.panX += (camState.targetPanX - camState.panX) * camLerp;
-      camState.panY += (camState.targetPanY - camState.panY) * camLerp;
+      let needsMoreFrames = false;
+      const EPS = 0.0008;
+      const stepLerp = (cur, target, factor) => {
+        const diff = target - cur;
+        if (Math.abs(diff) <= EPS) return target;
+        needsMoreFrames = true;
+        return cur + diff * factor;
+      };
+
+      camState.theta = stepLerp(camState.theta, camState.targetTheta, camLerp);
+      camState.phi = stepLerp(camState.phi, camState.targetPhi, camLerp);
+      camState.radius = stepLerp(camState.radius, camState.targetRadius, camLerp);
+      camState.panX = stepLerp(camState.panX, camState.targetPanX, camLerp);
+      camState.panY = stepLerp(camState.panY, camState.targetPanY, camLerp);
 
       camera3D.position.x = camState.panX + camState.radius * Math.sin(camState.theta) * Math.cos(camState.phi);
       camera3D.position.y = camState.panY + camState.radius * Math.sin(camState.phi);
       camera3D.position.z = camState.radius * Math.cos(camState.theta) * Math.cos(camState.phi);
       camera3D.lookAt(camState.panX, camState.panY, 0);
 
-      // Dim room & cellar lights smoothly when VinLocate spotlighting is active
       const vlActive = isVinLocateActive();
-      const dimFactor = vlActive ? 0.14 : 1.0;
-      if (ambientLight3D) ambientLight3D.intensity += (0.80 * dimFactor - ambientLight3D.intensity) * dimLerp;
-      if (keyLight3D) keyLight3D.intensity += (0.90 * dimFactor - keyLight3D.intensity) * dimLerp;
-      if (fillLight3D) fillLight3D.intensity += (0.40 * dimFactor - fillLight3D.intensity) * dimLerp;
-      if (rimLight3D) rimLight3D.intensity += (0.35 * dimFactor - rimLight3D.intensity) * dimLerp;
-      if (interiorGlow3D) interiorGlow3D.intensity += (0.65 * dimFactor - interiorGlow3D.intensity) * dimLerp;
+      if (ambientLight3D) ambientLight3D.intensity = stepLerp(ambientLight3D.intensity, vlActive ? 0.14 : 0.52, dimLerp);
+      if (keyLight3D) keyLight3D.intensity = stepLerp(keyLight3D.intensity, vlActive ? 0.14 : 0.58, dimLerp);
+      if (fillLight3D) fillLight3D.intensity = stepLerp(fillLight3D.intensity, vlActive ? 0.06 : 0.22, dimLerp);
+      if (rimLight3D) rimLight3D.intensity = stepLerp(rimLight3D.intensity, vlActive ? 0.12 : 0.24, dimLerp);
+      if (interiorGlow3D) interiorGlow3D.intensity = stepLerp(interiorGlow3D.intensity, vlActive ? 0.08 : 0.34, dimLerp);
 
       const autoGlass = state.shelfTransparent || (camState.radius < camState.baseRadius * 0.78);
       const targetShelfOp = autoGlass ? 0.15 : 0.96;
-      shelfMaterials3D.forEach(m => { m.opacity += (targetShelfOp - m.opacity) * matLerp; });
+      shelfMaterials3D.forEach(m => { m.opacity = stepLerp(m.opacity, targetShelfOp, matLerp); });
 
       const ceilingFade = autoGlass || camState.phi > 0.30;
-      const targetCeilingOp = ceilingFade ? 0.14 : (vlActive ? 0.24 : 0.98);
-      ceilingMaterials3D.forEach(m => { m.opacity += (targetCeilingOp - m.opacity) * matLerp; });
+      const targetCeilingOp = ceilingFade ? 0.14 : (vlActive ? 0.35 : 0.98);
+      ceilingMaterials3D.forEach(m => { m.opacity = stepLerp(m.opacity, targetCeilingOp, matLerp); });
+
+      // Smoothly update shared dimmed glass materials once per frame (zero allocations)
+      const targetDimTone = vlActive ? 0.30 : 1.0;
+      if (!tmpBaseColor3D) tmpBaseColor3D = new THREE.Color();
+      ['Rouge', 'Blanc', 'Rosé', 'Effervescent'].forEach(col => {
+        const dimMat = bottleMaterialCache.glass[`${col}_dim`];
+        if (!dimMat) return;
+        tmpBaseColor3D.setHex(getGlassColorHex(col)).multiplyScalar(targetDimTone);
+        dimMat.color.r = stepLerp(dimMat.color.r, tmpBaseColor3D.r, dimLerp);
+        dimMat.color.g = stepLerp(dimMat.color.g, tmpBaseColor3D.g, dimLerp);
+        dimMat.color.b = stepLerp(dimMat.color.b, tmpBaseColor3D.b, dimLerp);
+      });
+
+      // Smoothly update shared VinLocate halo & beam opacities once per frame
+      if (sharedSlotHaloMat3D) {
+        sharedSlotHaloMat3D.opacity = stepLerp(sharedSlotHaloMat3D.opacity, vlActive ? 0.92 : 0.0, dimLerp);
+      }
+      if (sharedSlotBeamMat3D) {
+        sharedSlotBeamMat3D.opacity = stepLerp(sharedSlotBeamMat3D.opacity, vlActive ? 0.55 : 0.0, dimLerp);
+      }
+      const showSharedHalo = sharedSlotHaloMat3D && sharedSlotHaloMat3D.opacity > 0.005;
+      const showSharedBeam = sharedSlotBeamMat3D && sharedSlotBeamMat3D.opacity > 0.005;
 
       let activePulledEntry = null;
+      const updatedLabelMats = new Set();
+      const spotTargets = [];
 
       bottleEntries3D.forEach(e => {
         const pulled = (hoveredEntry3D === e) || (state.focusedBottle3D && state.focusedBottle3D.slot === e.slot && state.focusedBottle3D.cellarId === e.cellarId);
@@ -3892,81 +4037,112 @@
         const goalZ = pulled ? e.baseZ + 1.15 : e.baseZ;
         const goalY = pulled ? e.baseY + 0.08 : e.baseY;
         const goalRotX = pulled ? 0.22 : 0;
-        e.mesh.position.z += (goalZ - e.mesh.position.z) * bottleLerp;
-        e.mesh.position.y += (goalY - e.mesh.position.y) * bottleLerp;
-        e.mesh.rotation.x += (goalRotX - e.mesh.rotation.x) * bottleLerp;
+        e.mesh.position.z = stepLerp(e.mesh.position.z, goalZ, bottleLerp);
+        e.mesh.position.y = stepLerp(e.mesh.position.y, goalY, bottleLerp);
+        e.mesh.rotation.x = stepLerp(e.mesh.rotation.x, goalRotX, bottleLerp);
 
         const matched = !vlActive || doesWineMatchVinLocate(e.wine);
         const ud = e.mesh.userData;
 
-        // Keep non-matching bottles in deep shadow, while matched bottles stay crisp & brightly lit
-        const targetGlassTone = (!vlActive || matched) ? 1.0 : 0.30;
-        const targetLabelTone = (!vlActive || matched) ? 1.0 : 0.34;
-        if (ud?.labelMat) {
-          ud.labelMat.color.r += (targetLabelTone - ud.labelMat.color.r) * dimLerp;
-          ud.labelMat.color.g += (targetLabelTone - ud.labelMat.color.g) * dimLerp;
-          ud.labelMat.color.b += (targetLabelTone - ud.labelMat.color.b) * dimLerp;
-          if (ud.labelMat.emissive) {
-            const targetEmissive = (vlActive && matched) ? 0.14 : 0.0;
-            ud.labelMat.emissive.setRGB(targetEmissive * 1.0, targetEmissive * 0.92, targetEmissive * 0.72);
+        // Swap shared normal/dimmed glass material cleanly without allocating per bottle
+        if (ud?.bodyMesh) {
+          const desiredGlassMat = (!vlActive || matched) ? ud.glassMatNormal : ud.glassMatDim;
+          if (ud.bodyMesh.material !== desiredGlassMat) {
+            ud.bodyMesh.material = desiredGlassMat;
+            needsMoreFrames = true;
           }
         }
-        if (ud?.glassMat) {
-          const baseHex = e.wine.couleur === 'Blanc' ? 0x627730 : e.wine.couleur === 'Rosé' ? 0xB56E7C : e.wine.couleur === 'Effervescent' ? 0x1F3E22 : 0x19331E;
-          const baseC = new THREE.Color(baseHex).multiplyScalar(targetGlassTone);
-          ud.glassMat.color.lerp(baseC, dimLerp);
+
+        // Update each shared label material at most once per frame
+        if (ud?.labelMat && !updatedLabelMats.has(ud.labelMat)) {
+          updatedLabelMats.add(ud.labelMat);
+          const targetLabelTone = (!vlActive || matched) ? 1.0 : 0.34;
+          ud.labelMat.color.r = stepLerp(ud.labelMat.color.r, targetLabelTone, dimLerp);
+          ud.labelMat.color.g = stepLerp(ud.labelMat.color.g, targetLabelTone, dimLerp);
+          ud.labelMat.color.b = stepLerp(ud.labelMat.color.b, targetLabelTone, dimLerp);
+          if (ud.labelMat.emissive) {
+            const targetEmissive = (vlActive && matched) ? 0.24 : 0.0;
+            ud.labelMat.emissive.r = stepLerp(ud.labelMat.emissive.r, targetEmissive * 1.0, dimLerp);
+            ud.labelMat.emissive.g = stepLerp(ud.labelMat.emissive.g, targetEmissive * 0.92, dimLerp);
+            ud.labelMat.emissive.b = stepLerp(ud.labelMat.emissive.b, targetEmissive * 0.72, dimLerp);
+          }
         }
 
         const spotOn = vlActive && matched && !pulled;
-        if (e.pinMat) e.pinMat.opacity += ((spotOn ? 0.95 : 0.06) - e.pinMat.opacity) * dimLerp;
-        if (e.slotHaloMat) e.slotHaloMat.opacity += ((vlActive && matched ? 0.92 : 0.0) - e.slotHaloMat.opacity) * dimLerp;
-        if (e.slotBeamMat) e.slotBeamMat.opacity += ((spotOn ? 0.55 : 0.0) - e.slotBeamMat.opacity) * dimLerp;
-        if (e.spotLight) {
-          const targetSpotIntensity = spotOn ? 2.6 : 0.0;
-          e.spotLight.intensity += (targetSpotIntensity - e.spotLight.intensity) * dimLerp;
+        if (spotOn) spotTargets.push(e);
+        if (e.pinMesh) {
+          e.pinMesh.material = spotOn ? sharedPinMatOn3D : sharedPinMatOff3D;
+        }
+        if (e.slotHaloMesh) {
+          e.slotHaloMesh.visible = Boolean(vlActive && matched && showSharedHalo);
+        }
+        if (e.slotBeamMesh) {
+          e.slotBeamMesh.visible = Boolean(spotOn && showSharedBeam);
         }
       });
+
+      // Distribute the 4 pooled PointLights dynamically across matched bottles
+      const lightCount = locateLights3D.length;
+      for (let i = 0; i < lightCount; i++) {
+        const pl = locateLights3D[i];
+        if (vlActive && spotTargets.length > 0 && i < spotTargets.length) {
+          const idx = spotTargets.length <= lightCount
+            ? i
+            : Math.min(spotTargets.length - 1, Math.floor((i * spotTargets.length) / lightCount));
+          const targetEntry = spotTargets[idx];
+          pl.position.set(targetEntry.baseX, targetEntry.yCenter + 0.44, 0.82);
+          pl.intensity = stepLerp(pl.intensity, 2.0, dimLerp);
+        } else {
+          pl.intensity = stepLerp(pl.intensity, 0.0, dimLerp);
+        }
+      }
 
       // Keep the dedicated follow spotlight & halo aligned with any pulled-out bottle
       if (followSpotLight3D && followHaloMesh3D && followBeamMesh3D) {
         if (activePulledEntry) {
           const pMesh = activePulledEntry.mesh;
           const beamLerp = 1 - Math.exp(-dt * 14.0);
-          followSpotLight3D.intensity += (3.2 - followSpotLight3D.intensity) * beamLerp;
-          followSpotLight3D.position.lerp(
-            new THREE.Vector3(pMesh.position.x, pMesh.position.y + 0.52, pMesh.position.z + 1.15),
-            beamLerp
-          );
+          const targetFollowIntensity = vlActive ? 2.0 : 0.32;
+          const targetFollowHalo = vlActive ? 0.65 : 0.15;
+          const targetFollowBeam = vlActive ? 0.30 : 0.0;
 
-          followHaloMesh3D.position.lerp(
-            new THREE.Vector3(pMesh.position.x, activePulledEntry.shelfTopY + 0.005, pMesh.position.z),
-            beamLerp
-          );
-          followHaloMesh3D.material.opacity += (0.85 - followHaloMesh3D.material.opacity) * beamLerp;
+          followSpotLight3D.intensity = stepLerp(followSpotLight3D.intensity, targetFollowIntensity, beamLerp);
+          followSpotLight3D.position.x = stepLerp(followSpotLight3D.position.x, pMesh.position.x, beamLerp);
+          followSpotLight3D.position.y = stepLerp(followSpotLight3D.position.y, pMesh.position.y + 0.52, beamLerp);
+          followSpotLight3D.position.z = stepLerp(followSpotLight3D.position.z, pMesh.position.z + 1.15, beamLerp);
 
-          followBeamMesh3D.position.lerp(
-            new THREE.Vector3(pMesh.position.x, pMesh.position.y + 0.14, pMesh.position.z + 0.42),
-            beamLerp
-          );
-          followBeamMesh3D.material.opacity += (0.42 - followBeamMesh3D.material.opacity) * beamLerp;
+          followHaloMesh3D.position.x = stepLerp(followHaloMesh3D.position.x, pMesh.position.x, beamLerp);
+          followHaloMesh3D.position.y = stepLerp(followHaloMesh3D.position.y, activePulledEntry.shelfTopY + 0.005, beamLerp);
+          followHaloMesh3D.position.z = stepLerp(followHaloMesh3D.position.z, pMesh.position.z, beamLerp);
+          followHaloMesh3D.material.opacity = stepLerp(followHaloMesh3D.material.opacity, targetFollowHalo, beamLerp);
+
+          followBeamMesh3D.position.x = stepLerp(followBeamMesh3D.position.x, pMesh.position.x, beamLerp);
+          followBeamMesh3D.position.y = stepLerp(followBeamMesh3D.position.y, pMesh.position.y + 0.14, beamLerp);
+          followBeamMesh3D.position.z = stepLerp(followBeamMesh3D.position.z, pMesh.position.z + 0.42, beamLerp);
+          followBeamMesh3D.material.opacity = stepLerp(followBeamMesh3D.material.opacity, targetFollowBeam, beamLerp);
         } else {
           const fadeLerp = 1 - Math.exp(-dt * 12.0);
-          followSpotLight3D.intensity += (0 - followSpotLight3D.intensity) * fadeLerp;
-          followHaloMesh3D.material.opacity += (0 - followHaloMesh3D.material.opacity) * fadeLerp;
-          followBeamMesh3D.material.opacity += (0 - followBeamMesh3D.material.opacity) * fadeLerp;
+          followSpotLight3D.intensity = stepLerp(followSpotLight3D.intensity, 0, fadeLerp);
+          followHaloMesh3D.material.opacity = stepLerp(followHaloMesh3D.material.opacity, 0, fadeLerp);
+          followBeamMesh3D.material.opacity = stepLerp(followBeamMesh3D.material.opacity, 0, fadeLerp);
         }
+        followHaloMesh3D.visible = followHaloMesh3D.material.opacity > 0.005;
+        followBeamMesh3D.visible = followBeamMesh3D.material.opacity > 0.005;
       }
 
       try {
         renderer3D.render(scene3D, camera3D);
       } catch (e) {}
+
+      // Only schedule the next frame if an animation or camera damping is still active
+      if (needsMoreFrames) {
+        animId3D = requestAnimationFrame(animate3D);
+      }
     }
 
-    // Raycast against 3D bottles and (during reorganize mode) empty rack hit boxes
     function get3DHit(clientX, clientY) {
       if (!renderer3D || !camera3D || !raycaster3D) return null;
       const rect = renderer3D.domElement.getBoundingClientRect();
-      if (!rect.width || !rect.height) return null;
       pointer3D.x = ((clientX - rect.left) / rect.width) * 2 - 1;
       pointer3D.y = -((clientY - rect.top) / rect.height) * 2 + 1;
       raycaster3D.setFromCamera(pointer3D, camera3D);
@@ -3989,7 +4165,6 @@
       return null;
     }
 
-    // Update the floating 3D bottle HUD banner
     function show3DHudForEntry(entry) {
       const hud = document.getElementById('three-hud-hover');
       if (!hud) return;
@@ -4000,12 +4175,10 @@
       hud.classList.remove('hidden');
     }
 
-    // Open the bottle detail modal for the currently focused 3D bottle
     function openFocusedBottleModal() {
       if (state.focusedBottle3D?.wine) openWineModal(state.focusedBottle3D.wine.id);
     }
 
-    // Bind mouse, wheel, touch, and resize interactions onto the 3D container
     function bind3DEvents(container) {
       if (threeEventsBound) return;
       threeEventsBound = true;
@@ -4022,6 +4195,7 @@
         startX = e.clientX;
         startY = e.clientY;
       });
+
       window.addEventListener('mousemove', (e) => {
         if (dragging) {
           const dx = e.clientX - startX, dy = e.clientY - startY;
@@ -4035,9 +4209,11 @@
             camState.targetPhi = Math.max(-0.45, Math.min(0.88, camState.targetPhi + dy * 0.0065));
           }
           startX = e.clientX; startY = e.clientY;
+          requestRender3D();
         } else if (state.activeTab === 'cellar3d' && state.cellarViewMode === '3d') {
           const rect = container.getBoundingClientRect();
           if (e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom) {
+            const prevHover = hoveredEntry3D;
             const hit = get3DHit(e.clientX, e.clientY);
             hoveredEntry3D = hit?.type === 'bottle' ? hit.entry : null;
             if (hoveredEntry3D) {
@@ -4046,9 +4222,13 @@
             } else if (!state.focusedBottle3D) {
               show3DHudForEntry(null);
             }
+            if (hoveredEntry3D !== prevHover) {
+              requestRender3D();
+            }
           }
         }
       });
+
       window.addEventListener('mouseup', (e) => {
         if (!dragging) return;
         const wasPanning = isPanning;
@@ -4088,6 +4268,7 @@
           camState.targetTheta = Math.max(-1.05, Math.min(1.05, camState.targetTheta - dx * 0.0075));
           camState.targetPhi = Math.max(-0.45, Math.min(0.88, camState.targetPhi + dy * 0.0075));
           startX = e.touches[0].clientX; startY = e.touches[0].clientY;
+          requestRender3D();
         } else if (e.touches.length === 2) {
           const t1 = e.touches[0], t2 = e.touches[1];
           const newDist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
@@ -4103,6 +4284,7 @@
           }
           pinchDist = newDist;
           pinchCenter = newCenter;
+          requestRender3D();
         }
       }, { passive: false });
 
@@ -4122,6 +4304,7 @@
         camera3D.aspect = nw / nh;
         camera3D.updateProjectionMatrix();
         renderer3D.setSize(nw, nh);
+        requestRender3D();
       });
     }
 
@@ -4130,6 +4313,7 @@
       if (!hit) {
         state.focusedBottle3D = null;
         show3DHudForEntry(null);
+        requestRender3D();
         return;
       }
       if (state.reorgMode) {
@@ -4140,12 +4324,14 @@
       if (hit.type === 'bottle' && hit.entry?.wine) {
         state.focusedBottle3D = hit.entry;
         show3DHudForEntry(hit.entry);
+        requestRender3D();
         openWineModal(hit.entry.wine.id);
       }
     }
 
     function zoom3D(delta) {
       camState.targetRadius = Math.max(2.3, Math.min(camState.baseRadius * 1.55, camState.targetRadius + delta));
+      requestRender3D();
     }
 
     function resetCamera3D() {
@@ -4156,11 +4342,13 @@
       camState.targetPanY = 0;
       state.focusedBottle3D = null;
       show3DHudForEntry(null);
+      requestRender3D();
     }
 
     function toggleShelfTransparency() {
       state.shelfTransparent = !state.shelfTransparent;
       document.getElementById('btn-shelf-glass')?.classList.toggle('text-gold', state.shelfTransparent);
+      requestRender3D();
     }
 
     function toggleFullscreen3D() {
@@ -4176,6 +4364,7 @@
         camera3D.aspect = nw / nh;
         camera3D.updateProjectionMatrix();
         renderer3D.setSize(nw, nh);
+        requestRender3D();
       }, 60);
     }
 
@@ -4193,6 +4382,7 @@
           camState.targetPanY = entry.mesh.position.y * 0.85;
           camState.targetRadius = Math.max(3.1, camState.baseRadius * 0.48);
           camState.targetPhi = 0.34;
+          requestRender3D();
         }
       }, 150);
     }
@@ -6915,8 +7105,8 @@ Réponds directement à ${state.ownerName} en français :`
           datasets: [{
             label: 'Bouteilles bues',
             data: buckets.map(b => b.count),
-            backgroundColor: 'rgba(139, 30, 63, 0.85)',
-            borderColor: '#D4AF37',
+            backgroundColor: 'rgba(212, 175, 55, 0.82)',
+            borderColor: '#E5C158',
             borderWidth: 1,
             borderRadius: 6
           }]
@@ -6932,7 +7122,7 @@ Réponds directement à ${state.ownerName} en français :`
               bodyColor: tipText,
               borderColor: 'rgba(212, 175, 55, 0.4)',
               borderWidth: 1,
-              callbacks: { label: (ctx) => `${ctx.parsed.y} bouteille(s) bue(s)` }
+              callbacks: { label: (ctx) => `${ctx.parsed.y} bouteille(s)` }
             }
           },
           scales: {
