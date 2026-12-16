@@ -494,10 +494,13 @@
           <div class="flex items-center gap-2.5 min-w-0">
             <span class="w-2.5 h-2.5 rounded-full bg-gold animate-pulse shrink-0"></span>
             <p id="reorg-status-text" class="text-xs text-zinc-200">
-              <strong class="text-gold">Mode Réorganisation :</strong> clique sur une bouteille puis sur une case vide (ou une autre bouteille pour les échanger).
+              <strong class="text-gold">Mode Réorganisation :</strong> clique sur une bouteille puis sur une case vide (ou une autre cave ci-dessus pour la déplacer).
             </p>
           </div>
-          <div class="flex items-center gap-2 shrink-0">
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button id="btn-reorg-to-unplaced" type="button" onclick="moveSelectedToUnplaced()" class="hidden px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-xs text-amber-200 font-medium flex items-center gap-1.5 transition" title="Retire la bouteille de sa case actuelle pour la ranger dans une autre cave">
+              <i data-lucide="package-open" class="w-3.5 h-3.5"></i> Mettre en non rangée
+            </button>
             <button onclick="cancelReorgMode()" class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs text-zinc-300">Annuler</button>
             <button onclick="saveReorgMode()" class="gold-btn px-4 py-1.5 rounded-xl text-xs flex items-center gap-1.5">
               <i data-lucide="check" class="w-3.5 h-3.5"></i> Enregistrer
@@ -505,7 +508,7 @@
           </div>
         </div>
         <div id="reorg-unplaced-strip" class="hidden pt-2 border-t border-white/10">
-          <p class="text-[11px] text-amber-300 mb-1.5">Bouteilles non rangées (clique puis choisis une case vide) :</p>
+          <p class="text-[11px] text-amber-300 mb-1.5">Bouteilles non rangées (clique puis choisis une case dans n'importe quelle cave) :</p>
           <div id="reorg-unplaced-chips" class="flex flex-wrap gap-1.5"></div>
         </div>
       </div>
@@ -1282,7 +1285,7 @@
               <i data-lucide="sparkles" class="w-4 h-4 text-gold"></i> Synchronisation IA de toute la cave
             </h3>
             <p class="text-xs text-zinc-400 mt-1">
-              Actualise automatiquement toutes tes bouteilles : cote du marché suisse en CHF, tendance, phase de vieillissement, fenêtre de garde, description œnologique, service et accords mets-vins.
+              Actualise automatiquement toutes tes bouteilles : phases de vieillissement et fenêtres de garde vérifiées, cote du marché suisse en CHF, description œnologique, service et accords mets-vins.
             </p>
           </div>
         </div>
@@ -1298,7 +1301,10 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2 pt-1">
-          <button id="btn-sync-ai-missing" onclick="syncEntireCellarWithAI(false)" class="gold-btn px-4 py-2.5 rounded-xl text-xs flex items-center gap-1.5">
+          <button id="btn-sync-ai-phases" onclick="recalculateAllPhasesWithAI()" class="gold-btn px-4 py-2.5 rounded-xl text-xs flex items-center gap-1.5" title="Recalcule uniquement la phase (Jeunesse, Maturité, Apogée, Déclin) et la fenêtre de garde de chaque bouteille sans modifier les prix ni les notes">
+            <i data-lucide="hourglass" class="w-3.5 h-3.5"></i> Recalculer toutes les phases de vieillissement
+          </button>
+          <button id="btn-sync-ai-missing" onclick="syncEntireCellarWithAI(false)" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-gold/30 text-xs text-gold font-medium flex items-center gap-1.5 transition">
             <i data-lucide="wand-2" class="w-3.5 h-3.5"></i> Compléter les fiches (garde mes prix)
           </button>
           <button id="btn-sync-ai-all" onclick="syncEntireCellarWithAI(true)" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 text-xs text-white flex items-center gap-1.5 transition">
@@ -3066,6 +3072,7 @@
       state.reorgSnapshot = null;
       state.reorgSelected = null;
       document.getElementById('reorg-bar')?.classList.add('hidden');
+      document.getElementById('btn-reorg-to-unplaced')?.classList.add('hidden');
       document.getElementById('btn-reorg-toggle')?.classList.remove('border-gold', 'text-gold');
       renderCellarPills();
       if (state.cellarViewMode === '3d') initOrRebuild3D();
@@ -3078,6 +3085,7 @@
       state.reorgSnapshot = null;
       state.reorgSelected = null;
       document.getElementById('reorg-bar')?.classList.add('hidden');
+      document.getElementById('btn-reorg-to-unplaced')?.classList.add('hidden');
       document.getElementById('btn-reorg-toggle')?.classList.remove('border-gold', 'text-gold');
       saveToCloud();
       renderCellarPills();
@@ -3086,16 +3094,38 @@
       showToast('Nouvel emplacement des bouteilles enregistré !');
     }
 
+    function moveSelectedToUnplaced() {
+      const sel = state.reorgSelected;
+      if (!sel || !sel.fromCellar || !sel.fromSlot) return;
+      const w = state.wines.find(x => x.id === sel.wineId);
+      if (!w) return;
+      removeSlotFromWine(w, sel.fromCellar, sel.fromSlot);
+      // Garde la bouteille sélectionnée en main depuis « Non rangée » pour pouvoir la placer immédiatement dans une autre cave
+      state.reorgSelected = { wineId: w.id, fromCellar: null, fromSlot: null };
+      updateReorgStatus();
+      renderReorgUnplacedStrip();
+      renderCellarPills();
+      if (state.cellarViewMode === '3d') initOrRebuild3D();
+      else render2DRack();
+      showToast(`${w.domaine} mise en non rangée — choisis une autre cave ou valide !`);
+    }
+
     function updateReorgStatus() {
       const el = document.getElementById('reorg-status-text');
+      const unplaceBtn = document.getElementById('btn-reorg-to-unplaced');
+      if (unplaceBtn) {
+        const canUnplace = Boolean(state.reorgSelected && state.reorgSelected.fromCellar && state.reorgSelected.fromSlot);
+        unplaceBtn.classList.toggle('hidden', !canUnplace);
+      }
       if (!el) return;
       if (!state.reorgSelected) {
-        el.innerHTML = `<strong class="text-gold">Mode Réorganisation :</strong> clique sur une bouteille puis sur une case vide (ou une autre bouteille pour les échanger).`;
+        el.innerHTML = `<strong class="text-gold">Mode Réorganisation :</strong> clique sur une bouteille puis sur une case vide (ou change de cave ci-dessus pour la transférer).`;
       } else {
         const w = state.wines.find(x => x.id === state.reorgSelected.wineId);
         const from = state.reorgSelected.fromCellar ? `${state.reorgSelected.fromCellar} ${state.reorgSelected.fromSlot}` : 'Non rangée';
-        el.innerHTML = `<strong class="text-gold">En main :</strong> ${escapeHtml(w?.domaine || '')} ${w?.millesime || ''} (${escapeHtml(from)}) — clique maintenant sur la case de destination.`;
+        el.innerHTML = `<strong class="text-gold">En main :</strong> ${escapeHtml(w?.domaine || '')} ${w?.millesime || ''} (${escapeHtml(from)}) — clique sur une case de destination (même dans une autre cave) ou « Mettre en non rangée ».`;
       }
+      lucide.createIcons();
     }
 
     function renderReorgUnplacedStrip() {
@@ -4447,18 +4477,6 @@
           if (ta !== tb) return ta - tb;
           return (orderIndexMap.get(b.id) ?? 0) - (orderIndexMap.get(a.id) ?? 0);
         }
-        if (sort === 'purchase-desc') {
-          const da = a.dateAchat ? new Date(a.dateAchat).getTime() : 0;
-          const db = b.dateAchat ? new Date(b.dateAchat).getTime() : 0;
-          if (da !== db) return db - da;
-          return (Number(b.addedAt) || 0) - (Number(a.addedAt) || 0);
-        }
-        if (sort === 'purchase-asc') {
-          const da = a.dateAchat ? new Date(a.dateAchat).getTime() : Number.MAX_SAFE_INTEGER;
-          const db = b.dateAchat ? new Date(b.dateAchat).getTime() : Number.MAX_SAFE_INTEGER;
-          if (da !== db) return da - db;
-          return (Number(a.addedAt) || 0) - (Number(b.addedAt) || 0);
-        }
         if (sort === 'vintage-asc') return (a.millesime || 0) - (b.millesime || 0);
         if (sort === 'vintage-desc') return (b.millesime || 0) - (a.millesime || 0);
         if (sort === 'name-asc') return (a.domaine || '').localeCompare(b.domaine || '');
@@ -4941,7 +4959,7 @@
           <button id="btn-ai-price-web" onclick="aiUpdatePriceWeb('${w.id}')" class="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-xs text-emerald-200 flex items-center gap-1.5 transition" title="Actualise uniquement la cote marché réelle en CHF sans toucher au texte">
             <i data-lucide="globe" class="w-3.5 h-3.5 text-emerald-300"></i> Màj Prix (Web)
           </button>
-          <button id="btn-ai-portrait" onclick="aiUpdatePortrait('${w.id}')" class="px-3.5 py-2 rounded-xl bg-gold/15 hover:bg-gold/25 border border-gold/30 text-xs text-gold flex items-center gap-1.5 transition" title="Génère ou met à jour le portrait œnologique, les arômes, la garde et les accords sans modifier le prix">
+          <button id="btn-ai-portrait" onclick="aiUpdatePortrait('${w.id}')" class="px-3.5 py-2 rounded-xl bg-gold/15 hover:bg-gold/25 border border-gold/30 text-xs text-gold flex items-center gap-1.5 transition" title="Génère ou met à jour le portrait œnologique, la phase d'apogée, la garde et les accords sans modifier le prix">
             <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Portrait IA
           </button>
           <button onclick="aiGeneratePairings('${w.id}')" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs text-white flex items-center gap-1.5"><i data-lucide="utensils" class="w-3.5 h-3.5 text-gold"></i> Accords</button>
@@ -5047,7 +5065,6 @@
       const s = String(raw || '').trim();
       if (!s) return '';
       let y, m, d;
-      // Formats acceptés : JJ.MM.AAAA, JJ/MM/AAAA, JJ-MM-AAAA, AAAA-MM-JJ ou JJMMAAAA
       const dmy = s.match(/^(\d{1,2})[.\/\-](\d{1,2})[.\/\-](\d{2,4})$/);
       const ymd = s.match(/^(\d{4})[.\/\-](\d{1,2})[.\/\-](\d{1,2})$/);
       const compact = s.match(/^(\d{2})(\d{2})(\d{4})$/);
@@ -5128,7 +5145,6 @@
       if (parsedIso) {
         setPurchaseDateValue(parsedIso, true);
       } else {
-        // Restaure la dernière date valide si la saisie est incomplète
         const prev = document.getElementById('f-purchase-date')?.value || '';
         inp.value = prev ? formatPurchaseDateFR(prev) : '';
       }
@@ -5200,7 +5216,7 @@
       populatePurchaseCalendarYearOptions();
 
       const firstDay = new Date(pcalViewYear, pcalViewMonth, 1);
-      const startOffset = (firstDay.getDay() + 6) % 7; // Lundi = 0
+      const startOffset = (firstDay.getDay() + 6) % 7;
       const daysInMonth = new Date(pcalViewYear, pcalViewMonth + 1, 0).getDate();
       const selectedIso = document.getElementById('f-purchase-date')?.value || '';
       const now = new Date();
@@ -5544,6 +5560,18 @@
       return JSON.parse(cleaned.slice(start, end + 1));
     }
 
+    function getAgingRulesPrompt(currentYear) {
+      return `RÈGLES ŒNOLOGIQUES STRICTES POUR LA PHASE DE VIEILLISSEMENT ET LA FENÊTRE DE GARDE (année de référence : ${currentYear}) :
+1. Vérifie réellement le potentiel de garde du vin selon son appellation, sa région, son classement/producteur, son millésime et ses cépages (ex. : Nebbiolo/Barolo/Barbaresco, Syrah du Rhône Nord, Cabernet/Médoc/Pauillac/Saint-Estèphe/Pessac-Léognan, Sangiovese/Brunello/Toscane, Aglianico, grands blancs de garde, Champagne millésimé = 8 à 25+ ans de garde ; vins de fruit/IGP/rosés/primeurs = 2 à 5 ans).
+2. Ne classe JAMAIS un vin en "Déclin" si l'année actuelle (${currentYear}) est antérieure ou égale à sa fenêtre optimale d'apogée ! Un vin rouge de garde de 2021, 2022, 2023 ou 2024 qui atteindra son apogée vers 2027-2032 est en "Jeunesse" ou "Maturité", JAMAIS en "Déclin".
+3. Définitions précises des 4 phases en ${currentYear} :
+   - "Jeunesse" : ${currentYear} est avant le début de la fenêtre de dégustation optimale (tanins encore fermes ou fruit primaire, à attendre).
+   - "Maturité" : ${currentYear} est dans la première moitié de la fenêtre de garde (déjà très agréable à boire, continue de gagner en complexité).
+   - "Apogée" : ${currentYear} est au cœur du plateau optimal de dégustation (équilibre parfait, moment idéal pour ouvrir).
+   - "Déclin" : ${currentYear} dépasse nettement la fin de la fenêtre de garde recommandée (le vin commence à perdre son fruit et sa fraîcheur).
+4. Assure une cohérence mathématique stricte entre "fenetreGarde" ("AAAA - AAAA") et "phase" en ${currentYear}.`;
+    }
+
     function fillFormFromAIResult(d) {
       if (d.domaine) document.getElementById('f-domaine').value = d.domaine;
       if (d.cuvee !== undefined) document.getElementById('f-cuvee').value = d.cuvee || '';
@@ -5579,8 +5607,10 @@
         const currentYear = new Date().getFullYear();
         const raw = await callGeminiAPI([
           {
-            text: `Identifie cette bouteille de vin avec précision (année actuelle : ${currentYear}) et renvoie UNIQUEMENT un objet JSON valide avec ces clés exactes :
-{"domaine":"","cuvee":"","appellation":"","region":"","pays":"FR/CH/IT/ES...","millesime":2022,"couleur":"Rouge|Blanc|Rosé|Effervescent","phase":"Jeunesse|Maturité|Apogée|Déclin","alcool":"13.5%","cepages":"","valeurEstimee":25,"priceTrend":"Hausse|Stable|Baisse","fenetreGarde":"2024 - 2032","serviceTemp":"16-18°C","carafage":"30 min","aiDescription":"Portrait œnologique élégant en 2-3 phrases (robe, nez, bouche, style du domaine).","aiAromas":["Cassis","Épices","Cèdre"],"aiPairings":["Plat 1","Plat 2","Plat 3"]}`
+            text: `Identifie cette bouteille de vin avec précision (année actuelle : ${currentYear}).
+${getAgingRulesPrompt(currentYear)}
+Renvoie UNIQUEMENT un objet JSON valide avec ces clés exactes :
+{"domaine":"","cuvee":"","appellation":"","region":"","pays":"FR/CH/IT/ES...","millesime":2022,"couleur":"Rouge|Blanc|Rosé|Effervescent","phase":"Jeunesse|Maturité|Apogée|Déclin","alcool":"13.5%","cepages":"","valeurEstimee":25,"priceTrend":"Hausse|Stable|Baisse","fenetreGarde":"2026 - 2034","serviceTemp":"16-18°C","carafage":"30 min","aiDescription":"Portrait œnologique élégant en 2-3 phrases (robe, nez, bouche, style du domaine).","aiAromas":["Cassis","Épices","Cèdre"],"aiPairings":["Plat 1","Plat 2","Plat 3"]}`
           },
           { inlineData: { mimeType: 'image/jpeg', data: base64 } }
         ], true);
@@ -5610,9 +5640,10 @@
       try {
         const currentYear = new Date().getFullYear();
         const raw = await callGeminiAPI([{
-          text: `Identifie ce vin avec précision (année actuelle : ${currentYear}) et estime son PRIX RÉEL moyen en boutique/en ligne (type Vivino / Wine-Searcher / caviste, en CHF, jamais de prix restaurant) : "${q}".
+          text: `Identifie ce vin avec précision (année actuelle : ${currentYear}), vérifie son potentiel de garde réel et estime son PRIX RÉEL moyen en boutique/en ligne (type Vivino / Wine-Searcher / caviste, en CHF, jamais de prix restaurant) : "${q}".
+${getAgingRulesPrompt(currentYear)}
 Renvoie UNIQUEMENT un objet JSON valide (sans texte autour) :
-{"domaine":"","cuvee":"","appellation":"","region":"","pays":"FR/CH/IT/ES...","millesime":2022,"couleur":"Rouge|Blanc|Rosé|Effervescent","phase":"Jeunesse|Maturité|Apogée|Déclin","alcool":"13.5%","cepages":"","valeurEstimee":25,"priceTrend":"Hausse|Stable|Baisse","fenetreGarde":"2024 - 2032","serviceTemp":"16-18°C","carafage":"30 min","aiDescription":"Portrait œnologique élégant en 2-3 phrases.","aiAromas":["Cassis","Épices","Cèdre"],"aiPairings":["Plat 1","Plat 2","Plat 3"]}`
+{"domaine":"","cuvee":"","appellation":"","region":"","pays":"FR/CH/IT/ES...","millesime":2022,"couleur":"Rouge|Blanc|Rosé|Effervescent","phase":"Jeunesse|Maturité|Apogée|Déclin","alcool":"13.5%","cepages":"","valeurEstimee":25,"priceTrend":"Hausse|Stable|Baisse","fenetreGarde":"2026 - 2034","serviceTemp":"16-18°C","carafage":"30 min","aiDescription":"Portrait œnologique élégant en 2-3 phrases.","aiAromas":["Cassis","Épices","Cèdre"],"aiPairings":["Plat 1","Plat 2","Plat 3"]}`
         }], true, true);
         const parsed = parseJsonFromGemini(raw);
         fillFormFromAIResult(parsed);
@@ -5858,17 +5889,18 @@ Renvoie UNIQUEMENT un objet JSON valide (sans texte autour) :
       if (btn) btn.disabled = true;
       if (out) {
         out.classList.remove('hidden');
-        out.innerHTML = `<span class="text-gold">Rédaction du portrait œnologique, arômes, garde et accords...</span>`;
+        out.innerHTML = `<span class="text-gold">Vérification Web du potentiel de garde et rédaction du portrait œnologique...</span>`;
       }
       try {
         const currentYear = new Date().getFullYear();
         const raw = await callGeminiAPI([{
           text: `Tu es un sommelier œnologue expert (année actuelle : ${currentYear}).
-Rédige le portrait œnologique complet de ce vin (ne donne aucun prix) :
+Vérifie sur le Web les recommandations de garde du producteur et des critiques pour ce vin précis, puis rédige son portrait œnologique complet (ne donne aucun prix) :
 ${w.domaine} ${w.cuvee || ''} | ${w.appellation || ''} (${w.region || ''}, ${w.pays || ''}) | Millésime ${w.millesime} | Robe: ${w.couleur} | Contenance: ${w.contenance || '75 cl'} | Cépages: ${w.cepages || 'inconnus'}.
+${getAgingRulesPrompt(currentYear)}
 Renvoie UNIQUEMENT un objet JSON valide (sans texte autour) :
-{"phase": "Jeunesse|Maturité|Apogée|Déclin", "fenetreGarde": "2024 - 2032", "serviceTemp": "16-18°C", "carafage": "30 min", "aiDescription": "Description œnologique vivante et précise en 2-3 phrases (robe, profil aromatique, structure en bouche, caractère du millésime).", "aiAromas": ["Arôme 1", "Arôme 2", "Arôme 3", "Arôme 4"], "aiPairings": ["Plat 1", "Plat 2", "Plat 3"], "cepages": ""}`
-        }], true, false);
+{"phase": "Jeunesse|Maturité|Apogée|Déclin", "fenetreGarde": "2026 - 2034", "serviceTemp": "16-18°C", "carafage": "30 min", "aiDescription": "Description œnologique vivante et précise en 2-3 phrases (robe, profil aromatique, structure en bouche, caractère du millésime).", "aiAromas": ["Arôme 1", "Arôme 2", "Arôme 3", "Arôme 4"], "aiPairings": ["Plat 1", "Plat 2", "Plat 3"], "cepages": ""}`
+        }], true, true);
 
         const parsed = parseJsonFromGemini(raw);
 
@@ -5879,13 +5911,13 @@ Renvoie UNIQUEMENT un objet JSON valide (sans texte autour) :
         if (parsed.serviceTemp) w.serviceTemp = parsed.serviceTemp;
         if (parsed.carafage) w.carafage = parsed.carafage;
         if (Array.isArray(parsed.aiPairings) && parsed.aiPairings.length) w.aiPairings = parsed.aiPairings.slice(0, 4);
-        if (!w.cepages && parsed.cepages) w.cepages = parsed.cepages;
+        if (!w.cepages && data.cepages) w.cepages = parsed.cepages;
         w.aiUpdatedAt = new Date().toLocaleDateString('fr-CH');
 
         await saveToCloud();
         if (state.activeModalWineId === w.id) openWineModal(w.id);
         renderInventory();
-        showToast(`Portrait IA mis à jour pour ${w.domaine} (prix inchangé) !`);
+        showToast(`Portrait & garde mis à jour pour ${w.domaine} (prix inchangé) !`);
       } catch (e) {
         if (out) out.textContent = `Erreur Portrait IA : ${e.message}`;
         showToast(`Erreur Portrait IA : ${e.message}`, 'error');
@@ -5912,6 +5944,113 @@ Renvoie UNIQUEMENT un objet JSON valide (sans texte autour) :
       showToast(`${count} cotes Viniou rétablies (tes fiches IA et photos sont conservées) !`);
     }
 
+    function setAISyncButtonsDisabled(disabled) {
+      const btnPhases = document.getElementById('btn-sync-ai-phases');
+      const btnMissing = document.getElementById('btn-sync-ai-missing');
+      const btnAll = document.getElementById('btn-sync-ai-all');
+      const btnStop = document.getElementById('btn-sync-ai-stop');
+      if (btnPhases) btnPhases.disabled = disabled;
+      if (btnMissing) btnMissing.disabled = disabled;
+      if (btnAll) btnAll.disabled = disabled;
+      if (btnStop) btnStop.classList.toggle('hidden', !disabled);
+    }
+
+    async function recalculateAllPhasesWithAI() {
+      if (state.aiSyncRunning) return;
+      const key = (state.geminiApiKey || APP_CONFIG.geminiApiKey || '').trim();
+      if (!key) {
+        showToast('Enregistre d’abord ta clé API Gemini juste au-dessus', 'error');
+        return;
+      }
+      if (!state.wines.length) {
+        showToast('Ta cave est vide', 'error');
+        return;
+      }
+
+      state.aiSyncRunning = true;
+      state.aiSyncAbort = false;
+
+      const wrap = document.getElementById('ai-sync-progress-wrap');
+      const statusEl = document.getElementById('ai-sync-status');
+      const pctEl = document.getElementById('ai-sync-pct');
+      const barEl = document.getElementById('ai-sync-bar');
+
+      wrap.classList.remove('hidden');
+      pctEl.textContent = '0%';
+      barEl.style.width = '0%';
+      setAISyncButtonsDisabled(true);
+
+      const targets = [...state.wines];
+      const batchSize = 5;
+      let done = 0;
+      let updatedCount = 0;
+      const currentYear = new Date().getFullYear();
+
+      try {
+        for (let i = 0; i < targets.length; i += batchSize) {
+          if (state.aiSyncAbort) break;
+          const batch = targets.slice(i, i + batchSize);
+          statusEl.textContent = `Vérification Web des phases & gardes : bouteilles ${i + 1} à ${Math.min(i + batchSize, targets.length)} sur ${targets.length}...`;
+
+          const listText = batch.map(w =>
+            `ID="${w.id}" | ${w.domaine} ${w.cuvee || ''} | ${w.appellation || ''} (${w.region || ''}, ${w.pays || ''}) | Millésime ${w.millesime} | Robe: ${w.couleur} | Contenance: ${w.contenance || '75 cl'} | Cépages: ${w.cepages || 'inconnus'} | Phase actuelle enregistrée: ${w.phase || 'inconnue'}`
+          ).join('\n');
+
+          const raw = await callGeminiAPI([{
+            text: `Tu es un maître de chai et sommelier œnologue expert (année actuelle : ${currentYear}).
+Pour CHAQUE vin de la liste ci-dessous, recherche sur le Web les recommandations de garde du producteur, du millésime et de l'appellation, puis détermine avec rigueur sa fenêtre de garde exacte ("AAAA - AAAA") et sa phase de vieillissement actuelle en ${currentYear}.
+NE RENVOIE AUCUN PRIX et ne modifie rien d'autre.
+${getAgingRulesPrompt(currentYear)}
+Réponds UNIQUEMENT avec un objet JSON valide (sans texte autour) de la forme :
+{"results": [{"id": "ID_EXACT", "phase": "Jeunesse|Maturité|Apogée|Déclin", "fenetreGarde": "2026 - 2034"}]}
+
+LISTE DES VINS :
+${listText}`
+          }], true, true);
+
+          const parsed = parseJsonFromGemini(raw);
+          const items = Array.isArray(parsed.results) ? parsed.results : [];
+          items.forEach(item => {
+            const targetWine = state.wines.find(w => String(w.id) === String(item.id));
+            if (!targetWine) return;
+            let touched = false;
+            if (['Jeunesse', 'Maturité', 'Apogée', 'Déclin'].includes(item.phase)) {
+              targetWine.phase = item.phase;
+              touched = true;
+            }
+            if (item.fenetreGarde && /\d{4}/.test(String(item.fenetreGarde))) {
+              targetWine.fenetreGarde = String(item.fenetreGarde).trim();
+              touched = true;
+            }
+            if (touched) updatedCount++;
+          });
+
+          done = Math.min(i + batchSize, targets.length);
+          const pct = Math.round((done / targets.length) * 100);
+          pctEl.textContent = `${pct}%`;
+          barEl.style.width = `${pct}%`;
+
+          await saveToCloud();
+        }
+
+        statusEl.textContent = state.aiSyncAbort
+          ? `Recalcul interrompu (${updatedCount}/${targets.length} phases mises à jour).`
+          : `Terminé ! ${updatedCount} phase(s) de vieillissement recalculée(s) (prix & notes intacts).`;
+        showToast(state.aiSyncAbort
+          ? 'Recalcul arrêté (progrès sauvegardé)'
+          : `${updatedCount} phase(s) de vieillissement recalculée(s) !`
+        );
+        renderInventory();
+      } catch (e) {
+        statusEl.textContent = `Erreur sur un lot : ${e.message} (${updatedCount} déjà sauvegardées).`;
+        showToast(`Erreur calcul phases : ${e.message}`, 'error');
+      } finally {
+        state.aiSyncRunning = false;
+        setAISyncButtonsDisabled(false);
+        updateKPIs();
+      }
+    }
+
     async function syncEntireCellarWithAI(forceAll = false) {
       if (state.aiSyncRunning) return;
       const key = (state.geminiApiKey || APP_CONFIG.geminiApiKey || '').trim();
@@ -5936,14 +6075,11 @@ Renvoie UNIQUEMENT un objet JSON valide (sans texte autour) :
       const statusEl = document.getElementById('ai-sync-status');
       const pctEl = document.getElementById('ai-sync-pct');
       const barEl = document.getElementById('ai-sync-bar');
-      const btnMissing = document.getElementById('btn-sync-ai-missing');
-      const btnAll = document.getElementById('btn-sync-ai-all');
-      const btnStop = document.getElementById('btn-sync-ai-stop');
 
       wrap.classList.remove('hidden');
-      btnStop.classList.remove('hidden');
-      btnMissing.disabled = true;
-      btnAll.disabled = true;
+      pctEl.textContent = '0%';
+      barEl.style.width = '0%';
+      setAISyncButtonsDisabled(true);
 
       const batchSize = 5;
       let done = 0;
@@ -5961,14 +6097,15 @@ Renvoie UNIQUEMENT un objet JSON valide (sans texte autour) :
 
           const raw = await callGeminiAPI([{
             text: `Tu es un sommelier expert (année actuelle : ${currentYear}).
-Pour CHAQUE vin de la liste ci-dessous, renvoie sa fiche œnologique complète, sa phase de vieillissement actuelle en ${currentYear} et sa valeur RÉELLE moyenne en boutique/en ligne (type Vivino / Wine-Searcher / Viniou, en CHF).
+Pour CHAQUE vin de la liste ci-dessous, vérifie sur le Web son potentiel de garde réel et sa cote marché, puis renvoie sa fiche œnologique complète, sa phase de vieillissement actuelle en ${currentYear} et sa valeur RÉELLE moyenne en boutique/en ligne (type Vivino / Wine-Searcher / Viniou, en CHF).
+${getAgingRulesPrompt(currentYear)}
 RÈGLE PRIX STRICTE : Sois réaliste et conservateur. JAMAIS de prix restaurant ni de surcote suisse artificielle. Respecte le positionnement du vin (un IGP ou Côtes-du-Rhône de base reste entre 6 et 14 CHF).
 Réponds UNIQUEMENT avec un objet JSON valide (sans texte autour) de la forme :
-{"results": [{"id": "ID_EXACT", "valeurEstimee": 25, "priceTrend": "Hausse|Stable|Baisse", "phase": "Jeunesse|Maturité|Apogée|Déclin", "fenetreGarde": "2024 - 2031", "serviceTemp": "16-18°C", "carafage": "30 min", "aiDescription": "Portrait œnologique précis en 2 phrases.", "aiAromas": ["Arôme 1", "Arôme 2", "Arôme 3"], "aiPairings": ["Plat 1", "Plat 2", "Plat 3"]}]}
+{"results": [{"id": "ID_EXACT", "valeurEstimee": 25, "priceTrend": "Hausse|Stable|Baisse", "phase": "Jeunesse|Maturité|Apogée|Déclin", "fenetreGarde": "2026 - 2034", "serviceTemp": "16-18°C", "carafage": "30 min", "aiDescription": "Portrait œnologique précis en 2 phrases.", "aiAromas": ["Arôme 1", "Arôme 2", "Arôme 3"], "aiPairings": ["Plat 1", "Plat 2", "Plat 3"]}]}
 
 LISTE DES VINS :
 ${listText}`
-          }], true, forceAll);
+          }], true, true);
 
           const parsed = parseJsonFromGemini(raw);
           const items = Array.isArray(parsed.results) ? parsed.results : [];
@@ -5994,9 +6131,7 @@ ${listText}`
         showToast(`Erreur synchro IA : ${e.message}`, 'error');
       } finally {
         state.aiSyncRunning = false;
-        btnStop.classList.add('hidden');
-        btnMissing.disabled = false;
-        btnAll.disabled = false;
+        setAISyncButtonsDisabled(false);
         updateKPIs();
       }
     }
